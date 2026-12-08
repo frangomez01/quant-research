@@ -143,3 +143,20 @@ Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin
 - **Benchmark:** EW mensual de los 10 ETFs, mismo periodo.
 - **Criterios:** primario (alpha) igual que fase 4: DSR ≥ 0,95 con N=13 y IC de ΔSharpe > 0. Secundario (perfil de riesgo): MaxDD ≤ 0,6 × benchmark **y** IC95% bootstrap pareado de ΔMaxDD por encima de 0 (menos DD de forma demostrable). Además se reporta el VaR mensual 95%, la métrica de riesgo de Darwinex.
 - **Predicción:** primario NO PASA (ΔSharpe con IC que incluye 0). Secundario PASA.
+
+### [005] Fase 5: cartera defensiva — RESULTADO — 2026-12-08
+| 2007-03 → 2023-12 | Defensiva | EW mensual |
+|---|---|---|
+| CAGR | 5,0% | 6,6% |
+| Vol | 7,9% | 14,1% |
+| Sharpe exc. | 0,52 | 0,45 |
+| MaxDD | -17,4% | -40,1% |
+| Calmar | 0,28 | 0,16 |
+| VaR mensual 95% | 2,7% | 5,1% |
+| Exposición media | 0,63 | 1,00 |
+
+- ΔSharpe +0,07 [-0,27, +0,44], DSR 0,66 → **primario NO PASA**. ΔMaxDD bootstrap +14,5% [+3,1%, +36,7%], ratio 0,43 → **secundario PASA**. Las dos predicciones del pre-registro se cumplen.
+- **Por año:** gana claramente en los años de caída (2008: -0,4% vs -23,1%; 2022: -3,3% vs -16,4%; 2015) y pierde mucho en los rebotes en V (2009: 3,7% vs 24,9%; 2020: 2,8% vs 16,4%; 2019, 2023): sale tras la caída y vuelve tarde. Es el perfil típico del trend following: un seguro contra bajistas largas que se paga en recuperaciones rápidas.
+- **Cautelas:** el diseño está contaminado para 2011-2023 (fase 4). El tramo limpio es 2007-2010 y ahí está 2008, donde más aporta: un único episodio. Con ~3 mercados bajistas en la muestra, la evidencia de reducción de DD es real (IC > 0) pero frágil.
+- **Conclusión:** no es alpha; es un perfil de riesgo. Mismo Sharpe que EW con menos de la mitad de drawdown y VaR. Candidata a holdout (fase 7) como producto de bajo riesgo (p. ej. DARWIN, donde se reescala el riesgo y cuenta el retorno por unidad de riesgo y la estabilidad), no como fuente de edge.
+- **Siguiente paso:** fase 6, fábrica de estrategias para buscar edge fuera de las reglas técnicas.
