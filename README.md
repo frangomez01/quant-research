@@ -33,6 +33,7 @@ quant-research/
 ## Uso
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,data]"
 pytest
+python scripts/download_data.py   # fase 1: descarga, valida, sella holdout, B&H
 ```

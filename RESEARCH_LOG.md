@@ -31,3 +31,9 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
 - **Decisión:** no se reutiliza el pipeline anterior. Se reimplementa con motor propio y tests para que cada pieza esté verificada.
 - **Lo que sabemos del trabajo previo (no validado en este repo):** SMA+ADX mejoraba Sharpe en Dow, no en cripto; selector de régimen ADX+pendiente SMA50 mejoraba OOS en Dow y empeoraba en cripto; nada batía a B&H. Se tratarán como hipótesis a re-testear en fase 4, no como hechos.
 - **Siguiente paso:** fase 1 (datos) tras OK.
+
+### [001] Fase 1: datos y benchmark buy & hold — 2026-12-08
+- **Fase:** 1 (infraestructura, no cuenta como prueba de estrategia: N no cambia)
+- **Qué se hizo:** `qr.data` (descarga Yahoo, checks de calidad, parquet, holdout sellado ≥ 2024-01-01, alineación de calendario cripto/bolsa), `qr.backtest.metrics` y `benchmarks` (B&H por activo y EW mensual). 13 tests sobre datos sintéticos.
+- **Resultado:** pendiente de ejecutar `scripts/download_data.py` con red (la nube de trabajo no llega a Yahoo/Stooq).
+- **Conclusión:** pendiente.
