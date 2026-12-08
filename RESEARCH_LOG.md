@@ -35,5 +35,22 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
 ### [001] Fase 1: datos y benchmark buy & hold — 2026-12-08
 - **Fase:** 1 (infraestructura, no cuenta como prueba de estrategia: N no cambia)
 - **Qué se hizo:** `qr.data` (descarga Yahoo, checks de calidad, parquet, holdout sellado ≥ 2024-01-01, alineación de calendario cripto/bolsa), `qr.backtest.metrics` y `benchmarks` (B&H por activo y EW mensual). 13 tests sobre datos sintéticos.
-- **Resultado:** pendiente de ejecutar `scripts/download_data.py` con red (la nube de trabajo no llega a Yahoo/Stooq).
-- **Conclusión:** pendiente.
+- **Resultado (ejecutado en local, hash datos processed `1ca18917002c`):**
+  - 11 tickers, 59.145 filas pre-holdout, 8.443 en holdout (sellado). 0 errores, 4 avisos de retorno extremo, todos reales: EEM/EFA 2008-10-13 y EEM 2008-10-28 (rebotes de la crisis), QQQ 2001-01-03 (bajada sorpresa de tipos de la Fed). No se corrige nada.
+  - Periodo común ETFs: 2006-02-07 → 2023-12-29 (17,9 años, limitado por DBC). rf = 0.
+
+  | | CAGR | Vol | Sharpe | MaxDD |
+  |---|---|---|---|---|
+  | SPY | 9,8% | 19,7% | 0,57 | -55% |
+  | QQQ | 14,7% | 22,1% | 0,73 | -53% |
+  | IEF | 3,4% | 7,0% | 0,51 | -24% |
+  | DBC | 0,3% | 19,6% | 0,11 | -76% |
+  | EW mensual (10 ETFs) | 6,8% | 13,9% | 0,54 | -41% |
+  | BTC-USD (2014-09 → 2023-12, 365 d/año) | 62,8% | 70,7% | 1,05 | -83% |
+
+- **Conclusión:**
+  - Error estándar del Sharpe con 17,9 años ≈ 0,24: SPY (0,57), EW (0,54) e IEF (0,51) son estadísticamente indistinguibles. Ni siquiera QQQ vs SPY es concluyente.
+  - Sharpe con rf=0 está inflado, sobre todo en activos de baja vol (IEF: con rf≈1,2% medio baja a ~0,3). Fase 2 debe usar exceso sobre T-bill.
+  - QQQ y BTC están en el universo por ser ganadores conocidos ex-post: sesgo de selección del universo. Sus números no son evidencia de nada.
+  - La diversificación ingenua (EW) da el Sharpe de SPY con 14 puntos menos de drawdown. **Este es el listón para estrategias multi-activo: Sharpe 0,54 / MaxDD -41% (antes de restar rf).** Para estrategias de un solo activo, el B&H de ese activo.
+- **Siguiente paso:** fase 2, motor de backtest con ejecución t+1, costes y tipo libre de riesgo.
