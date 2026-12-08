@@ -1,0 +1,15 @@
+id: "NNN"
+name: Nombre corto
+hypothesis: >
+  Por qué debería existir el efecto: quién pierde dinero al otro lado, qué riesgo se cobra,
+  qué fricción o comportamiento lo explica.
+source: Autor (año), título
+prediction: >
+  Qué espero ver antes de ejecutar (p. ej. "ΔSharpe > 0 con IC que incluye 0").
+strategy: nombre_registrado        # ver qr/factory/registry.py
+universe: [SPY]                    # o "etfs" para los 10 ETFs
+benchmark: buy_and_hold            # o ew_monthly
+start: null                        # fecha de inicio opcional
+params: {}                         # parámetros fijos
+grid: {}                           # {param: [v1, v2]}  (producto ≤ 4)
+walk_forward: null                 # {train_years: 5, test_years: 1} si grid tiene >1 configuración

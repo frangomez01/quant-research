@@ -40,6 +40,12 @@ class BacktestResult:
         })
         return out
 
+    def slice(self, start=None, end=None) -> "BacktestResult":
+        sl = slice(start, end)
+        return BacktestResult(self.returns.loc[sl], self.gross.loc[sl], self.costs.loc[sl],
+                              self.turnover.loc[sl], self.weights.loc[sl], self.rf.loc[sl],
+                              self.periods, dict(self.meta))
+
     @property
     def equity(self) -> pd.Series:
         return (1 + self.returns).cumprod()

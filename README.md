@@ -16,7 +16,8 @@ quant-research/
 │   ├── raw/                # descargas tal cual (inmutable, fuera de git)
 │   ├── processed/          # parquet limpio y ajustado
 │   └── holdout/            # datos sellados: NO se tocan hasta la fase 7
-├── configs/                # YAML por experimento (estrategia, universo, params, costes)
+├── ideas/                  # fichas de idea pre-registradas + trials.csv (registro de pruebas, N global)
+├── configs/                # (reservado)
 ├── experiments/            # salida de cada run: config + hash de datos + métricas JSON + equity CSV
 ├── reports/figures/        # gráficos finales
 ├── notebooks/              # solo exploración; nada de lógica que no esté en src/
@@ -40,4 +41,6 @@ python scripts/phase2_engine.py   # fase 2: benchmarks por el motor (t+1, costes
 python scripts/phase3_validation.py   # fase 3: IC, PSR/DSR, nula aleatoria sobre benchmarks
 python scripts/phase4_baselines.py    # fase 4: vol targeting, TSMOM, SMA/ADX con walk-forward
 python scripts/phase5_portfolio.py    # fase 5: cartera defensiva pre-registrada
+python scripts/run_idea.py ideas/NNN.yaml   # fase 6: fábrica (ver ideas/README.md)
+python scripts/run_idea.py --ranking
 ```

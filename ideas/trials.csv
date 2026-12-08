@@ -1,0 +1,5 @@
+run_id,idea_id,name,n_configs,timestamp,git_commit,data_hash,oos_start,oos_end,sharpe,bench_sharpe,dsharpe_lo,dsharpe_hi,dsr,n_global,max_dd,bench_dd,verdict
+004a,004a,Vol targeting SPY,4,2026-12-08,8c94e26,f7a2c41d9810,1998-01,2023-12,0.44,0.40,-0.10,0.17,0.71,12,-0.44,-0.55,NO PASA
+004b,004b,TSMOM 10 ETFs,4,2026-12-08,8c94e26,f7a2c41d9810,2011-02,2023-12,0.43,0.54,-0.43,0.24,0.45,12,-0.17,-0.23,NO PASA
+004c,004c,SMA / SMA+ADX SPY,4,2026-12-08,8c94e26,f7a2c41d9810,1998-01,2023-12,0.44,0.40,-0.26,0.35,0.71,12,-0.26,-0.55,NO PASA
+005,005,Cartera defensiva,1,2026-12-08,c717b9a,f7a2c41d9810,2007-03,2023-12,0.52,0.45,-0.27,0.44,0.66,13,-0.174,-0.401,NO PASA (riesgo: PASA)

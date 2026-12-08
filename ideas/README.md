@@ -1,0 +1,11 @@
+# Fichas de idea (pre-registro)
+
+1. Copia `_template.yaml` a `NNN_nombre.yaml` con un id nuevo.
+2. Rellénala ANTES de mirar ningún resultado. Máximo 4 configuraciones; si hay más de una, `walk_forward` es obligatorio.
+3. `git add ideas/NNN_nombre.yaml && git commit` — el runner se niega a ejecutar fichas sin commitear o modificadas.
+4. `python scripts/run_idea.py ideas/NNN_nombre.yaml`
+5. `git add ideas/trials.csv && git commit` para registrar la prueba.
+6. `python scripts/run_idea.py --ranking` para ver todas las ideas ordenadas por DSR.
+
+Una ficha ejecutada no se edita: si quieres cambiar algo, ficha nueva con id nuevo (y N sube).
+`trials.csv` es el registro de pruebas: de ahí sale el N global del Deflated Sharpe.
