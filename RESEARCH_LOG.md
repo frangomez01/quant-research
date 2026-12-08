@@ -85,4 +85,15 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
 - **Qué se hizo:** `qr.validation`: error estándar del Sharpe (Mertens), PSR, DSR y MinTRL; bootstrap estacionario (IC del Sharpe, ΔSharpe pareado vs benchmark, distribución del MaxDD); IS/OOS y walk-forward (rolling/anchored) con reoptimización por fold; nula de timing aleatorio; `validate()` con veredicto (DSR ≥ 0,95 y IC de ΔSharpe vs benchmark > 0).
 - **Verificación (35 tests):** de 1000 estrategias sin edge, PSR>0,95 en ~5%; la mejor de las 1000 tiene PSR>0,99 y Sharpe anual >0,8, pero DSR<0,95; un edge real (Sharpe 1,2, 15 años) pasa DSR con N=20; E[max Sharpe] teórico coincide con simulación; el walk-forward solo ve datos hasta train_end al elegir parámetros.
 - **Lección:** la nula de una estrategia long/flat no es Sharpe 0: es el Sharpe de entrar y salir al azar del mismo activo, que hereda su deriva. Hay que batir esa distribución, no el cero.
-- **Resultado con datos reales:** pendiente de `scripts/phase3_validation.py`.
+- **Resultado con datos reales (2006-02 → 2023-12, 4505 días):**
+  - SPY B&H: Sharpe 0,51, IC95% [0,11, 0,94], PSR 0,984, MinTRL 10,5 años. MaxDD histórico -55%; bootstrap mediana -40%, rango 95% [-64%, -25%].
+  - EW mensual − SPY: ΔSharpe -0,04, IC95% [-0,23, +0,12].
+  - Nula timing aleatorio long/flat sobre SPY (hold 5/20/60 d): p50 ≈ 0,37, p95 ≈ 0,62-0,66, p99 ≈ 0,72-0,76.
+  - Umbral DSR (Sharpe anual por azar): N=10 → 0,37; N=100 → 0,60; N=1000 → 0,77.
+- **Conclusión:**
+  - Ni la prima de renta variable, el efecto más estudiado que existe, es concluyente con 18 años: IC [0,11, 0,94]. Cualquier estrategia con Sharpe ~0,5 necesita >10 años de OOS para distinguirse de cero.
+  - El -55% de 2008 está en la cola mala del bootstrap. Un MaxDD de backtest es una sola realización: planificar para el percentil malo (-64%), no para el histórico.
+  - La comparación pareada es mucho más potente que comparar IC sueltos (±0,18 frente a ±0,4) porque la estrategia y el benchmark están correlacionados. Aun así, para batir a SPY de forma demostrable hace falta un ΔSharpe sostenido de ≳ +0,2.
+  - **Listón para timing long/flat sobre SPY: Sharpe > 0,62** (p95 de entrar/salir al azar) **y > SPY B&H 0,51 con IC pareado > 0.** Un Sharpe de 0,6 en una estrategia de timing no es evidencia de nada. Esto explica por qué SMA/ADX "mejoraban" el Sharpe en el Dow sin que hubiera señal demostrable.
+  - Probar 100 variantes regala Sharpe 0,60 por azar: las parrillas de parámetros de la fase 4 tienen que ser pequeñas y fijadas de antemano.
+- **Siguiente paso:** fase 4, baselines con hipótesis y parrillas pre-registradas.
