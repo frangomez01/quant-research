@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 12 (tras [004])
+**Contador global de pruebas (N):** 13 (tras [005])
 **Holdout sellado:** desde 2024-01-01 (provisional, ver ROADMAP fase 1). No usado.
 
 ---
@@ -133,3 +133,13 @@ Común: ejecución t+1, costes `costs.py`, rf ^IRX, walk-forward rolling train 5
 - **4c:** p-valor 0,137 frente a timing aleatorio: indistinguible de entrar y salir al azar. Reduce el DD a la mitad (ratio 0,47) estando invertido el 52% del tiempo. El filtro ADX añade +0,02 (50/200) y +0,08 (20/50) de Sharpe: ruido. **No se reproduce que SMA+ADX mejore el Sharpe.**
 - **Patrón común:** las tres reducen drawdown sin mejorar el Sharpe de forma demostrable. Son herramientas de gestión de riesgo, no fuentes de alpha. La reducción de DD tampoco está probada con rigor: en el OOS solo hay 2-3 mercados bajistas independientes (2000-02, 2008, 2020/2022).
 - **Conclusión de fondo:** en ETFs líquidos y frecuencia diaria, las reglas técnicas clásicas no dan edge verificable. Seguir afinándolas (más filtros, más parámetros) sería un camino sin salida que solo produce overfitting.
+
+### [005] Fase 5: cartera defensiva — PRE-REGISTRO — 2026-12-08
+Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin parrilla → N = 13.**
+- **Contaminación declarada:** el diseño usa lo aprendido en la fase 4 (2011-2023): TSMOM 12m e inverse-vol / vol targeting reducen DD. Es también la especificación canónica de la literatura, pero el resultado en 2011-2023 no es independiente. El tramo 2007-2010 (incluye 2008) no se había visto con TSMOM.
+- **Hipótesis:** combinar diversificación (10 ETFs), filtro de tendencia por activo (salir de lo que cae 12 meses) y control de volatilidad a nivel cartera reduce el drawdown sin perder Sharpe, porque las pérdidas grandes llegan en tendencias bajistas persistentes y con vol alta.
+- **Regla:** el primer día de cada mes: peso base 1/10 por ETF si su retorno total a 12 meses > 0, si no 0. Se escala toda la cartera por min(1, 10% / vol anual estimada de la cartera con la covarianza de 60 días). Resto en caja a rf. Sin apalancamiento.
+- **Periodo:** desde que hay 12 meses de historia (≈ 2007-02) hasta 2023-12. No hay parámetros que ajustar, así que no hay walk-forward.
+- **Benchmark:** EW mensual de los 10 ETFs, mismo periodo.
+- **Criterios:** primario (alpha) igual que fase 4: DSR ≥ 0,95 con N=13 y IC de ΔSharpe > 0. Secundario (perfil de riesgo): MaxDD ≤ 0,6 × benchmark **y** IC95% bootstrap pareado de ΔMaxDD por encima de 0 (menos DD de forma demostrable). Además se reporta el VaR mensual 95%, la métrica de riesgo de Darwinex.
+- **Predicción:** primario NO PASA (ΔSharpe con IC que incluye 0). Secundario PASA.
