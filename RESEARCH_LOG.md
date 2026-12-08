@@ -60,4 +60,22 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
 - **Qué se hizo:** `qr.backtest.engine.run_backtest`: señal con cierre t, ejecución al cierre t+1, pesos que derivan entre rebalanceos, caja a rf (^IRX), costes |Δw|·bps por clase de activo (`costs.py`, 3-7 bps ETFs, 25 bps cripto). `checks.assert_no_lookahead` por truncamiento. Sharpe en exceso sobre rf. Interfaz de estrategia `precios -> pesos` con `buy_and_hold` y `periodic_rebalance`.
 - **Verificación:** 24 tests. Señal que mira el futuro da Sharpe > 5 con delay=0 y el test de truncamiento la detecta; señales aleatorias Sharpe ≈ 0; caja rinde rf; coste = bps × turnover.
 - **Decisión de diseño:** el rebalanceo periódico se señala el primer día del periodo, no el último: "último día del mes" requiere saber que mañana cambia el mes y el test de truncamiento lo marca como look-ahead.
-- **Resultado:** pendiente de `scripts/phase2_engine.py` con datos reales.
+- **Resultado (hash datos `f7a2c41d9810`, 2006-02 → 2023-12, rf medio 1,29%, ejecución t+1):**
+
+  | | CAGR | Vol | Sharpe exc. | MaxDD | Turnover/año | Coste/año |
+  |---|---|---|---|---|---|---|
+  | SPY B&H | 9,8% | 19,7% | 0,51 | -55% | 0,06* | 0,00% |
+  | EW sin rebalanceo | 7,4% | 13,7% | 0,49 | -38% | 0,06* | 0,00% |
+  | EW mensual | 7,0% | 13,9% | 0,47 | -40% | 0,41 | 0,02% |
+  | EW trimestral | 7,2% | 13,7% | 0,48 | -40% | 0,27 | 0,01% |
+  | EW diario | 7,3% | 14,2% | 0,48 | -39% | 1,78 | 0,08% |
+  | EW diario, costes x3 | 7,2% | 14,2% | 0,47 | -39% | 1,78 | 0,24% |
+
+  \* = solo la compra inicial (1,0 / 17,9 años). No es un error.
+- **Conclusión:**
+  - Coherencia con fase 1: usar exceso sobre rf resta ≈ rf/vol al Sharpe (SPY 0,57 → 0,51; EW 0,54 → 0,47). Cuadra.
+  - Con turnover < 2x/año los costes son irrelevantes (≤ 8 bps/año, 24 bps con costes x3). Los costes empezarán a importar en estrategias con turnover > 10x/año: ahí es donde hay que mirarlos.
+  - La frecuencia de rebalanceo no cambia nada material: todas las variantes EW están en 0,47-0,49, muy por debajo del error estándar (≈ 0,24). Que "sin rebalanceo" salga mejor es casualidad de la muestra (deja correr a QQQ/SPY), no una regla.
+  - **Benchmarks fijados para la fase 4:** activo único → su B&H (SPY: Sharpe 0,51, MaxDD -55%). Multi-activo → EW mensual (Sharpe 0,47, MaxDD -40%).
+  - Limitaciones del motor: costes lineales (sin impacto de mercado; válido para tamaños de particular), sin impuestos, sin préstamo de títulos en cortos.
+- **Siguiente paso:** fase 3, validación estadística.
