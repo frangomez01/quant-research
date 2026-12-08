@@ -60,3 +60,19 @@ def bootstrap_max_dd(returns: pd.Series, n_boot: int = 2000, mean_block: float =
     dd = (paths / np.maximum.accumulate(paths, axis=1) - 1).min(axis=1)
     lo, med, hi = np.percentile(dd, [100 * alpha / 2, 50, 100 * (1 - alpha / 2)])
     return {"max_dd_median": float(med), "max_dd_worst": float(lo), "max_dd_best": float(hi)}
+
+
+def bootstrap_max_dd_diff(returns_a: pd.Series, returns_b: pd.Series, n_boot: int = 2000,
+                          mean_block: float = 20.0, alpha: float = 0.05, seed: int | None = 0) -> dict:
+    """MaxDD(a) - MaxDD(b) con los mismos índices. Positivo = a cae menos que b."""
+    df = pd.concat([returns_a, returns_b], axis=1, join="inner").dropna()
+    ix = stationary_indices(len(df), n_boot, mean_block, seed)
+
+    def mdd(x):
+        p = np.cumprod(1 + x[ix], axis=1)
+        return (p / np.maximum.accumulate(p, axis=1) - 1).min(axis=1)
+
+    d = mdd(df.iloc[:, 0].to_numpy()) - mdd(df.iloc[:, 1].to_numpy())
+    lo, hi = np.percentile(d, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return {"diff_median": float(np.median(d)), "ci_low": float(lo), "ci_high": float(hi),
+            "p_le_0": float(np.mean(d <= 0))}

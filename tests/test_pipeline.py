@@ -47,3 +47,6 @@ def test_phase4_end_to_end(tmp_path):
     t = pd.read_csv(tmp_path / "reports" / "phase4_baselines.csv", index_col=0)
     assert list(t.index) == ["4a_vol_target", "4b_tsmom", "4c_sma"]
     assert pd.Timestamp(t["oos"].str[-7:].max()) < pd.Timestamp("2024-01-01")
+    from qr.pipeline.phase5 import run as run5
+    assert run5(tmp_path / "data", tmp_path / "reports", uni, n_boot=100) == 0
+    assert (tmp_path / "reports" / "phase5_portfolio.json").exists()

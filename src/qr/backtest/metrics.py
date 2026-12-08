@@ -65,3 +65,14 @@ def summary(returns: pd.Series, periods: int = 252, rf=0.0) -> dict:
         "skew": float(r.skew()),
         "kurt": float(r.kurt()),
     }
+
+
+def monthly_var(returns: pd.Series, level: float = 0.95) -> float:
+    """VaR histórico mensual (pérdida positiva) al nivel dado."""
+    m = (1 + returns.dropna()).groupby(returns.dropna().index.to_period("M")).prod() - 1
+    return float(-np.percentile(m, 100 * (1 - level)))
+
+
+def calmar(returns: pd.Series, periods: int = 252) -> float:
+    dd = drawdown(returns).min()
+    return float(cagr(returns, periods) / -dd) if dd < 0 else float("nan")
