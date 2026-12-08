@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 0
+**Contador global de pruebas (N):** 12 (tras [004])
 **Holdout sellado:** desde 2024-01-01 (provisional, ver ROADMAP fase 1). No usado.
 
 ---
@@ -97,3 +97,25 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
   - **Listón para timing long/flat sobre SPY: Sharpe > 0,62** (p95 de entrar/salir al azar) **y > SPY B&H 0,51 con IC pareado > 0.** Un Sharpe de 0,6 en una estrategia de timing no es evidencia de nada. Esto explica por qué SMA/ADX "mejoraban" el Sharpe en el Dow sin que hubiera señal demostrable.
   - Probar 100 variantes regala Sharpe 0,60 por azar: las parrillas de parámetros de la fase 4 tienen que ser pequeñas y fijadas de antemano.
 - **Siguiente paso:** fase 4, baselines con hipótesis y parrillas pre-registradas.
+
+### [004] Fase 4: baselines — PRE-REGISTRO — 2026-12-08
+Escrito y commiteado ANTES de ejecutar con datos reales. N de esta entrada = 12 (4 + 4 + 4). El DSR de cada familia se calcula con N = 12 global.
+Común: ejecución t+1, costes `costs.py`, rf ^IRX, walk-forward rolling train 5 años / test 1 año, selección por Sharpe IS. Solo cuenta la serie OOS concatenada. Criterio PASA: DSR ≥ 0,95 (N=12) **y** IC95% de ΔSharpe pareado vs benchmark > 0 en el mismo periodo OOS. Criterio secundario (no basta para PASA): MaxDD OOS ≤ 0,7 × MaxDD benchmark.
+
+**4a. Vol targeting en SPY** (Moreira & Muir 2017)
+- Hipótesis: la volatilidad es persistente y el retorno esperado no sube proporcionalmente cuando sube la vol; reducir exposición en vol alta mejora retorno/riesgo. Riesgo de la hipótesis: tras crisis, la vol alta coincide con rebotes fuertes que te pierdes.
+- Regla: peso = min(max_lev, 0,15 / vol realizada anualizada), rebalanceo semanal (señal el primer día de cada semana).
+- Parrilla: lookback ∈ {20, 60} días × max_lev ∈ {1,0, 1,5} → 4. Datos SPY desde 1993.
+- Benchmark: SPY B&H. Predicción: ΔSharpe > 0 pero IC incluye 0; MaxDD claramente menor.
+
+**4b. Time-series momentum multi-activo** (Moskowitz, Ooi & Pedersen 2012)
+- Hipótesis: infrarreacción a la información y flujos de cobertura generan tendencias de 3-12 meses en clases de activo.
+- Regla: long/flat por activo si el retorno total de `lookback` meses > 0; señal el primer día de cada mes. Pesos 1/N o inverse-vol (vol 60 días) normalizados a suma 1 entre los 10 ETFs; lo no asignado en caja a rf.
+- Parrilla: lookback ∈ {6, 12} meses × pesos ∈ {1/N, inverse-vol} → 4. Datos 10 ETFs desde 2006.
+- Benchmark: EW mensual de los 10 ETFs. Predicción: MaxDD claramente menor; ΔSharpe incierto.
+
+**4c. SMA y SMA+ADX en SPY** (re-test del trabajo previo)
+- Hipótesis: las tendencias del índice persisten; el filtro ADX evita operar en rangos.
+- Regla: long si SMA rápida > SMA lenta (y, con ADX, ADX(14) > 20), si no caja.
+- Parrilla: (20, 50), (50, 200), (20, 50)+ADX, (50, 200)+ADX → 4. Datos SPY desde 1993.
+- Benchmark: SPY B&H y nula de timing aleatorio (fase 3: p95 ≈ 0,62). Predicción: NO PASA.
