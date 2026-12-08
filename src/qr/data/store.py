@@ -120,3 +120,15 @@ def load_rf(data_dir: Path = DATA_DIR, include_holdout: bool = False) -> pd.Seri
     if include_holdout:
         df = pd.concat([df, pd.read_parquet(data_dir / "holdout" / "rf.parquet")])
     return df["rf_annual"].sort_index()
+
+
+def load_ohlc(tickers: list[str], **kw) -> dict[str, pd.DataFrame]:
+    """OHLC ajustado (factor adj_close/close aplicado a open/high/low), formato ancho."""
+    kw.setdefault("align", "intersection")
+    close = load_prices(tickers, field="close", **kw)
+    adj = load_prices(tickers, field="adj_close", **kw).reindex(close.index)
+    factor = adj / close
+    out = {"close": adj}
+    for f in ("open", "high", "low"):
+        out[f] = load_prices(tickers, field=f, **kw).reindex(close.index) * factor
+    return out

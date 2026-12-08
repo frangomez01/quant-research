@@ -38,4 +38,5 @@ pytest
 python scripts/download_data.py   # fase 1: descarga precios y rf, valida, sella holdout, B&H
 python scripts/phase2_engine.py   # fase 2: benchmarks por el motor (t+1, costes, rf)
 python scripts/phase3_validation.py   # fase 3: IC, PSR/DSR, nula aleatoria sobre benchmarks
+python scripts/phase4_baselines.py    # fase 4: vol targeting, TSMOM, SMA/ADX con walk-forward
 ```

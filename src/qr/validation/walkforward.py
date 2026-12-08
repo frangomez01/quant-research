@@ -36,7 +36,7 @@ def walk_forward_backtest(prices: pd.DataFrame, factory: Callable[..., Callable]
             res = run_backtest(px_tr, factory(**p)(px_tr), **kw)
             scores.append(sharpe(res.returns.loc[f.train_start:], periods, rf=res.rf))
         trials.append(scores)
-        best = int(np.nanargmax(scores))
+        best = 0 if np.all(np.isnan(scores)) else int(np.nanargmax(scores))
         px_te = prices.loc[: f.test_end]
         tg = factory(**grid[best])(px_te)
         window = tg.loc[f.test_start: f.test_end].copy()

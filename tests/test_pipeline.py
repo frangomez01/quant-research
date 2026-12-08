@@ -32,3 +32,18 @@ def test_phase1_end_to_end(tmp_path):
     assert run3(tmp_path / "data", tmp_path / "reports", {"SPY": "equity_us", "TLT": "bond"},
                 n_boot=100, n_null=50, holdout_start=pd.Timestamp("2024-01-01")) == 0
     assert (tmp_path / "reports" / "phase3_validation.json").exists()
+
+
+def test_phase4_end_to_end(tmp_path):
+    from qr.data import build_rf_store, build_store
+    from qr.pipeline.phase4 import run as run4
+    tick = ("SPY", "TLT", "GLD")
+    df = synth(tickers=tick, start="2012-01-02", end="2024-06-28", seed=3)
+    build_store(df, tmp_path / "data")
+    build_rf_store(pd.Series(0.01, index=pd.bdate_range("2012-01-02", "2024-06-28")), tmp_path / "data")
+    uni = {"SPY": "equity_us", "TLT": "bond", "GLD": "commodity"}
+    assert run4(tmp_path / "data", tmp_path / "reports", uni, train_years=3, test_years=1,
+                n_boot=100, n_null=50) == 0
+    t = pd.read_csv(tmp_path / "reports" / "phase4_baselines.csv", index_col=0)
+    assert list(t.index) == ["4a_vol_target", "4b_tsmom", "4c_sma"]
+    assert pd.Timestamp(t["oos"].str[-7:].max()) < pd.Timestamp("2024-01-01")
