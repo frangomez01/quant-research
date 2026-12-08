@@ -65,5 +65,5 @@ def test_alignment_with_crypto_calendar(tmp_path):
     build_store(pd.concat([etf, btc]), tmp_path, HOLD)
     inter = load_prices(["SPY", "BTC-USD"], data_dir=tmp_path, holdout_start=HOLD)
     union = load_prices(["SPY", "BTC-USD"], align="union", data_dir=tmp_path, holdout_start=HOLD)
-    assert (inter.index.dayofweek < 5).all() and not inter.isna().any().any()
+    assert (inter.index.day_of_week < 5).all() and not inter.isna().any().any()
     assert len(union) > len(inter) and union["SPY"].isna().any()

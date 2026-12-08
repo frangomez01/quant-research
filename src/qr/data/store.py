@@ -37,15 +37,16 @@ def build_store(raw: pd.DataFrame, data_dir: Path = DATA_DIR,
                 holdout_start: pd.Timestamp = HOLDOUT_START) -> dict:
     """Valida, guarda raw, y parte en processed/holdout. Devuelve un manifiesto."""
     issues = check_prices(raw)
-    assert_clean(issues)
     p = _paths(data_dir)
     for path in p.values():
         path.parent.mkdir(parents=True, exist_ok=True)
+    # el informe se escribe antes de abortar, para poder inspeccionar los errores
+    issues_frame(issues).to_csv(data_dir / "processed" / "quality_report.csv", index=False)
+    assert_clean(issues)
     raw.to_parquet(p["raw"], index=False)
     is_hold = raw["date"] >= holdout_start
     raw.loc[~is_hold].to_parquet(p["processed"], index=False)
     raw.loc[is_hold].to_parquet(p["holdout"], index=False)
-    issues_frame(issues).to_csv(data_dir / "processed" / "quality_report.csv", index=False)
     manifest = {
         "holdout_start": str(holdout_start.date()),
         "tickers": sorted(raw["ticker"].unique().tolist()),
