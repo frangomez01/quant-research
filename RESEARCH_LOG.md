@@ -119,3 +119,17 @@ Común: ejecución t+1, costes `costs.py`, rf ^IRX, walk-forward rolling train 5
 - Regla: long si SMA rápida > SMA lenta (y, con ADX, ADX(14) > 20), si no caja.
 - Parrilla: (20, 50), (50, 200), (20, 50)+ADX, (50, 200)+ADX → 4. Datos SPY desde 1993.
 - Benchmark: SPY B&H y nula de timing aleatorio (fase 3: p95 ≈ 0,62). Predicción: NO PASA.
+
+### [004] Fase 4: baselines — RESULTADO — 2026-12-08
+| | OOS | Sharpe | Bench | ΔSharpe [IC95%] | DSR (N=12) | MaxDD | Bench DD | CAGR / bench | Turnover |
+|---|---|---|---|---|---|---|---|---|---|
+| 4a Vol target SPY | 1998-2023 | 0,44 | 0,40 | +0,03 [-0,10, +0,17] | 0,71 | -44% | -55% | 8% / 8% | 2,4 |
+| 4b TSMOM 10 ETFs | 2011-2023 | 0,43 | 0,54 | -0,11 [-0,43, +0,24] | 0,45 | -17% | -23% | 4% / 7% | 2,3 |
+| 4c SMA/ADX SPY | 1998-2023 | 0,44 | 0,40 | +0,03 [-0,26, +0,35] | 0,71 | -26% | -55% | 6% / 8% | 5,9 |
+
+**Veredicto: 0 de 3 PASAN**, como predecía el pre-registro.
+- **4a:** las 4 combinaciones fijas dan Sharpe 0,44-0,46: el resultado no depende de los parámetros (bien, no hay sobreajuste), pero tampoco hay edge en Sharpe. Reduce el DD (ratio 0,80; no llega al 0,7 del criterio secundario). El walk-forward cambia de parámetros sin patrón (4 combinaciones elegidas): es ruido entre opciones equivalentes.
+- **4b:** el walk-forward pierde contra EW. La combinación canónica de la literatura (12m, inverse-vol) dio Sharpe 0,53 ≈ EW con DD -14% vs -23%, y fue la más elegida (8/13 folds), pero elegirla ahora a posteriori sería data snooping. Limitación importante: el OOS empieza en 2011 y no incluye 2008, el episodio donde el trend following históricamente aporta más. Con datos desde 2006 no se puede evitar.
+- **4c:** p-valor 0,137 frente a timing aleatorio: indistinguible de entrar y salir al azar. Reduce el DD a la mitad (ratio 0,47) estando invertido el 52% del tiempo. El filtro ADX añade +0,02 (50/200) y +0,08 (20/50) de Sharpe: ruido. **No se reproduce que SMA+ADX mejore el Sharpe.**
+- **Patrón común:** las tres reducen drawdown sin mejorar el Sharpe de forma demostrable. Son herramientas de gestión de riesgo, no fuentes de alpha. La reducción de DD tampoco está probada con rigor: en el OOS solo hay 2-3 mercados bajistas independientes (2000-02, 2008, 2020/2022).
+- **Conclusión de fondo:** en ETFs líquidos y frecuencia diaria, las reglas técnicas clásicas no dan edge verificable. Seguir afinándolas (más filtros, más parámetros) sería un camino sin salida que solo produce overfitting.
