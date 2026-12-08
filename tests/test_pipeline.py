@@ -2,6 +2,7 @@ import pandas as pd
 
 from qr.pipeline.phase1 import run
 from qr.pipeline.phase2 import run as run2
+from qr.pipeline.phase3 import run as run3
 from tests.test_data import synth  # noqa: E402
 
 
@@ -28,3 +29,6 @@ def test_phase1_end_to_end(tmp_path):
     t2 = pd.read_csv(tmp_path / "reports" / "phase2_engine.csv", index_col=0)
     assert t2.loc["EW diario", "turnover_annual"] > t2.loc["EW mensual", "turnover_annual"]
     assert t2.loc["EW diario, costes x0", "cost_drag_annual"] == 0
+    assert run3(tmp_path / "data", tmp_path / "reports", {"SPY": "equity_us", "TLT": "bond"},
+                n_boot=100, n_null=50, holdout_start=pd.Timestamp("2024-01-01")) == 0
+    assert (tmp_path / "reports" / "phase3_validation.json").exists()

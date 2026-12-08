@@ -79,3 +79,10 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
   - **Benchmarks fijados para la fase 4:** activo único → su B&H (SPY: Sharpe 0,51, MaxDD -55%). Multi-activo → EW mensual (Sharpe 0,47, MaxDD -40%).
   - Limitaciones del motor: costes lineales (sin impacto de mercado; válido para tamaños de particular), sin impuestos, sin préstamo de títulos en cortos.
 - **Siguiente paso:** fase 3, validación estadística.
+
+### [003] Fase 3: validación estadística — 2026-12-08
+- **Fase:** 3 (infraestructura, N no cambia: solo se valida a los benchmarks)
+- **Qué se hizo:** `qr.validation`: error estándar del Sharpe (Mertens), PSR, DSR y MinTRL; bootstrap estacionario (IC del Sharpe, ΔSharpe pareado vs benchmark, distribución del MaxDD); IS/OOS y walk-forward (rolling/anchored) con reoptimización por fold; nula de timing aleatorio; `validate()` con veredicto (DSR ≥ 0,95 y IC de ΔSharpe vs benchmark > 0).
+- **Verificación (35 tests):** de 1000 estrategias sin edge, PSR>0,95 en ~5%; la mejor de las 1000 tiene PSR>0,99 y Sharpe anual >0,8, pero DSR<0,95; un edge real (Sharpe 1,2, 15 años) pasa DSR con N=20; E[max Sharpe] teórico coincide con simulación; el walk-forward solo ve datos hasta train_end al elegir parámetros.
+- **Lección:** la nula de una estrategia long/flat no es Sharpe 0: es el Sharpe de entrar y salir al azar del mismo activo, que hereda su deriva. Hay que batir esa distribución, no el cero.
+- **Resultado con datos reales:** pendiente de `scripts/phase3_validation.py`.
