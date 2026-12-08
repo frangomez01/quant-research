@@ -35,5 +35,6 @@ quant-research/
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,data]"
 pytest
-python scripts/download_data.py   # fase 1: descarga, valida, sella holdout, B&H
+python scripts/download_data.py   # fase 1: descarga precios y rf, valida, sella holdout, B&H
+python scripts/phase2_engine.py   # fase 2: benchmarks por el motor (t+1, costes, rf)
 ```

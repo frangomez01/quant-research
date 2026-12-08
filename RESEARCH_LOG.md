@@ -54,3 +54,10 @@ Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la p
   - QQQ y BTC están en el universo por ser ganadores conocidos ex-post: sesgo de selección del universo. Sus números no son evidencia de nada.
   - La diversificación ingenua (EW) da el Sharpe de SPY con 14 puntos menos de drawdown. **Este es el listón para estrategias multi-activo: Sharpe 0,54 / MaxDD -41% (antes de restar rf).** Para estrategias de un solo activo, el B&H de ese activo.
 - **Siguiente paso:** fase 2, motor de backtest con ejecución t+1, costes y tipo libre de riesgo.
+
+### [002] Fase 2: motor de backtest — 2026-12-08
+- **Fase:** 2 (infraestructura, N no cambia)
+- **Qué se hizo:** `qr.backtest.engine.run_backtest`: señal con cierre t, ejecución al cierre t+1, pesos que derivan entre rebalanceos, caja a rf (^IRX), costes |Δw|·bps por clase de activo (`costs.py`, 3-7 bps ETFs, 25 bps cripto). `checks.assert_no_lookahead` por truncamiento. Sharpe en exceso sobre rf. Interfaz de estrategia `precios -> pesos` con `buy_and_hold` y `periodic_rebalance`.
+- **Verificación:** 24 tests. Señal que mira el futuro da Sharpe > 5 con delay=0 y el test de truncamiento la detecta; señales aleatorias Sharpe ≈ 0; caja rinde rf; coste = bps × turnover.
+- **Decisión de diseño:** el rebalanceo periódico se señala el primer día del periodo, no el último: "último día del mes" requiere saber que mañana cambia el mes y el test de truncamiento lo marca como look-ahead.
+- **Resultado:** pendiente de `scripts/phase2_engine.py` con datos reales.

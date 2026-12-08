@@ -27,3 +27,22 @@ def fetch_yahoo(tickers: list[str], start: str = "1990-01-01", end: str | None =
     long = long.dropna(subset=["adj_close"])
     long["date"] = pd.to_datetime(long["date"]).dt.tz_localize(None).dt.normalize()
     return long[["date", "ticker", *FIELDS]].sort_values(["ticker", "date"]).reset_index(drop=True)
+
+
+def fetch_riskfree(start: str = "1990-01-01", end: str | None = None) -> pd.Series:
+    """Rendimiento anual del T-bill a 13 semanas (^IRX de Yahoo), en decimal (0.05 = 5%).
+
+    Es una tasa de descuento anualizada; como aproximación de rf diario sobra.
+    """
+    import yfinance as yf
+
+    raw = yf.download("^IRX", start=start, end=end, auto_adjust=False, progress=False)
+    if raw.empty:
+        raise RuntimeError("Yahoo no devolvió ^IRX")
+    s = raw["Close"]
+    if isinstance(s, pd.DataFrame):
+        s = s.iloc[:, 0]
+    s = s.dropna() / 100.0
+    s.index = pd.to_datetime(s.index).tz_localize(None).normalize()
+    s.name = "rf_annual"
+    return s

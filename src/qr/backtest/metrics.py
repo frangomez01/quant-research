@@ -24,14 +24,22 @@ def max_drawdown_duration(returns: pd.Series) -> int:
     return best
 
 
-def sharpe(returns: pd.Series, periods: int = 252, rf: float = 0.0) -> float:
-    ex = returns.dropna() - rf / periods
+def _excess(returns: pd.Series, periods: int, rf) -> pd.Series:
+    """rf: float = tasa anual; Series = rf por periodo alineado con returns."""
+    r = returns.dropna()
+    if isinstance(rf, pd.Series):
+        return r - rf.reindex(r.index).fillna(0.0)
+    return r - rf / periods
+
+
+def sharpe(returns: pd.Series, periods: int = 252, rf=0.0) -> float:
+    ex = _excess(returns, periods, rf)
     sd = ex.std(ddof=1)
     return float(np.sqrt(periods) * ex.mean() / sd) if sd > 0 else float("nan")
 
 
-def sortino(returns: pd.Series, periods: int = 252, rf: float = 0.0) -> float:
-    ex = returns.dropna() - rf / periods
+def sortino(returns: pd.Series, periods: int = 252, rf=0.0) -> float:
+    ex = _excess(returns, periods, rf)
     dd = np.sqrt((np.minimum(ex, 0) ** 2).mean())
     return float(np.sqrt(periods) * ex.mean() / dd) if dd > 0 else float("nan")
 
@@ -42,7 +50,7 @@ def cagr(returns: pd.Series, periods: int = 252) -> float:
     return float(equity_curve(r).iloc[-1] ** (1 / years) - 1) if years > 0 else float("nan")
 
 
-def summary(returns: pd.Series, periods: int = 252, rf: float = 0.0) -> dict:
+def summary(returns: pd.Series, periods: int = 252, rf=0.0) -> dict:
     r = returns.dropna()
     return {
         "start": str(r.index[0].date()),

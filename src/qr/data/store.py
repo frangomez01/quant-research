@@ -99,3 +99,24 @@ def load_prices(tickers: list[str] | None = None, start: str | None = None, end:
     elif align != "union":
         raise ValueError("align debe ser 'intersection' o 'union'")
     return wide
+
+
+def build_rf_store(rf_annual: pd.Series, data_dir: Path = DATA_DIR,
+                   holdout_start: pd.Timestamp = HOLDOUT_START) -> dict:
+    """Guarda el rf anual (decimal) partido en processed/holdout."""
+    if (rf_annual.abs() > 0.25).any():
+        raise ValueError("rf anual > 25%: ¿está en porcentaje en vez de decimal?")
+    df = rf_annual.rename("rf_annual").to_frame()
+    df.index.name = "date"
+    is_hold = df.index >= holdout_start
+    for sub, part in (("processed", df[~is_hold]), ("holdout", df[is_hold])):
+        (data_dir / sub).mkdir(parents=True, exist_ok=True)
+        part.to_parquet(data_dir / sub / "rf.parquet")
+    return {"rf_first": str(df.index.min().date()), "rf_rows_processed": int((~is_hold).sum())}
+
+
+def load_rf(data_dir: Path = DATA_DIR, include_holdout: bool = False) -> pd.Series:
+    df = pd.read_parquet(data_dir / "processed" / "rf.parquet")
+    if include_holdout:
+        df = pd.concat([df, pd.read_parquet(data_dir / "holdout" / "rf.parquet")])
+    return df["rf_annual"].sort_index()
