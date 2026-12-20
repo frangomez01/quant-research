@@ -17,3 +17,5 @@ Primera pieza de la fábrica de estrategias: idea publicada → código fiel →
 | 016b | Turnaround Tuesday, Dow 30 | pendiente (futuros YM) |
 | 016c | Ruptura del rango de 6 h, USD/JPY | pendiente (Dukascopy) |
 | 016d | Momentum absoluto 12 m, Nasdaq 100 | seguir investigando (redundante con SMA200) |
+
+Ideas nuevas por replicar: `BACKLOG.md`.
