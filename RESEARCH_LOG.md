@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 13 (tras [005])
+**Contador global de pruebas (N):** 18 (tras el pre-registro de [007]: 5 fichas de opciones)
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -172,3 +172,28 @@ Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin
   - Se elimina `configs/` (vacío; las configuraciones viven en las fichas de `ideas/`).
 - **Discrepancia a tener en cuenta:** las instrucciones describen como "estado actual" el pipeline anterior (SMA+ADX y selector en Dow/cripto, RSI+Bollinger, momentum XS). Este repo empezó de cero ([000]) y solo contiene SMA/SMA+ADX ([004]). La fase 0 incluye por tanto portar y reevaluar RSI+Bollinger, momentum XS y el selector, con pre-registro.
 - **Siguiente paso:** fase 0, tarea 1: informe estándar por estrategia (`qr.reports`).
+
+### [007] Opciones con riesgo definido: 5 fichas y backtest proxy con índices Cboe — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar los índices y de ejecutar nada. **5 configuraciones, sin parrilla → N = 13 + 5 = 18.**
+- **Fase:** adelanta parte de la fase 4 (VRP) a petición de fran, en paralelo a la fase 0. Fichas en `ideas/options/`; código en `qr.data.cboe` y `qr.studies.e007_options_proxy`.
+- **Contaminación declarada:** las reglas copian índices Cboe cuyo histórico ya está publicado y comentado (PUT, BXMD, CNDR, CLL). No es un test fuera de muestra de una idea nueva: es medir, con nuestros costes y nuestro benchmark, algo que la literatura ya vio. El holdout 2024+ sigue sellado y es lo único limpio.
+- **Hipótesis común:** la volatilidad implícita del S&P 500 supera de media a la realizada (VRP ≈ 4 puntos, 1990-2018). Vender opciones con riesgo definido cobra esa prima a cambio de cola izquierda.
+- **Fichas y proxies:**
+  | id | Regla (SPY, roll el 3er viernes, vencimiento mensual siguiente) | Proxy | Patas/mes | Nocional SPX/índice |
+  |---|---|---|---|---|
+  | 007a | Put spread vendido, corta -0,20Δ, larga -0,05Δ | PUT (ATM sin ala: proxy imperfecto) | 1 | 1 |
+  | 007b | Covered call 30Δ | BXMD | 1 | 1 |
+  | 007c | Iron condor 20Δ/5Δ | CNDR (precio a mid, 10× pérdida máx. en T-bills) | 4 | 1,7 |
+  | 007d | Collar put 95% trimestral + call 110% mensual | CLL | 1 (+1 trimestral) | 1 |
+  | 007e | 007a solo si VIX/100 > vol realizada SPY 21d al cierre previo al roll | PUT + VIX | 1 | 1 |
+- **Diseño:** índices Cboe diarios → retornos con costes → mensuales (fin de mes), desde que hay SPY (1993-02) hasta 2023-12. Benchmark: SPY buy & hold, retorno total, mismos meses. Sin parámetros ajustados: no hay walk-forward; todo el periodo es evaluación.
+- **Costes (los índices son brutos y algunos a mid):** 2 transacciones (abrir y cerrar) × patas × c × nocional relativo, el día del roll. c = 1 pb del nocional (base, ~2× semispread + comisión de una opción mensual líquida de SPY) y 3 pb (estrés). El veredicto de la puerta usa el estrés.
+- **Criterios:**
+  - Primario (alpha), igual que siempre: DSR ≥ 0,95 con N = 18 e IC95% bootstrap de ΔSharpe vs B&H > 0 (costes base).
+  - **Puerta a paper** (costes estrés), las tres a la vez: ΔSharpe puntual ≥ 0; MaxDD ≤ 0,8 × MaxDD de B&H; CVaR 5% mensual ≤ el de B&H.
+  - 007e además contra 007a en los mismos meses: si el IC de ΔSharpe incluye 0, el filtro no se adopta.
+  - Se informa también (sin ser criterio): MaxDD a igual vol que B&H, peor mes, meses hasta recuperar, episodios 2008, 2018, 2020 y 2022.
+- **Predicciones:** primario NO PASA en las 5. Puerta: 007a PASA; 007b NO PASA (drawdown casi de B&H); 007c NO PASA (Sharpe < B&H con costes); 007d NO PASA (ΔSharpe < 0); 007e no mejora a 007a.
+- **Qué NO puede decir este test:** el payoff exacto de los spreads con ala (no hay índice de put spread 20/5 con historia larga) ni nada de asignación anticipada o dividendos de SPY. Eso lo medirán las cadenas reales de IBKR.
+- **Después:** las que pasen la puerta van a paper en IBKR (fran autoriza órdenes solo en la cuenta paper), primer roll el 15-ene-2027. Antes, capturas diarias de cadena para medir el semispread real; si supera el supuesto de 1 pb, se repite el proxy con el coste medido (y se anota aquí). El paper (3-6 observaciones mensuales) valida ejecución y costes, no edge.
+- **Descartada sin probar:** calendar spreads, por falta de evidencia a nivel índice y de datos (ver `ideas/options/README.md`).
