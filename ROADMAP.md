@@ -6,7 +6,7 @@ Fuente: instrucciones del proyecto del 2026-12-20 (opciones + posicionamiento). 
 
 | # | Fase | Código | Entregable | Estado |
 |---|------|--------|-----------|--------|
-| 0 | Validación | `qr.validation` | Informe estándar por estrategia; reevaluar las estrategias previas | **En curso** (ver abajo) |
+| 0 | Validación | `qr.validation`, `qr.reports` | Informe estándar por estrategia; reevaluar las estrategias previas | **Cerrada** ([027]): `qr.reports`, 0/9 pasan; ADX y selector sin efecto demostrable |
 | 1 | Black-Scholes como EDP | `qr.options.pricing` | `pricing.py` con tests vs analítico + notebook de convergencia | **Cerrada** ([024]): 33 tests, notebook `notebooks/e024_bs_convergence.ipynb` |
 | 2 | Volatilidad implícita | `qr.options.iv` | `iv.py` + superficie de SPY/QQQ | **Cerrada** ([025]): IV bid/ask, forward implícito, réplica del VIX |
 | 3 | COT en el selector de régimen | `qr.positioning.cot` | Selector con y sin COT, OOS | **Cerrada**: no aporta ([013]) |

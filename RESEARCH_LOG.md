@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 48 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026])
+**Contador global de pruebas (N):** 57 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -747,3 +747,28 @@ Escrito y commiteado antes de descargar los datos del Dow y de cripto y de ejecu
 
 ### [027] Enmienda de datos, antes de ejecutar (N sigue en 57) — 2026-12-20
 - Yahoo ya no tiene WBA (Walgreens dejó de cotizar en 2025 al salir de bolsa). El universo del Dow queda en **28** (sin DOW ni WBA). Es supervivencia al revés: falta precisamente una de las que peor lo hicieron en 2015-2023, así que el sesgo a favor de las reglas que compran lo que sube y del benchmark es algo mayor. No he visto ningún resultado.
+
+### [027] Fase 0: reevaluación en Dow y cripto — RESULTADO — 2026-12-20
+Pre-registro en `b07aec9`, enmienda de WBA en el commit siguiente. Código: `src/qr/studies/e027_reevaluation.py`, `scripts/e027_reevaluation.py`. **Informe estándar por estrategia en `reports/e027/<id>/report.md`; comparativo en `reports/e027/README.md`.** Dow: 2009-04 → 2023-12 (28 valores). Cripto: 2018-01 → 2023-12 (BTC y ETH). Costes base; estrés ×3 en la tabla.
+
+| id | Regla | Sharpe (B&H) | ΔSharpe [IC95%] | Sharpe OOS (B&H) | MaxDD (B&H) | CAGR (B&H) | DSR N=57 | p desplaz. | Estrés ×3 |
+|---|---|---|---|---|---|---|---|---|---|
+| 027da | Dow SMA 20/50 | 0,79 (1,01) | −0,22 [−0,50, +0,04] | 0,54 (0,74) | −11% (−33%) | 8,4% (17,8%) | 0,75 | 0,91 | 0,75 |
+| 027db | Dow SMA + ADX | 0,71 (1,01) | −0,30 [−0,64, +0,01] | 0,46 (0,74) | −13% (−33%) | 5,5% (17,8%) | 0,65 | 0,82 | 0,63 |
+| 027dc | Dow RSI + Bollinger | 0,25 (1,01) | −0,76 [−1,10, −0,21] | 0,16 (0,74) | −24% (−33%) | 2,4% (17,8%) | 0,09 | 0,84 | 0,22 |
+| 027dd | Dow momentum XS 12-1 | 0,74 (1,01) | −0,26 [−0,53, −0,02] | 0,54 (0,74) | −36% (−33%) | 15,1% (17,8%) | 0,70 | 0,97 | 0,72 |
+| 027de | Dow selector | 0,65 (1,01) | −0,35 [−0,70, −0,03] | 0,42 (0,74) | −11% (−33%) | 4,8% (17,8%) | 0,57 | 0,90 | 0,58 |
+| 027ca | Cripto SMA 20/50 | 0,88 (0,66) | +0,23 [−0,39, +0,89] | 0,96 (0,74) | −62% (−85%) | 40,0% (25,0%) | 0,43 | 0,03 | 0,83 |
+| 027cb | Cripto SMA + ADX | 1,00 (0,66) | +0,34 [−0,35, +1,06] | 1,06 (0,74) | −53% (−85%) | 45,9% (25,0%) | 0,54 | 0,03 | 0,94 |
+| 027cc | Cripto RSI + Bollinger | −0,01 (0,66) | −0,67 [−1,58, +0,20] | −0,04 (0,74) | −54% (−85%) | −2,2% (25,0%) | 0,01 | 0,73 | −0,07 |
+| 027ce | Cripto selector | 0,96 (0,66) | +0,31 [−0,40, +1,05] | 0,93 (0,74) | −42% (−85%) | 41,1% (25,0%) | 0,51 | 0,04 | 0,91 |
+
+**Afirmaciones heredadas (ΔSharpe pareado, IC95%):** SMA+ADX − SMA: Dow −0,08 [−0,27, +0,13]; cripto +0,12 [−0,17, +0,44]. Selector − SMA: Dow −0,14 [−0,34, +0,11]; cripto +0,08 [−0,35, +0,49]. En OOS, igual de indistinguibles de 0.
+
+- **Veredicto: 0 de 9 pasan** (predicción cumplida).
+- **Las afirmaciones heredadas no se sostienen.** "El ADX mejora en Dow y no en cripto" sale **al revés** en la estimación puntual (−0,08 en Dow y +0,12 en cripto), y en ambos casos el IC incluye 0: el ADX no aporta nada demostrable en ninguno de los dos. El selector tampoco se distingue de la SMA sola. Lo que veía el pipeline anterior era ruido dentro de esos intervalos (o venía de otro periodo, costes o datos). La predicción del signo falló; la de "indistinguible de 0" se cumplió.
+- **Dow:** todas las reglas pierden frente a la cesta equiponderada. Momentum XS y selector lo hacen con un IC que excluye 0 (son peores de forma significativa). La predicción de que el momentum quedaría "parecido" falló: Sharpe 0,74 frente a 1,01 y un drawdown peor (−36% frente a −33%). Las de tendencia recortan el MaxDD a un tercio, pero con la mitad o menos de CAGR. Ninguna se distingue de sus propias posiciones desplazadas (p de 0,82 a 0,97): en el Dow la señal no aporta nada.
+- **Cripto, el único resultado con algo de señal:** SMA, SMA+ADX y selector tienen ΔSharpe +0,23 a +0,34 y **p = 0,03-0,04 frente a sus posiciones desplazadas** (el momento de entrar y salir importa, no solo estar menos expuesto). Reducen el MaxDD de −85% a entre −42% y −62% (ΔMaxDD de SMA+ADX con IC [+5%, +53%], significativo) y resisten el coste ×3. Pero con 6 años y 2 activos el IC del ΔSharpe va de −0,4 a +1,0, y el DSR con N = 57 se queda en 0,5. **No pasa.** Es la misma lectura que [005]: una herramienta de riesgo creíble y un alpha no demostrado.
+- **Sesgos que quedan:** supervivencia en el Dow (y WBA ausente); en cripto, 2 activos supervivientes (las cripto que se hundieron no están). Ambos favorecen a B&H y a las reglas largas por igual.
+- **Fase 0 cerrada:** el informe estándar existe y se ha usado; las estrategias heredadas están reevaluadas con él. **N = 57.**
+- **Siguiente paso:** fase 5 (13F). Candidato anotado para el futuro, con ficha nueva y N + 1: tendencia en BTC sola desde 2014 (más historia), con el holdout 2024+ como única prueba limpia.
