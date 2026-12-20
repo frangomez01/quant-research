@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 35 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015])
+**Contador global de pruebas (N):** 39 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 4 de replicación en [016])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -410,3 +410,40 @@ Pre-registro en `a0a45b8`. Datos: French `F-F_Research_Data_Factors_daily` (CRSP
 - **⚠ Holdout contaminado para esta regla.** El CSV de French llega a 2026-10. En el diagnóstico de retrasos se calculó por error un Sharpe de 1994-2026 (0,56 frente a 0,52, con ejecución t+1), que entra en el holdout sellado. Solo se ha visto esa cifra agregada, solo para el SMA200 sobre el mercado de EE. UU., y no ha influido en ninguna decisión. Aun así, **el holdout 2024+ deja de estar limpio para 014d/015a**. Para el resto de estrategias sigue sellado. A partir de ahora, el loader de French corta en 2023-12-31.
 - **Conclusión:** 015a pasa el criterio pre-registrado, pero **no se considera edge demostrado**. Una parte grande de la ventaja de 1927-1993 se explica por la autocorrelación de un índice que no se podía operar, y en el periodo operable la ventaja no es significativa. Lo que sí queda probado con 97 años de datos es la parte de riesgo: la regla evita la mayor parte de las bajistas largas (1929-32: -0,8% frente a -44% en el peor año), con skew positivo. Es la mejor candidata del proyecto para la rama agresiva, **con un edge esperado pequeño**: el de 1994-2023, no el de 1927-1993.
 - **Según el pre-registro de [014]/[015], pasa a paper** con L = min(2, ⌊L*⌋) = 2: SPY 2× por encima de la SMA200 y T-bills por debajo. La decisión la toma fran (ver hilo).
+
+### [016] Replicación crítica de 4 estrategias publicadas en redes (reel de italian_founder) — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar datos y de ejecutar nada. **4 pruebas principales (016a-d) → N = 39.** Las parrillas de sensibilidad, los otros mercados y los costes ×2/×3 son diagnósticos de robustez: no cambian el veredicto salvo como se indica abajo, y el DSR se informa también con N = 39 + nº de celdas probadas (cota pesimista). Holdout 2024+ sellado.
+- **Motivo:** primera pieza de la fábrica de estrategias: idea publicada → código fiel → ¿se reproducen las cifras? → ¿hay ventaja real? Plantilla reutilizable en `replication/TEMPLATE.md`.
+- **Fuente y lo que afirma:** reel de Instagram, backtest 2016-2026 "con datos tick y costes reales". Solo publica win rate, profit factor (PF) y años rentables. No publica CAGR, Sharpe, drawdown, exposición ni comparación con buy & hold: con esas tres cifras no se puede saber si hay ventaja.
+
+  | id | Estrategia | Mercado | Win rate | PF | Años rentables |
+  |---|---|---|---|---|---|
+
+  | 016d | Momentum absoluto 12 meses | Nasdaq 100 | 61% | 1,64 | 8/11 |
+  | 016a | IBS < 0,20 → compra, sale con IBS > 0,5 | S&P 500 | 62% | 1,40 | 10/11 |
+  | 016b | Turnaround Tuesday (lunes bajo SMA25, sale martes) | Dow 30 | 58% | 1,52 | 9/11 |
+  | 016c | Ruptura del rango de 6 h a las 06:00, OCO | USD/JPY | 48% | 1,19 | 9/11 |
+
+- **Hipótesis económicas (antes de mirar):**
+  - 016d: infrarreacción y flujos de cobertura que producen tendencia a 12 meses en índices (Moskowitz, Ooi y Pedersen 2012; Antonacci 2014). Es la misma familia que el SMA200 de [014d]/[015a]: se espera correlación alta con él.
+  - 016a: reversión a la media a 1-5 días en índices amplios: los cierres cerca del mínimo reflejan presión vendedora de liquidez (ventas forzadas, rebalanceos) que proveedores de liquidez cobran al día siguiente (Pagonidis 2013, "The IBS effect"). Se ha publicado mucho desde 2013 y la reversión diaria del S&P se ha debilitado desde 2000 (autocorrelación negativa pero pequeña, ver [015]).
+  - 016b: el efecto lunes negativo (French 1980) se invirtió tras 1987; una caída el lunes atrae compras de reversión el martes. Literatura débil; se espera mucha concentración en pocas operaciones.
+  - 016c: la apertura de Tokio/Londres concentra flujo de órdenes e información macro; la ruptura del rango nocturno captaría continuidad. En FX mayor la evidencia de rupturas intradía rentables netas de costes es pobre desde los 2000.
+- **Convención de tiempos (ambigüedades resueltas antes de ejecutar):**
+  - "Hora del servidor" = GMT+2 en invierno y GMT+3 en verano, con el cambio de horario de EE. UU. (convención de brokers de CFD: las 00:00 del servidor son las 17:00 de Nueva York todo el año). Sensibilidad ±1 h en 016b y 016c.
+  - **Instrumento:** ETF (QQQ, SPY, DIA) como instrumento principal porque es operable en IBKR con retorno total y costes conocidos; el índice (^NDX, ^GSPC, ^DJI) solo para extender la historia antes del ETF. Se informa además un escenario CFD: mismo precio con financiación nocturna de rf + 2,5% anual sobre el nocional mientras hay posición abierta. 016b y 016c requieren negociación casi 24 h: futuros (YM) o FX al contado.
+  - 016d: señal con el cierre del último día de mes frente al del último día de mes 12 meses antes, ambos del índice de precios; ejecución en la **apertura** del primer día hábil del mes; sin posición, liquidez al T-bill. Win rate de dos formas: por mes invertido (cada revisión mensual = una operación) y por tramo continuo invertido.
+  - 016a: con datos diarios, las 15:55 se aproximan con el cierre (IBS = (C − L)/(H − L) con OHLC sin ajustar; si H = L no hay señal). Entrada y salida al cierre del mismo día de la señal, con **2 pb extra por lado** por esa aproximación. La salida se comprueba desde la sesión siguiente a la entrada. Diagnóstico de sesgo: misma regla ejecutando en la apertura siguiente.
+  - 016b: la media de 25 días es la de los 25 últimos cierres diarios **completos** (hasta el viernes), fija durante el lunes. Con datos diarios: entrada a min(apertura, SMA25) si el mínimo del lunes perfora la media; salida al cierre del martes.
+  - 016c: barras horarias de Dukascopy (bid/ask), entrada con orden stop en el máximo/mínimo de las 6 barras previas a las 06:00 servidor, stop en el otro extremo, cierre a las 21:00 servidor, con el ask para comprar y el bid para vender.
+- **Costes por lado:** ETF EE. UU. 3 pb (`costs.py`) + 2 pb extra en 016a; índices europeos 5 pb; futuros 2 pb; USD/JPY spread real de Dukascopy + 0,3 pips de deslizamiento en órdenes stop + comisión de 0,35 pb. Repetición con costes ×2 y ×3.
+- **Periodos:** reproducción 2016-01-01 → 2023-12-31 (8 años; 2024-2026 está en el holdout sellado del proyecto, así que se compara la proporción de años rentables, no el número). Fuera de muestra "previo": desde lo más antiguo disponible (≥ 1993 en índices, 1986 en ^NDX) hasta 2015-12-31.
+- **Métricas por estrategia:** win rate, PF, años rentables, nº de operaciones, retorno medio neto por operación, CAGR, Sharpe (exceso sobre T-bill), Sortino, MaxDD y su duración, exposición; lo mismo para buy & hold del mismo activo y para **B&H escalado a la exposición de la estrategia** (peso constante = exposición, resto en T-bill; mismo Sharpe que B&H, otra CAGR y otro MaxDD). Concentración: % del beneficio de las 5 mejores operaciones y del mejor año. DSR, IC95% bootstrap del Sharpe y de ΔSharpe frente a B&H (estacionario, bloque 20, 2000 réplicas).
+- **Robustez:** parrillas IBS de entrada 0,10-0,30 (paso 0,05) × salida 0,4-0,7; momentum 6-12 meses; SMA 20-30 días; rango 4-8 barras. Otros mercados: 016a y 016b en Nasdaq 100, DAX y Euro Stoxx 50; 016d en S&P 500 y DAX; 016c en EUR/USD y GBP/USD.
+- **Criterio de reproducción:** "reproduce" si win rate ±5 pp y PF ±0,25 del anunciado en 2016-2023 con costes ×1. Si no reproduce, se investiga instrumento, horario y costes antes de seguir, y se documenta.
+- **Veredicto (decidido ahora):**
+  - **Candidata a paper:** en el periodo completo pre-holdout (reproducción + previo), DSR ≥ 0,95 con N = 39 **e** IC95% de ΔSharpe frente a B&H > 0, **y además** PF > 1 con costes ×2, Sharpe > B&H en el periodo previo y en el de reproducción por separado, ≥ 2/3 de las celdas de la parrilla con Sharpe > B&H, y las 5 mejores operaciones < 50% del beneficio.
+  - **Descartar:** Sharpe ≤ B&H en el periodo previo **y** en el de reproducción, o PF ≤ 1 con costes ×1.
+  - **Seguir investigando:** el resto.
+- **Predicciones:** 016d reproduce el win rate mensual (≈ 60-65%, es casi el de B&H), Sharpe parecido o algo mayor que B&H con mucho menos drawdown (evita 2000-2002 y 2008) pero DSR < 0,95 → **seguir investigando** y redundante con el SMA200. 016a reproduce de forma aproximada (win rate 60-70%, PF 1,2-1,6), Sharpe > B&H antes de 2016, más débil después; el escenario CFD se come gran parte → **seguir investigando**. 016b no reproduce con datos diarios del índice y depende de pocas operaciones (marzo 2020) → **descartar**. 016c tiene PF ≈ 1 neto de costes → **descartar**.
+- **Orden de trabajo (una estrategia por sesión):** 016d y 016a en esta sesión (en ese orden); 016b y 016c después, con datos de futuros y de Dukascopy.
