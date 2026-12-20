@@ -670,3 +670,25 @@ Pre-registro en `3912921`. Código: `src/qr/options/iv.py`, `src/qr/options/chai
 - **Otros hallazgos:** estructura temporal ATM creciente (SPY 9% a 3 días y 17,5% a 1 año). Hay una caída a 10 días que es de calendario: se cuenta en días naturales y hay fin de semana más Navidad (en días de negociación desaparecería). El skew de QQQ es menos pronunciado que el de SPY en puntos de vol, aunque parte de una IV ATM más alta.
 - **¿Es fiable?** El cálculo sí: está verificado por ida y vuelta, por reproducir el VIX a 0,05 puntos y por la continuidad put/call. Los datos solo a medias: es una foto única de Yahoo, no simultánea y de fin de semana. Sirve para describir la forma de la superficie, no para medir arbitrajes ni para hacer backtests.
 - **Siguiente paso:** fase 4 (VRP): VIX y réplica del swap de varianza frente a la volatilidad realizada posterior de SPY, con la definición fijada en el pre-registro. En paralelo, cuando haya capturas de IBKR, repetir [025] con ellas (`chains.normalize_ibkr`) para tener la superficie diaria.
+
+### [026] Fase 4: prima de riesgo de volatilidad (VRP) del S&P 500 — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar el VIX y el S&P 500 o de calcular nada. **Parte A descriptiva (N no cambia); parte B, 1 prueba predictiva → N = 48.**
+- **Relación con [007]:** [007] ya probó vender opciones con proxies Cboe (PUT, BXMD, CNDR, CLL): 0/5. Esta fase mide la prima en sí, sin el ruido de un índice concreto, para saber cuánto vale, cuándo se paga y cuándo se pierde. No repite las estrategias de [007].
+- **Hipótesis económica:** los inversores pagan por protegerse de subidas de volatilidad (que coinciden con caídas de la bolsa), así que la varianza implícita supera de media a la realizada. Quien vende varianza cobra esa prima a cambio de pérdidas grandes y concentradas en las crisis. Parte B (Bollerslev, Tauchen y Zhou 2009): cuando la prima es alta, la aversión al riesgo es alta, y la prima de la bolsa de los meses siguientes también.
+- **Datos:** ^VIX, ^GSPC (índice de precios) y ^IRX de Yahoo, 1990-01-02 → 2023-12-29. El holdout 2024+ sigue sellado: la última observación del VIX que se usa es la que tiene sus 21 sesiones posteriores antes de 2024.
+- **Definiciones (fijadas aquí; [025] mostró que VIX ≠ IV ATM, y se usa el VIX porque es lo único con 34 años):**
+  - RV_t = √(252/21 · Σ r²) con los 21 retornos logarítmicos diarios del S&P 500 desde t+1 hasta t+21 (volatilidad realizada **posterior**). VRP_vol = VIX_t − RV_t (puntos); VRP_var = VIX_t² − RV_t².
+  - Muestreo mensual el último día de negociación de cada mes (sin solapamiento). La serie diaria solapada se usa solo para figuras.
+  - Short de swap de varianza sintético, nocional vega 1: P&L_t = (VIX_t² − RV_t²)/(2·VIX_t), en puntos de vol; retorno = P&L/VIX_t (fracción del nocional en vol). No es operable tal cual (los swaps son OTC); con coste de 1 punto de vol por mes como estrés. Sirve para ver la forma de la distribución, no para operar.
+- **Predicciones (parte A):**
+  - A1. Media de VRP_vol entre +3 y +5 puntos; positiva en el 80-90% de los meses.
+  - A2. Skew de VRP_var mensual < -3. El peor mes es de oct-2008 o feb/mar-2020, con RV − VIX > 30 puntos.
+  - A3. Short de varianza: Sharpe anualizado > 1 sin costes, pero el peor mes pierde más de 15 veces la ganancia mensual mediana. Con 1 punto de coste, el Sharpe baja a menos de la mitad.
+  - A4. Las pérdidas no avisan: al menos 5 de los 10 peores meses empiezan con el VIX por debajo de su mediana histórica.
+- **Parte B (la prueba, N = 48):**
+  - Predictor observable en t: VRP^ex-ante_t = VIX_t² − RV²_{t−20..t}, con la realizada pasada de 21 sesiones (en unidades de varianza mensual, como BTZ).
+  - Variable objetivo: retorno logarítmico en exceso (sobre ^IRX) del S&P 500 de t a t+63 sesiones (**un único horizonte, 3 meses**, pre-especificado). Muestreo mensual (solapamiento de 3 meses; errores HAC Newey-West con 3 retardos).
+  - Fuera de muestra: desde 2000-01, regresión con ventana expansiva estimada solo con datos cuyo objetivo ya se conocía en t (sin look-ahead: el último objetivo usado termina en t), frente a la media histórica expansiva.
+  - **Criterio:** R²_OS de Campbell-Thompson > 0 **y** p < 0,05 en el test de Clark-West (HAC). Diagnósticos sin efecto en el veredicto: β in-sample 1990-2023 con t HAC; horizonte de 1 mes; 2000-2011 frente a 2012-2023.
+  - **Contaminación declarada:** BTZ (2009) usó 1990-2007, que solapa con esta muestra; la literatura posterior encontró la relación más débil fuera de muestra. No he mirado ningún dato de este periodo para esta prueba.
+  - **Predicción B:** R²_OS entre −1% y +3%, Clark-West p > 0,05. **NO PASA.**
