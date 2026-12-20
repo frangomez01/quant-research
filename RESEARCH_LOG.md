@@ -520,3 +520,24 @@ Escrito y commiteado antes de programar el estudio. **2 pruebas → N = 47.** Mi
 - **Predicciones:**
   - [022]: ΔSharpe puntual > 0 en el completo y en 1963-1993, pero **IC que incluye 0** en el completo: en 1929-32 las utilities eran la industria especulativa y de beta alta, así que la etiqueta "baja volatilidad" cambia de industria a lo largo del tiempo. **NO PASA.**
   - [023]: ΔSharpe puntual entre -0,05 y +0,05, IC que incluye 0. A nivel de industria, la reversión a largo plazo es mucho más débil que en acciones. **NO PASA.**
+
+### [022]-[023] Baja volatilidad y reversión entre industrias — RESULTADO — 2026-12-20
+Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_industry_lowvol_reversal.json`. Tests en `tests/test_e022.py` (causalidad de las dos reglas).
+
+| | Periodo | Sharpe (cesta EW) | ΔSharpe [IC95%] | DSR N=47 | CAGR (cesta) | MaxDD (cesta) | Skew (cesta) | Beta | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| [022] baja vol | 1929-07 → 1993 | 0,44 (0,39) | +0,05 [-0,04, +0,14] | 0,90 | 9,8% (9,9%) | -74% (-83%) | +0,26 (+0,50) | 0,75 | NO |
+| | 1929-1962 | 0,45 (0,40) | +0,05 [-0,05, +0,16] | | 8,0% (8,3%) | | | 0,74 | |
+| | 1963-1993 | 0,43 (0,39) | +0,04 [-0,14, +0,22] | | 11,9% (11,8%) | -43% (-45%) | | 0,80 | |
+| | diag. 1994-2023 | 0,54 (0,59) | -0,05 [-0,26, +0,15] | | 8,6% (10,4%) | -36% (-50%) | | 0,73 | |
+| [023] reversión 5-1 años | 1931-07 → 1993 | 0,47 (0,46) | +0,01 [-0,08, +0,09] | 0,93 | 11,9% (11,3%) | -63% (-67%) | +1,42 (+0,68) | 1,02 | NO |
+| | 1931-1962 | 0,52 (0,52) | +0,01 [-0,12, +0,12] | | 11,7% (10,8%) | | | 1,04 | |
+| | 1963-1993 | 0,40 (0,39) | +0,01 [-0,13, +0,14] | | 12,1% (11,8%) | -47% (-45%) | | 0,99 | |
+| | diag. 1994-2023 | 0,59 (0,59) | +0,00 [-0,18, +0,20] | | 11,8% (10,4%) | -51% (-50%) | | 1,08 | |
+
+- **Predicciones:** acertadas en el veredicto de las dos (0 de 2), en el signo y el IC de [022] y en el rango de [023]. El mecanismo que anticipé para [022] (utilities especulativas en 1929-32) no es lo que pesa: la cartera es casi siempre Telcm, NoDur y Utils (80%, 70% y 62% del tiempo), así que es una cartera defensiva casi fija, no una rotación.
+- **[022]:** mismo CAGR que la cesta con beta 0,75 y 10 puntos menos de MaxDD. Es la anomalía de baja volatilidad en su forma más débil: menos riesgo por el mismo retorno, pero una mejora de Sharpe de +0,05 que 64 años no separan de cero. En 1994-2023 el signo se invierte. Coincide con [017b]. La DSR de 0,90 viene del Sharpe absoluto, no de la ventaja.
+- **[023]:** no hay nada. ΔSharpe ≈ 0 en los cuatro tramos, beta 1. El skew alto (+1,4) es de 1932-33: compra lo más hundido justo antes del rebote.
+- **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
+- **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
+- **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
