@@ -1,4 +1,4 @@
-"""Estrategias de la fase 4 (ver RESEARCH_LOG [004] para hipótesis y parrillas)."""
+"""Estrategias del estudio [004] (ver RESEARCH_LOG [004] para hipótesis y parrillas)."""
 from __future__ import annotations
 
 import numpy as np

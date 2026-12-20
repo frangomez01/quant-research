@@ -1,4 +1,4 @@
-"""Fase 3: la validación aplicada a los benchmarks (no consume pruebas de estrategia)."""
+"""[003] Validación (roadmap v1, fase 3): la validación aplicada a los benchmarks (no consume pruebas de estrategia)."""
 from __future__ import annotations
 
 import json
@@ -41,7 +41,7 @@ def run(data_dir: Path = DATA_DIR, reports_dir: Path = REPORTS_DIR, universe=UNI
         f"N={n}": round(expected_max_sharpe(n, 1 / (T - 1)) * np.sqrt(252), 3) for n in (1, 10, 100, 1000)}
 
     reports_dir.mkdir(parents=True, exist_ok=True)
-    path = reports_dir / "phase3_validation.json"
+    path = reports_dir / "e003_validation.json"
     path.write_text(json.dumps(to_jsonable(out), indent=2, default=str))
 
     b, e = out["spy_bh"], out["ew_monthly_vs_spy"]

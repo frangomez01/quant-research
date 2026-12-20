@@ -1,4 +1,4 @@
-"""Fase 2: benchmarks pasados por el motor real (t+1, costes, rf)."""
+"""[002] Motor (roadmap v1, fase 2): benchmarks pasados por el motor real (t+1, costes, rf)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -48,7 +48,7 @@ def run(data_dir: Path = DATA_DIR, reports_dir: Path = REPORTS_DIR, universe=UNI
 
     table = pd.DataFrame(rows).T
     reports_dir.mkdir(parents=True, exist_ok=True)
-    out = reports_dir / "phase2_engine.csv"
+    out = reports_dir / "e002_engine.csv"
     table.to_csv(out)
     rf_mean = rf.loc[px.index[0]:px.index[-1]].mean()
     print(f"Periodo {px.index[0].date()} -> {px.index[-1].date()}, rf medio {rf_mean:.2%}, ejecución t+1")

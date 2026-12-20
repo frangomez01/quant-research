@@ -1,4 +1,4 @@
-"""Fase 5: cartera defensiva (RESEARCH_LOG [005])."""
+"""[005] Cartera defensiva (roadmap v1, fase 5): cartera defensiva (RESEARCH_LOG [005])."""
 from __future__ import annotations
 
 import numpy as np

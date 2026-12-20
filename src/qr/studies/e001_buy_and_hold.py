@@ -1,4 +1,4 @@
-"""Pipeline de la fase 1 (lógica testeable; el script solo la llama)."""
+"""[001] Datos + buy & hold (roadmap v1, fase 1) (lógica testeable; el script solo la llama)."""
 from __future__ import annotations
 
 import json
@@ -41,7 +41,7 @@ def run(fetch: Callable[[list[str]], pd.DataFrame] | None = None,
         tables.append(buy_and_hold_table(load_prices([t], align="union", **kw), periods=365))
     table = pd.concat(tables)
     reports_dir.mkdir(parents=True, exist_ok=True)
-    out = reports_dir / "phase1_buy_and_hold.csv"
+    out = reports_dir / "e001_buy_and_hold.csv"
     table.to_csv(out)
     with pd.option_context("display.float_format", "{:.3f}".format, "display.width", 140):
         print(table[["start", "end", "years", "cagr", "vol", "sharpe", "max_dd"]].to_string())

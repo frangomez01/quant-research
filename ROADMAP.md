@@ -1,67 +1,43 @@
-# ROADMAP
+# ROADMAP (v2, desde 2026-12-20)
 
-Cada fase tiene un entregable verificable (tests en verde + resultado guardado + entrada en RESEARCH_LOG). No se pasa de fase sin cumplir el criterio de salida.
+Fuente: instrucciones del proyecto del 2026-12-20 (opciones + posicionamiento). El roadmap anterior (v1, fases 1-7 de datos → paper) está archivado en [`docs/ROADMAP_v1.md`](docs/ROADMAP_v1.md); sus fases 1-5 están cerradas y son la base de todo lo de abajo.
 
-| # | Fase | Entregable | Criterio de salida |
-|---|------|-----------|--------------------|
-| 1 | Datos | `qr.data`: descarga, limpieza, parquet, checks | Tests de calidad pasan; B&H del universo reproducible |
-| 2 | Motor de backtest | `qr.backtest`: ejecución t+1, costes, métricas | Tests sintéticos de sesgo pasan |
-| 3 | Validación estadística | `qr.validation`: split, walk-forward, bootstrap, PSR/DSR | Estrategias aleatorias son rechazadas ~95% |
-| 4 | Baselines | SMA, SMA+ADX, TSMOM, vol targeting vs B&H | Informe con DSR; veredicto por estrategia |
-| 5 | Riesgo y cartera | sizing por volatilidad, combinación multi-activo, límites de DD | Cartera vs B&H y 60/40 en OOS |
-| 6 | Fábrica de estrategias | registro idea → config → run → ranking con DSR | 5+ ideas de papers pasadas por el pipeline |
-| 7 | Holdout + paper trading | test único en holdout sellado; paper 3 meses | Tracking error live vs backtest acotado |
+**Regla de salida de cualquier fase:** tests en verde + resultado guardado en `reports/` + entrada en `RESEARCH_LOG.md`.
 
-## 1. Datos
-**Concepto:** el 80% de los errores en backtesting vienen de los datos: precios sin ajustar por dividendos/splits, huecos, timestamps desalineados, survivorship.
-- Universo inicial: ETFs líquidos multi-activo (SPY, QQQ, IWM, EFA, EEM, TLT, IEF, GLD, DBC, VNQ) + BTC-USD como activo de alto beta. ETFs ⇒ sin survivorship de componentes (sí un sesgo leve de selección ex-post, se documenta).
-- Datos diarios, cierre ajustado (total return) y OHLC sin ajustar para costes.
-- Checks: fechas duplicadas, huecos > N días, retornos extremos (>|25%| en ETFs), precios ≤ 0, alineación de calendarios (cripto 7 días vs bolsa 5).
-- **Sellar holdout:** guardar los datos desde 2024-01-01 en `data/holdout/` y que el loader por defecto no los devuelva.
-- Entregable: `load_prices(universe, start, end)` + `buy_and_hold_metrics()` + tests.
+| # | Fase | Código | Entregable | Estado |
+|---|------|--------|-----------|--------|
+| 0 | Validación | `qr.validation` | Informe estándar por estrategia; reevaluar las estrategias previas | **En curso** (ver abajo) |
+| 1 | Black-Scholes como EDP | `qr.options.pricing` | `pricing.py` con tests vs analítico + notebook de convergencia | Pendiente |
+| 2 | Volatilidad implícita | `qr.options.iv` | `iv.py` + superficie de SPY/QQQ | Pendiente |
+| 3 | COT en el selector de régimen | `qr.positioning.cot` | Selector con y sin COT, OOS | Pendiente |
+| 4 | Prima de riesgo de volatilidad | `qr.options.vrp` | Distribución de retornos, peor mes, DD (PUT, BXM) | Pendiente |
+| 5 | 13F como filtro de universo | `qr.positioning.f13` | Momentum XS con y sin filtro 13F, OOS | Pendiente |
+| 6 | Paper trading IBKR | `qr.live` (futuro) | Informe mensual backtest vs ejecución | Pendiente |
+| 7 | Decisión de capital real | — | Solo tras 3-6 meses de paper coherente | Pendiente |
 
-## 2. Motor de backtest
-**Concepto:** backtest vectorizado diario: la estrategia devuelve pesos objetivo con info hasta el cierre de t; el motor ejecuta en t+1. Costes proporcionales al turnover.
-- Costes: comisión + medio spread + slippage en bps por clase de activo (p. ej. ETFs 2-5 bps total, cripto 10-30 bps), parametrizables.
-- Métricas: Sharpe (anualizado, rf configurable), Sortino, maxDD y duración, CAGR, vol, turnover anual, exposición media, hit rate.
-- Tests: random walk ⇒ Sharpe ≈ 0; señal que mira el futuro debe dar resultado espectacular **solo** si se desactiva el lag (test de que el lag funciona); costes=0 vs costes>0; B&H del motor = B&H calculado a mano.
+## Ya hecho (roadmap v1, cerrado)
+| RESEARCH_LOG | Qué | Código | Script |
+|---|---|---|---|
+| [001] | Datos (ETFs multi-activo + BTC), checks, holdout sellado desde 2024-01-01, B&H | `qr.data`, `qr.studies.e001_buy_and_hold` | `scripts/download_data.py` |
+| [002] | Motor vectorizado t+1, costes, rf, métricas | `qr.backtest`, `qr.studies.e002_engine` | `scripts/e002_engine.py` |
+| [003] | PSR/DSR, bootstrap estacionario, walk-forward, nula aleatoria | `qr.validation`, `qr.studies.e003_validation` | `scripts/e003_validation.py` |
+| [004] | Baselines: vol targeting, TSMOM, SMA/SMA+ADX → 0/3 pasan | `qr.strategies.baselines`, `qr.studies.e004_baselines` | `scripts/e004_baselines.py` |
+| [005] | Cartera defensiva: pasa riesgo (DD -17% vs -40%), no alpha | `qr.strategies.portfolio`, `qr.studies.e005_defensive_portfolio` | `scripts/e005_defensive_portfolio.py` |
+| — | Fábrica: fichas YAML pre-registradas, registro de N, ranking por DSR (sin ideas ejecutadas aún) | `qr.factory`, `ideas/` | `scripts/run_idea.py` |
 
-## 3. Validación estadística
-**Concepto:** un Sharpe de backtest es una estimación con error grande; con 10 años de datos diarios el error estándar del Sharpe anual es ≈ 0.3. Y si pruebas N variantes, el máximo esperado de N Sharpes nulos crece como √(2 ln N).
-- Split IS/OOS fijo + walk-forward (anchored y rolling) con reoptimización.
-- Bootstrap por bloques (stationary bootstrap) para IC del Sharpe y del maxDD.
-- Probabilistic Sharpe Ratio y Deflated Sharpe Ratio (Bailey & López de Prado) usando N del RESEARCH_LOG.
-- Test de permutación / señales aleatorias con mismo turnover.
-- Entregable: `validate(strategy, config) -> report.json`. Test: 1000 estrategias aleatorias ⇒ DSR rechaza la gran mayoría.
+La fábrica queda congelada hasta cerrar la fase 0, tal como piden las instrucciones.
 
-## 4. Baselines (re-test de tu trabajo previo)
-**Concepto:** antes de buscar ideas nuevas, medir con el pipeline nuevo lo que ya conoces y las anomalías mejor documentadas.
-- SMA 20/50, SMA+ADX, selector de régimen (lo previo).
-- Time-series momentum 12m (Moskowitz, Ooi, Pedersen 2012) multi-activo.
-- Volatility targeting (Moreira & Muir 2017) sobre B&H.
-- Expectativa honesta: en un índice de renta variable aislado, el trend following casi nunca bate a B&H en Sharpe; su valor suele ser reducir el maxDD. Donde sí suele aportar es en carteras multi-activo.
+## Fase 0: Validación
+Lo que ya existe en `qr.validation`: walk-forward (anchored/rolling), PSR/DSR con N global, bootstrap estacionario (Sharpe, ΔSharpe, MaxDD), nula de timing aleatorio, `validate()` → JSON.
 
-## 5. Riesgo y cartera
-**Concepto:** el edge de una estrategia individual suele ser pequeño; el Sharpe se gana combinando fuentes poco correlacionadas y dimensionando por riesgo.
-- Sizing inverse-vol / risk parity simple, vol target de cartera, límites de apalancamiento.
-- Combinación de las señales que sobrevivan a fase 4. Benchmarks: B&H del universo equiponderado y 60/40.
-- Stress test: 2008, 2020, 2022.
+Pendiente, en tareas cerrables:
+1. **Informe estándar por estrategia** (`qr.reports`): a partir del JSON de `validate()` y de la equity, un Markdown + gráficos fijos (equity y DD vs B&H, IS vs OOS, IC bootstrap, DSR con N). Mismo formato para todo lo que venga después.
+2. **Reevaluar las estrategias previas** que aún no están en este repo: RSI+Bollinger (rango), momentum cross-sectional y el selector de régimen (ADX + pendiente SMA50). SMA+ADX ya se reevaluó en [004]. Cada una con pre-registro en el RESEARCH_LOG antes de programarla (suben N).
+   - Universos: Dow Jones y cripto/alto beta. Ojo: usar los componentes *actuales* del Dow mete survivorship; hay que usar la composición histórica o, como mínimo, declarar el sesgo.
+3. **Informe comparativo** de todo lo anterior + entrada en el RESEARCH_LOG.
 
-## 6. Fábrica de estrategias
-**Concepto:** industrializar el ciclo idea → test sin perder el control de cuántas pruebas haces.
-- Ficha de idea (hipótesis, fuente, predicción) → config YAML → run reproducible (`experiments/<run_id>/` con hash de datos y código) → ranking por DSR, no por Sharpe bruto.
-- Fuentes de ideas: SSRN, Quantpedia, papers clásicos de factores.
-- QuantConnect/LEAN: opcional y solo para portar las ganadoras (datos intradía, ejecución realista, paso a paper). Mantener el research en el motor propio porque es donde controlas los sesgos.
-
-## 7. Holdout final y paper trading
-**Concepto:** el holdout se usa **una vez**. Si falla, la estrategia se descarta; no se reajusta y se vuelve a probar.
-- Test en `data/holdout/` de las 1-3 finalistas.
-- Paper trading 3 meses (Alpaca o IBKR paper), comparando fills y PnL con el backtest del mismo periodo.
-- Vías de monetización a evaluar aquí, no antes: DARWINs (Darwinex puntúa riesgo y consistencia, no solo retorno), señales, freelancing de backtesting/validación (la fase 3 es el portfolio más vendible).
-
-## Supuestos a confirmar
-1. Frecuencia diaria (no intradía) hasta fase 6.
-2. Fuente de datos gratuita (yfinance/Stooq) para empezar; si da problemas, Tiingo o similar de pago bajo.
-3. Universo de la fase 1 como arriba.
-4. Holdout desde 2024-01-01.
-5. Motor propio vectorizado en vez de vectorbt/backtrader/LEAN, porque el objetivo 1 es aprender y poder testear cada pieza.
+## Fases 1-7
+El detalle (hipótesis, reglas de fechas, costes) está en las instrucciones del proyecto; aquí solo lo que afecta a la estructura:
+- **Opciones** (`src/qr/options/`): fases 1, 2 y 4. Backtests siempre con bid/ask. Datos: índices CBOE (PUT, BXM) como proxy histórico; cadenas actuales de yfinance; después cadenas propias de IBKR guardadas hacia delante en `data/raw/options/`.
+- **Posicionamiento** (`src/qr/positioning/`): fases 3 y 5. Toda serie indexada por fecha de publicación (COT: viernes; 13F: fecha de presentación en EDGAR). Datos en `data/raw/cot/` y `data/raw/13f/`.
+- **Paper trading** (fase 6): `ib_async`, solo cuenta paper. Nunca órdenes reales.

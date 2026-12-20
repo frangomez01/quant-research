@@ -1,6 +1,6 @@
-"""Fase 6: ejecuta fichas de idea pre-registradas.
+"""Fábrica de estrategias: ejecuta fichas de idea pre-registradas.
 
-Uso:  python scripts/run_idea.py ideas/006_turn_of_month.yaml [más fichas...]
+Uso:  python scripts/run_idea.py ideas/007_turn_of_month.yaml [más fichas...]
       python scripts/run_idea.py --ranking
 """
 import sys

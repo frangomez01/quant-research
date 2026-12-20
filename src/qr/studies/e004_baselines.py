@@ -1,4 +1,4 @@
-"""Fase 4: baselines pre-registradas (RESEARCH_LOG [004]) con walk-forward y validación."""
+"""[004] Baselines (roadmap v1, fase 4): baselines pre-registradas (RESEARCH_LOG [004]) con walk-forward y validación."""
 from __future__ import annotations
 
 import json
@@ -81,7 +81,7 @@ def run(data_dir: Path = DATA_DIR, reports_dir: Path = REPORTS_DIR, universe=UNI
     }
 
     reports_dir.mkdir(parents=True, exist_ok=True)
-    path = reports_dir / "phase4_baselines.json"
+    path = reports_dir / "e004_baselines.json"
     path.write_text(json.dumps(to_jsonable(res), indent=2, default=str))
 
     rows = []
@@ -94,7 +94,7 @@ def run(data_dir: Path = DATA_DIR, reports_dir: Path = REPORTS_DIR, universe=UNI
                      "bench_cagr": b["cagr"], "turnover": s["turnover_annual"],
                      "exposure": s["net_exposure"]})
     t = pd.DataFrame(rows).set_index("familia")
-    t.to_csv(reports_dir / "phase4_baselines.csv")
+    t.to_csv(reports_dir / "e004_baselines.csv")
     with pd.option_context("display.float_format", "{:.2f}".format, "display.width", 200):
         print(t.to_string())
     for k, v in res.items():

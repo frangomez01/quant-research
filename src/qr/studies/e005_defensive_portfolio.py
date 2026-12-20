@@ -1,4 +1,4 @@
-"""Fase 5: cartera defensiva pre-registrada vs EW mensual."""
+"""[005] Cartera defensiva (roadmap v1, fase 5): cartera defensiva pre-registrada vs EW mensual."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ from qr.backtest.engine import run_backtest
 from qr.backtest.metrics import calmar, monthly_var
 from qr.data import UNIVERSE, load_prices, load_rf
 from qr.data.store import DATA_DIR, ROOT
-from qr.pipeline.phase4 import _slice
+from qr.studies.e004_baselines import _slice
 from qr.strategies.base import periodic_rebalance
 from qr.strategies.portfolio import defensive_portfolio
 from qr.validation import validate
@@ -51,9 +51,9 @@ def run(data_dir: Path = DATA_DIR, reports_dir: Path = REPORTS_DIR, universe=UNI
     v["yearly"] = yearly.round(4).to_dict("index")
 
     reports_dir.mkdir(parents=True, exist_ok=True)
-    path = reports_dir / "phase5_portfolio.json"
+    path = reports_dir / "e005_defensive_portfolio.json"
     path.write_text(json.dumps(to_jsonable(v), indent=2, default=str))
-    yearly.to_csv(reports_dir / "phase5_yearly.csv")
+    yearly.to_csv(reports_dir / "e005_defensive_yearly.csv")
 
     S, B, vb, dd = v["summary"], v["benchmark_summary"], v["vs_benchmark"], v["dd_diff_bootstrap"]
     print(f"Periodo {S['start']} -> {S['end']} ({S['years']} años), N={N_TRIALS}\n")
