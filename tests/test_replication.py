@@ -192,3 +192,48 @@ def test_period_report_and_verdict_shape():
     v, why = verdict(r, r, r, 1.1, 0.8)
     assert v in {"descartar", "seguir investigando", "candidata a paper trading"} and why
     assert reproduces({"win_rate": 0.62, "profit_factor": 1.4}, {"win_rate": 0.60, "profit_factor": 1.5})
+
+
+# ---------------------------------------------------------------- Turnaround Tuesday
+from qr.strategies.turnaround_tuesday import turnaround_tuesday_trades  # noqa: E402
+
+
+def _week_bars(mon_open, mon_low, closes_before=100.0, n=3):
+    # 2 semanas: lunes 2024-01-01 ... ; las n sesiones previas al lunes de la 2.ª semana fijan la media
+    idx = pd.bdate_range("2024-01-01", periods=10)
+    c = np.full(10, closes_before)
+    o, lo = c.copy(), c.copy() - 1
+    o[5], lo[5] = mon_open, mon_low      # idx[5] = lunes 2024-01-08
+    c[5], c[6] = 99.0, 101.0
+    return pd.DataFrame({"open": o, "high": np.maximum(o, c) + 1, "low": lo, "close": c,
+                         "aopen": o, "ahigh": np.maximum(o, c) + 1, "alow": lo, "aclose": c}, index=idx)
+
+
+def test_tt_gap_below_enters_at_open_and_exits_tuesday_close():
+    b = _week_bars(mon_open=98.0, mon_low=97.0)
+    tr = turnaround_tuesday_trades(b, n=3)
+    t = tr.iloc[-1]
+    assert t["entry_date"] == pd.Timestamp("2024-01-08") and t["entry_px"] == 98.0
+    assert t["exit_date"] == pd.Timestamp("2024-01-09") and t["exit_px"] == 101.0
+
+
+def test_tt_cross_enters_at_sma_and_no_cross_no_trade():
+    b = _week_bars(mon_open=100.5, mon_low=99.5)
+    t = turnaround_tuesday_trades(b, n=3).iloc[-1]
+    assert t["entry_px"] == pytest.approx(100.0)          # media de los 3 cierres previos
+    b2 = _week_bars(mon_open=100.5, mon_low=100.2)
+    tr2 = turnaround_tuesday_trades(b2, n=3)
+    assert pd.Timestamp("2024-01-08") not in set(tr2["entry_date"])
+
+
+def test_tt_sma_excludes_monday_close():
+    b = _week_bars(mon_open=100.5, mon_low=99.5)
+    b.loc["2024-01-08", ["close", "aclose"]] = 50.0         # un cierre del lunes muy bajo no puede cambiar la media
+    t = turnaround_tuesday_trades(b, n=3).iloc[-1]
+    assert t["entry_px"] == pytest.approx(100.0)
+
+
+def test_tt_tuesday_holiday_exits_next_session():
+    b = _week_bars(mon_open=98.0, mon_low=97.0).drop(pd.Timestamp("2024-01-09"))
+    t = turnaround_tuesday_trades(b, n=3).iloc[-1]
+    assert t["exit_date"] == pd.Timestamp("2024-01-10")

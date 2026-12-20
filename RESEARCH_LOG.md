@@ -603,3 +603,17 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [019] Replicación del reel: 019b (Turnaround Tuesday) — RESULTADO — 2026-12-20
+Pre-registro en `d47d283` (como [016]). Datos: futuros YM, ES y NQ de Yahoo (continuos), descargados en la nube; hash pre-holdout del almacén de replicación `361b2d533350` (incluye los tickers de 019a/019d, con cifras sin cambios). Futuros = retornos en exceso, así que el Sharpe no resta rf. Costes de 2 pb por lado.
+
+| | Anunciado WR / PF / años | Reproducido 2016-23 | Previo 2002-15 | Sharpe estr. (B&H) previo | 2016-23 | Completo | Exposición | ΔSharpe [IC95%] | DSR N=43 | Veredicto |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 019b YM | 58% / 1,52 / 9 de 11 | 60% / 1,65 / 7 de 8 | 54% / 1,34 | 0,45 (0,30) | 0,63 (0,63) | 0,52 (0,42) | 17% | +0,10 [-0,30, +0,47] | 0,58 | seguir investigando |
+
+- **Reproduce** (dentro de la tolerancia). Usar el futuro con la sesión del domingo por la noche es lo que permite ser fiel a "lunes desde las 01:05 servidor". En la sesión de contado de DIA, la misma regla da Sharpe 0,37 frente a 0,43.
+- **El "salto brusco" de la curva es real y explica casi toda la ventaja.** Las 5 mejores operaciones (39% del beneficio) son de marzo-abril de 2020, octubre de 2008 y octubre de 2022: semanas de pánico con rebote. 2020 aporta el 27% del log-retorno. En 2016-23 sin 2020, el Sharpe es 0,44 frente a 0,80 de B&H. En el periodo completo sin 2008 ni 2020, 0,43 frente a 0,63. Es una estrategia de **compra de pánicos**: en años normales rinde menos que B&H por unidad de riesgo y gana mucho en pocas semanas de crisis.
+- Robusta en lo demás: las 11 medias de 20 a 30 días baten a B&H (Sharpe 0,41-0,49 antes de 2016 y 0,63-0,72 después), aguanta costes ×3 (PF 1,27) y el escenario CFD apenas le afecta (mantiene una noche). Funciona algo en ES (0,45 frente a 0,36) y no en NQ (0,28 frente a 0,38) ni en el Euro Stoxx.
+- Frente a B&H a igual exposición (17%): CAGR 5% frente a 1%, MaxDD -19% frente a -12%.
+- **Predicción fallada:** esperaba que no reprodujera con datos diarios. Con el futuro, sí.
+- **Conclusión:** seguir investigando, pero no como estrategia independiente. Su valor económico sería de **cobertura convexa barata**: gana cuando se dispara la volatilidad y una caída fuerte el lunes se recupera el martes. Eso no aparece en el Sharpe medio. Si se retoma, la hipótesis a pre-registrar sería condicional a la volatilidad (por ejemplo, solo con VIX > percentil 80), no la regla tal cual.

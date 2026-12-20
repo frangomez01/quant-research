@@ -20,6 +20,7 @@ from qr.replication.report import COST_SCENARIOS, _slice_trades, grid, period_re
 from qr.replication.trades import trade_stats, trades_to_daily
 from qr.strategies.abs_momentum import abs_momentum_trades
 from qr.strategies.ibs import ibs_trades
+from qr.strategies.turnaround_tuesday import turnaround_tuesday_trades
 from qr.validation.report import to_jsonable
 from qr.validation.stats import dsr
 
@@ -32,6 +33,7 @@ PERIODS = {"previo": (None, "2015-12-31"), "reproduccion": ("2016-01-01", "2023-
 ETF_BPS = 3.0
 IBS_EXTRA_BPS = 2.0
 INDEX_EU_BPS = 5.0
+FUT_BPS = 2.0
 
 ANNOUNCED = {
     "019a": {"name": "IBS < 0,20 (S&P 500)", "win_rate": 0.62, "profit_factor": 1.40, "years": "10/11"},
@@ -104,9 +106,9 @@ def evaluate(key: str, make, bars: pd.DataFrame, rf_d: pd.Series, bps: float, gr
     out["dsr_pessimistic"] = float(dsr(daily["ret"] - rf_d.reindex(daily.index).fillna(0), N_TRIALS + len(full_cells)))
     # otros mercados
     out["other_markets"] = {}
-    for name, (ob, obps) in other.items():
+    for name, (ob, obps, *orf_) in other.items():
         otr = make(bars=ob)
-        orf = rd.rf_daily(RF, ob.index)
+        orf = orf_[0] if orf_ else rd.rf_daily(RF, ob.index)
         out["other_markets"][name] = {p: _key(period_report(otr, ob, orf, obps, *PERIODS[p]))
                                       for p in ("previo", "reproduccion", "completo")}
     if extra:
@@ -161,6 +163,27 @@ def run_ibs() -> dict:
     return out
 
 
+def run_turnaround() -> dict:
+    """Futuros: retornos en exceso (el colateral rinde rf aparte), así que rf = 0 en todo el cálculo."""
+    bars0 = rd.load_bars("YM=F")
+    zero = pd.Series(0.0, index=bars0.index)
+
+    def make(n: int = 25, bars: pd.DataFrame = bars0):
+        return turnaround_tuesday_trades(bars, n)
+
+    def z(b):
+        return pd.Series(0.0, index=b.index)
+
+    es, nq = rd.load_bars("ES=F"), rd.load_bars("NQ=F")
+    other = {"S&P 500 (ES)": (es, FUT_BPS, z(es)), "Nasdaq 100 (NQ)": (nq, FUT_BPS, z(nq)),
+             "Dow ETF (DIA, sesión de contado)": (rd.load_bars("DIA"), ETF_BPS),
+             "Euro Stoxx 50 (índice de contado)": (rd.load_bars("^STOXX50E"), INDEX_EU_BPS)}
+    out = evaluate("019b", make, bars0, zero, FUT_BPS, [{"n": k} for k in range(20, 31)], other)
+    out["instrument"] = ("Futuro YM (continuo de Yahoo, sesión casi 24 h; el lunes empieza el domingo a las 18:00 ET). "
+                         "Retornos en exceso: Sharpe sin restar rf. El DAX no se usa: los datos de Yahoo no sirven.")
+    return out
+
+
 # ---------------------------------------------------------------- figuras e informe
 def figures(results: dict) -> None:
     import matplotlib
@@ -187,6 +210,16 @@ def figures(results: dict) -> None:
     ax.axhline(0, color="k", lw=0.8); ax.set_xlabel("lookback (meses)"); ax.set_ylabel("Sharpe − Sharpe B&H")
     ax.set_title("Momentum absoluto Nasdaq 100: sensibilidad"); ax.legend()
     fig.savefig(FIG / "e019_019d_sensitivity.png", dpi=110, bbox_inches="tight"); plt.close(fig)
+
+    if "019b" in results:
+        bars = rd.load_bars("YM=F")
+        d = trades_to_daily(turnaround_tuesday_trades(bars), bars["aclose"], FUT_BPS)
+        fig, ax = plt.subplots(figsize=(9, 4))
+        ax.plot((1 + d["ret"]).cumprod(), label="Turnaround Tuesday (YM, neto)")
+        ax.plot((1 + bars["aclose"].pct_change().loc[d.index].fillna(0)).cumprod(), label="YM comprado y mantenido", alpha=0.7)
+        ax.set_yscale("log"); ax.axvline(pd.Timestamp("2016-01-01"), color="k", lw=0.8, ls="--"); ax.legend()
+        ax.set_title("Turnaround Tuesday: curva de capital (escala log)")
+        fig.savefig(FIG / "e019_019b_equity.png", dpi=110, bbox_inches="tight"); plt.close(fig)
 
 
 def _pct(x):
@@ -255,7 +288,7 @@ def markdown(results: dict) -> str:
 def run() -> int:
     global RF
     RF = rd.load_rf()
-    results = {"019d": run_momentum(), "019a": run_ibs()}
+    results = {"019d": run_momentum(), "019a": run_ibs(), "019b": run_turnaround()}
     REPORTS.mkdir(exist_ok=True)
     slim = {k: {kk: vv for kk, vv in v.items() if kk != "periods"} | {"periods": {p: x["key"] for p, x in v["periods"].items()},
                                                                      "by_year": v["periods"]["completo"]["full"]["strategy"]["by_year"]}
