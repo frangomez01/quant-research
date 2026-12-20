@@ -9,3 +9,5 @@
 
 Una ficha ejecutada no se edita: si quieres cambiar algo, ficha nueva con id nuevo (y N sube).
 `trials.csv` es el registro de pruebas: de ahí sale el N global del Deflated Sharpe.
+
+Las fichas de estrategias con opciones ([007]) están en `ideas/options/` en Markdown: no las ejecuta el runner, sino `scripts/e007_options_proxy.py`.
