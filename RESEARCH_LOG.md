@@ -503,3 +503,7 @@ DSR (N = 44) = 0,979. Rotación de 5,2 veces al año. **PASA el criterio alpha.*
 **1 prueba → N = 45.** Los 9 SPDR de 1998, con la misma regla que [020]: el primer día de cada mes, las 3 con mayor retorno de t-252 a t-21 sesiones, a 1/3 cada una. Ejecución en t+1 y costes `costs.py`. Benchmark: la cesta EW mensual de los 9. Periodo: desde que hay 252 sesiones (1999-12) hasta 2023-12. Criterio alpha con N = 45.
 - **Contaminación:** [011] ya vio este periodo con un walk-forward que eligió 12-1 en 16 de 21 ventanas, así que este resultado está casi visto.
 - **Predicción:** ΔSharpe entre -0,05 y +0,05, con IC que incluye 0. **NO PASA.** Si se cumple, el efecto de [020] no es operable con este universo.
+
+### [021] Momentum de industrias con SPDR — RESULTADO — 2026-12-20
+2000-01 → 2023-12. Sharpe 0,47 frente a 0,42 de la cesta; ΔSharpe +0,04 [-0,12, +0,20]; DSR (N = 45) 0,52; CAGR 9,1% frente a 8,1%; MaxDD -46% frente a -53%. **NO PASA.** La predicción se cumple. Salida: `reports/e021_sector_momentum_fixed.json`.
+- **Lectura conjunta con [020]:** la estimación puntual con SPDR (+0,04) es del mismo signo que con French (+0,07 a +0,13), pero 24 años no bastan para separarla de cero. Si el efecto real es de +0,1 de Sharpe, harían falta unos 60-80 años de datos para verlo con un IC por encima de cero, que es lo que muestran los 67 años de [020]. Es un efecto **plausible, pequeño y no demostrable** con lo que se puede operar hoy. No va a paper: no supera la puerta y la ventaja esperada (~1 punto de CAGR) es menor que el error de cualquier prueba en paper.
