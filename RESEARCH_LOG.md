@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 38 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017])
+**Contador global de pruebas (N):** 39 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -432,3 +432,11 @@ Escrito y commiteado antes de programar y de descargar SVXY/VIX3M. **3 pruebas s
   - 017b: IC que incluye 0, con skew > SPY.
   - 017c: ΔCAGR puntual ≈ 0 o negativo, **skew < SPY** (falla el criterio 2), y febrero de 2018 y marzo de 2020 como peores episodios.
   - **0 de 3 pasan.**
+
+### [018] SMA200 en otros índices de renta variable (robustez de 014d/015a) — PRE-REGISTRO — 2026-12-20
+Escrito antes de programarlo. **1 prueba → N = 39.**
+- **Motivo:** el holdout de SPY está contaminado para el SMA200 ([015]) y la ventaja en SPY 1994-2023 no es significativa. Si el efecto existe (las bajistas largas ocurren por debajo de la media de 200 sesiones), tiene que aparecer también en índices que no se han usado con esta regla. Si no aparece, el paper de [016] queda como prueba de ejecución y nada más.
+- **Regla:** sin cambios respecto a 014d, aplicada por separado a QQQ, IWM, EFA y EEM. Cada ETF va al 25% si su cierre ajustado está por encima de su SMA200; si no, esa parte va a T-bills. Señal en t y ejecución en t+1, con costes `costs.py`. Rebalanceo al 25% el primer día de cada mes y cuando cambia una señal.
+- **Benchmark:** cesta equiponderada de los 4 ETFs con rebalanceo mensual, en el mismo periodo (2004-02 → 2023-12, tras 200 sesiones de EEM). El CAGR@DD se mide contra el MaxDD de esa cesta, no contra el de SPY.
+- **Criterios:** los de [014]; DSR con N = 39.
+- **Predicción:** ΔCAGR@DD puntual > 0 y skew > cesta, pero IC que incluye 0. Si el IC fuera > 0, sería la primera prueba de que el SMA200 generaliza fuera de SPY en la era operable.
