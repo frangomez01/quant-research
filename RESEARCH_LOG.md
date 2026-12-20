@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 44 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020])
+**Contador global de pruebas (N):** 45 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -498,3 +498,8 @@ DSR (N = 44) = 0,979. Rotación de 5,2 veces al año. **PASA el criterio alpha.*
   - el ritmo de operación ([011] usó datos diarios y walk-forward);
   - el azar: con 20 años, un IC de ±0,18 cubre las dos cifras.
 - **Conclusión:** hay evidencia de un efecto pequeño (unas +0,1 de Sharpe, 1-2 puntos de CAGR al año) que se repite en 97 años y que **todavía no se ha demostrado operable con ETFs**. Siguiente paso honesto: ficha nueva [021] que replique exactamente la regla de [020] (top 3 de 12-1, mensual, sin walk-forward) con los SPDR sectoriales que existen hoy. Se evaluará en 1999-2023, sabiendo que ese periodo ya se vio en [011] y que cuenta en N.
+
+### [021] Momentum de industrias con SPDR sectoriales (regla de [020] fija) — PRE-REGISTRO — 2026-12-20
+**1 prueba → N = 45.** Los 9 SPDR de 1998, con la misma regla que [020]: el primer día de cada mes, las 3 con mayor retorno de t-252 a t-21 sesiones, a 1/3 cada una. Ejecución en t+1 y costes `costs.py`. Benchmark: la cesta EW mensual de los 9. Periodo: desde que hay 252 sesiones (1999-12) hasta 2023-12. Criterio alpha con N = 45.
+- **Contaminación:** [011] ya vio este periodo con un walk-forward que eligió 12-1 en 16 de 21 ventanas, así que este resultado está casi visto.
+- **Predicción:** ΔSharpe entre -0,05 y +0,05, con IC que incluye 0. **NO PASA.** Si se cumple, el efecto de [020] no es operable con este universo.
