@@ -45,3 +45,12 @@ def test_window():
     assert in_window(pd.Timestamp("2026-12-21 20:35", tz="UTC"))   # 15:35 ET, lunes
     assert not in_window(pd.Timestamp("2026-12-21 21:00", tz="UTC"))
     assert not in_window(pd.Timestamp("2026-12-25 20:35", tz="UTC"))  # Navidad
+
+
+def test_netliq_usd_and_eur():
+    from qr.paper.sma200 import netliq_usd
+    assert netliq_usd([("NetLiquidation", "USD", "1000")]) == 1000
+    eur = [("NetLiquidation", "EUR", "1000000"), ("ExchangeRate", "USD", "0.85"), ("ExchangeRate", "EUR", "1")]
+    assert abs(netliq_usd(eur) - 1_000_000 / 0.85) < 1e-6
+    with pytest.raises(TradingGuardError):
+        netliq_usd([("NetLiquidation", "EUR", "1000")])

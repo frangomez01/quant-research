@@ -96,6 +96,18 @@ def append_csv(row: dict, path: Path) -> None:
     pd.DataFrame([row]).to_csv(path, mode="a", header=not path.exists(), index=False)
 
 
+def netliq_usd(values: list[tuple[str, str, str]]) -> float:
+    """values = (tag, currency, value) de accountValues. ExchangeRate[USD] = unidades de base por 1 USD."""
+    nl = {c: float(v) for t, c, v in values if t == "NetLiquidation" and c not in ("", "BASE")}
+    if "USD" in nl:
+        return nl["USD"]
+    fx = {c: float(v) for t, c, v in values if t == "ExchangeRate"}
+    if len(nl) != 1 or "USD" not in fx or fx["USD"] <= 0:
+        raise TradingGuardError(f"no se puede expresar NetLiq en USD: NetLiq {sorted(nl)}, tipos {sorted(fx)}")
+    (_, base_value), = nl.items()
+    return base_value / fx["USD"]
+
+
 class PaperTrader:
     """Conexión con permiso de órdenes, limitada a paper, a SPY y a órdenes MOC."""
 
@@ -118,8 +130,8 @@ class PaperTrader:
         return pd.Series({pd.Timestamp(b.date): b.close for b in bars}).sort_index()
 
     def netliq(self) -> float:
-        vals = [v for v in self.ib.accountValues(self.account) if v.tag == "NetLiquidation" and v.currency == "USD"]
-        return float(vals[0].value) if vals else 0.0
+        """NetLiq en USD. Si la cuenta tiene otra divisa base (p. ej. EUR), se convierte con el ExchangeRate de IBKR."""
+        return netliq_usd([(v.tag, v.currency, v.value) for v in self.ib.accountValues(self.account)])
 
     def position(self) -> int:
         return int(sum(p.position for p in self.ib.positions(self.account) if p.contract.symbol == SYMBOL))

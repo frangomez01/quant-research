@@ -417,6 +417,7 @@ Pre-registro en `a0a45b8`. Datos: French `F-F_Research_Data_Factors_daily` (CRSP
 - **Diferencia con el backtest:** el backtest reajusta 2× cada día; en paper solo se reajusta si el apalancamiento sale de [1,9, 2,1].
 - **Protecciones:** solo localhost, solo puertos paper y cuentas DU (si no, se desconecta); solo SPY, solo MOC, nunca en corto y nunca por encima de 2,2× NetLiq. No se usa nunca con cuenta real.
 - **Qué mide y qué no:** con 5-7 cambios al año, 3-6 meses no dicen nada del edge. Lo que se mide: (1) el deslizamiento entre el cierre y el precio MOC ejecutado; (2) las comisiones; (3) el coste de margen real frente al RF + 1,5% supuesto; (4) que la señal en vivo coincide con la del backtest el mismo día. Se revisa cada mes con `data/paper/sma200_journal.csv` y `sma200_fills.csv`.
+- **Divisa:** la cuenta paper tiene la base en EUR (1.000.000). Para que se parezca al backtest (préstamo de 1× en USD, sin riesgo EUR/USD), el saldo se convierte una vez a USD con `scripts/paper_fx_to_usd.py`. `netliq()` convierte a USD con el ExchangeRate de IBKR. Las cifras del diario están en USD; el P&L de la cuenta en EUR incluye el tipo de cambio y no se compara con el backtest.
 - **Requisitos:** IB Gateway paper abierto de 21:30 a 22:45 (hora de Madrid) los días de mercado, "Read-Only API" desactivado en Gateway, y saldo virtual en la cuenta paper.
 
 ### [017] Primas por aversión al apalancamiento y venta de volatilidad como satélite — PRE-REGISTRO — 2026-12-20
