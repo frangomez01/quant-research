@@ -172,3 +172,10 @@ Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin
   - Se elimina `configs/` (vacío; las configuraciones viven en las fichas de `ideas/`).
 - **Discrepancia a tener en cuenta:** las instrucciones describen como "estado actual" el pipeline anterior (SMA+ADX y selector en Dow/cripto, RSI+Bollinger, momentum XS). Este repo empezó de cero ([000]) y solo contiene SMA/SMA+ADX ([004]). La fase 0 incluye por tanto portar y reevaluar RSI+Bollinger, momentum XS y el selector, con pre-registro.
 - **Siguiente paso:** fase 0, tarea 1: informe estándar por estrategia (`qr.reports`).
+
+### [007] Conexión IBKR paper adelantada desde la fase 6 — 2026-12-20
+- **Fase:** infraestructura (sin prueba; N no cambia, sigue en 13).
+- **Motivo:** el histórico de opciones es caro; cuanto antes se capturen cadenas propias, antes hay datos para la fase 2.
+- **Qué:** `qr.broker.paper` (solo localhost, solo puertos 7497/4002, solo cuentas DU, órdenes desactivadas) y `qr.broker.chains` (capturas inmutables con bid/ask, sin mid, en `data/raw/options/ibkr/`). Script: `scripts/ibkr_check.py`.
+- **Estado:** tests sin conexión en verde. **Pendiente** la prueba contra una sesión real de IB Gateway: IBKR Desktop no abre el puerto de la API.
+- **Cautela:** sin suscripción OPRA los datos pueden llegar retrasados o vacíos; cada fila guarda `market_data_type`, y `coverage()` dice cuántas tienen bid/ask utilizable. `underlying_ref` se toma una vez al inicio de la captura, no es síncrono con cada opción: para calcular IV hay que tenerlo en cuenta.

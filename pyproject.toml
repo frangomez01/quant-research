@@ -15,6 +15,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff"]
 data = ["yfinance>=0.2.50"]
+broker = ["ib_async>=3.1,<4"]
 
 [build-system]
 requires = ["setuptools>=68"]

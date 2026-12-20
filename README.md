@@ -15,6 +15,7 @@ quant-research/
 │   ├── validation/         # IS/OOS, walk-forward, bootstrap, PSR/DSR, nulas aleatorias
 │   ├── options/            # pricing, griegas, IV, VRP              (fases 1, 2, 4)
 │   ├── positioning/        # COT y 13F: descarga, limpieza, features (fases 3, 5)
+│   ├── broker/             # IBKR: solo paper y solo lectura; captura de cadenas
 │   ├── reports/            # informe estándar por estrategia        (fase 0)
 │   ├── studies/            # un módulo por entrada del log: eNNN_*.py <-> RESEARCH_LOG [NNN]
 │   └── factory/            # fábrica: fichas pre-registradas, registro de N, ranking por DSR
@@ -63,4 +64,7 @@ python scripts/e004_baselines.py             # [004] vol targeting, TSMOM, SMA/A
 python scripts/e005_defensive_portfolio.py   # [005] cartera defensiva pre-registrada
 python scripts/run_idea.py ideas/NNN.yaml    # fábrica (ver ideas/README.md)
 python scripts/run_idea.py --ranking
+
+pip install -e ".[broker]"                   # requiere IB Gateway (4002) o TWS (7497) en sesión paper
+python scripts/ibkr_check.py                 # cuenta, cotización y cadena de SPY -> data/raw/options/ibkr/
 ```
