@@ -1,6 +1,6 @@
 """[019c] Velas horarias bid/ask de Dukascopy, 2003-2023 (nada del holdout).
 
-Uso:  python scripts/download_dukascopy.py [--pairs USDJPY,EURUSD,GBPUSD] [--gap 2]
+Uso:  python scripts/download_dukascopy.py [--pairs USDJPY,EURUSD,GBPUSD] [--gap 30]
 Salida: data/raw/ibkr/intraday/<PAR>_{BID,ASK}_1h/*.parquet y dukascopy.log. Reanudable.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", default="USDJPY,EURUSD,GBPUSD")
     ap.add_argument("--start", default="2003-05-01")
-    ap.add_argument("--gap", type=float, default=2.0)
+    ap.add_argument("--gap", type=float, default=30.0)
     a = ap.parse_args()
     INTRADAY_DIR.mkdir(parents=True, exist_ok=True)
     logf = open(INTRADAY_DIR / "dukascopy.log", "a", encoding="utf-8")

@@ -5,7 +5,8 @@ Un archivo por mes y lado: https://datafeed.dukascopy.com/datafeed/<PAR>/<AAAA>/
 apertura, cierre, mínimo, máximo como enteros, volumen float). Precio = entero / 1000 en pares con JPY y
 / 100000 en el resto.
 
-Se guarda en el mismo formato que qr.broker.intraday (data/raw/ibkr/intraday/<PAR>_<LADO>_1h/AAAAMMDD.parquet)
+Se guarda en el mismo formato que qr.broker.intraday (data/raw/ibkr/intraday/DUKA_<PAR>_<LADO>_1h/AAAAMMDD.parquet,
+con el nombre del archivo = inicio de mes)
 para que los estudios lean igual las dos fuentes. Descarga lenta a propósito (una petición cada `gap` s) y,
 ante un 429, espera y reintenta con pausas crecientes.
 """
@@ -42,7 +43,7 @@ def decode(raw: bytes, month_start: pd.Timestamp, pair: str) -> pd.DataFrame:
     return df[["time", "open", "high", "low", "close"]]
 
 
-def fetch_month(pair: str, side: str, y: int, m: int, retries: int = 6, wait: float = 30.0) -> bytes:
+def fetch_month(pair: str, side: str, y: int, m: int, retries: int = 8, wait: float = 60.0) -> bytes:
     url = URL.format(pair=pair, y=y, m=m - 1, side=side)
     for k in range(retries):
         try:
@@ -55,11 +56,16 @@ def fetch_month(pair: str, side: str, y: int, m: int, retries: int = 6, wait: fl
                 time.sleep(wait * 2 ** k)
                 continue
             raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if k < retries - 1:
+                time.sleep(wait * 2 ** k)
+                continue
+            raise
     return b""
 
 
 def download(pair: str, side: str, start: str, end: str, out_dir, gap: float = 2.0, log=print) -> None:
-    folder = out_dir / f"{pair}_{side}_1h"
+    folder = out_dir / f"DUKA_{pair}_{side}_1h"
     folder.mkdir(parents=True, exist_ok=True)
     for ms in pd.date_range(start, end, freq="MS"):
         if ms >= pd.Timestamp("2024-01-01"):

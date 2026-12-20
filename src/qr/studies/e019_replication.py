@@ -191,8 +191,11 @@ PIP = {"USDJPY": 0.01, "EURUSD": 0.0001, "GBPUSD": 0.0001}
 
 
 def fx_hourly(pair: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    from qr.broker.intraday import load_chunks
-    bid, ask = load_chunks(f"{pair}_BID_1h"), load_chunks(f"{pair}_ASK_1h")
+    from qr.broker.intraday import INTRADAY_DIR, load_chunks
+    pre = "DUKA_" if (INTRADAY_DIR / f"DUKA_{pair}_BID_1h").exists() else ""
+    bid, ask = load_chunks(f"{pre}{pair}_BID_1h"), load_chunks(f"{pre}{pair}_ASK_1h")
+    flat = (bid["high"] == bid["low"]) & (ask["high"] == ask["low"])      # horas sin ticks (Dukascopy)
+    bid, ask = bid[~flat.reindex(bid.index, fill_value=False)], ask[~flat.reindex(ask.index, fill_value=False)]
     idx = bid.index.intersection(ask.index)
     bid, ask = bid.loc[idx], ask.loc[idx]
     keep = idx < pd.Timestamp("2024-01-01", tz="UTC")
