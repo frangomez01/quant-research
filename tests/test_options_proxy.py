@@ -107,3 +107,25 @@ def test_clean_level_trims_gaps_and_neutralizes_jumps():
     r = clean.pct_change()
     assert abs(r.loc[jump]) < 1e-12
     assert np.allclose(r.loc["2009-10-19":], spy.pct_change().loc["2009-10-19":])
+
+
+def test_clean_level_keeps_flat_index_on_crash_day():
+    idx = pd.bdate_range("2008-01-02", "2008-12-31")
+    spy = pd.Series(100.0, index=idx)
+    crash = idx[100]
+    spy.loc[crash:] *= 0.89  # SPY -11% en un día
+    flat = pd.Series(100.0, index=idx)  # delta ~0 (condor, collar con la put ITM): legítimo
+    clean, info = clean_level(flat, spy)
+    assert info["jumps_neutralized"] == []
+    assert clean.equals(flat)
+
+
+def test_evaluate_leaves_vix_untouched_and_filter_trades():
+    rng = np.random.default_rng(1)
+    idx = pd.bdate_range("2005-01-03", "2012-12-31")
+    spy = pd.Series(100 * np.exp(np.cumsum(rng.normal(3e-4, 0.01, len(idx)))), index=idx)
+    lv = {s: 100 * np.exp(np.cumsum(rng.normal(2e-4, 0.006, len(idx)))) for s in {sp.index for sp in SPECS}}
+    lv["VIX"] = 20 * np.exp(rng.normal(0, 0.15, len(idx)))  # saltos diarios > 10%: no deben tocarse
+    out = evaluate(pd.DataFrame(lv, index=idx), spy, pd.Series(0.02, index=idx), n_boot=50)
+    assert "VIX" not in out["_data_quality"]
+    assert out["007e"]["costs"]["estres"]["exposure"] > 0.5

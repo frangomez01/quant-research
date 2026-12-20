@@ -34,8 +34,8 @@ REPORTS_DIR = ROOT / "reports"
 N_TRIALS = 18  # 13 previas + 5 fichas de [007]
 COST_BPS = {"base": 1.0, "estres": 3.0}
 GATE_DD_RATIO = 0.8
-MAX_GAP_DAYS = 10      # hueco mayor que esto = la serie no es diaria ahí: se empieza después
-MAX_DIVERGENCE = 0.10  # |r_índice − r_SPY| diario por encima = discontinuidad de nivel (error de datos)
+MAX_GAP_DAYS = 15      # hueco mayor que esto = la serie no es diaria ahí: se empieza después
+MAX_DIVERGENCE = 0.10  # distancia de r_índice a [0, r_SPY] por encima = discontinuidad de nivel (error de datos)
 WARN_DIVERGENCE = 0.05
 
 
@@ -176,8 +176,9 @@ def clean_level(level: pd.Series, spy: pd.Series, name: str = "") -> tuple[pd.Se
     """Control de calidad de un índice Cboe frente a SPY (añadido tras la primera ejecución, ver [007]).
 
     1. Huecos: se empieza tras el último hueco > MAX_GAP_DAYS días naturales (PUT solo es diario desde 2007).
-    2. Discontinuidades: un día con |r_índice − r_SPY| > MAX_DIVERGENCE no lo puede producir ninguna de
-       estas estrategias (delta ≤ 1, sin apalancamiento): se trata como salto de nivel y ese retorno se pone a 0.
+    2. Discontinuidades: con delta entre 0 y 1 y sin apalancamiento, el retorno diario debe caer cerca
+       del intervalo [0, r_SPY]. Si se aleja más de MAX_DIVERGENCE se trata como salto de nivel y ese
+       retorno se pone a 0. Solo para índices de estrategia: el VIX no se limpia.
        Entre WARN_DIVERGENCE y MAX_DIVERGENCE solo se avisa.
     """
     level = level.dropna()
@@ -187,7 +188,8 @@ def clean_level(level: pd.Series, spy: pd.Series, name: str = "") -> tuple[pd.Se
         level = level.loc[big.index[-1]:]
     r = level.pct_change()
     rs = spy.pct_change().reindex(r.index)
-    div = (r - rs).abs()
+    lo, hi = np.minimum(rs, 0.0), np.maximum(rs, 0.0)
+    div = np.maximum(lo - r, r - hi).clip(lower=0.0)
     bad = div[div > MAX_DIVERGENCE].index
     warn = div[(div > WARN_DIVERGENCE) & (div <= MAX_DIVERGENCE)].index
     info = {"start": str(level.index[0].date()), "gaps_trimmed": len(big),
@@ -202,7 +204,7 @@ def clean_level(level: pd.Series, spy: pd.Series, name: str = "") -> tuple[pd.Se
 def evaluate(levels: pd.DataFrame, spy: pd.Series, rf_annual: pd.Series, n_boot: int = 2000) -> dict:
     spy = spy.dropna()
     quality = {}
-    for c in levels:
+    for c in [c for c in levels if c != "VIX"]:
         clean, info = clean_level(levels[c], spy, c)
         quality[c] = info
         levels = levels.drop(columns=c).join(clean.rename(c), how="outer")
@@ -243,6 +245,8 @@ def evaluate(levels: pd.DataFrame, spy: pd.Series, rf_annual: pd.Series, n_boot:
                 ok = (v["vs_benchmark"]["diff"] >= 0 and v["dd_ratio_vs_bench"] <= GATE_DD_RATIO
                       and v["tails"]["cvar5_month"] <= v["benchmark_tails"]["cvar5_month"])
                 out["gate_paper"] = "PASA" if ok else "NO PASA"
+            if not (v["exposure"] > 0 and np.isfinite(v["summary"]["sharpe"])):
+                raise ValueError(f"{spec.id}: exposición {v['exposure']:.2f} o Sharpe no finito: revisa los datos")
             out[f"monthly_{scen}"] = s.returns
         out["monthly_bench"] = b.returns
         results[spec.id] = out
