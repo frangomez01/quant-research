@@ -1,9 +1,9 @@
-"""[016d] Momentum absoluto a 12 meses (reel de italian_founder; Moskowitz, Ooi y Pedersen 2012).
+"""[019d] Momentum absoluto a 12 meses (reel de italian_founder; Moskowitz, Ooi y Pedersen 2012).
 
 Regla publicada: el primer día de cada mes, estar invertido solo si el cierre del mes anterior está
 por encima del cierre de 12 meses antes; si no, liquidez. Sin stop ni objetivo.
 
-Implementación (RESEARCH_LOG [016]): la señal usa los cierres de fin de mes de `signal` (índice de
+Implementación (RESEARCH_LOG [019]): la señal usa los cierres de fin de mes de `signal` (índice de
 precios); se opera en la APERTURA del primer día hábil del mes siguiente, con los precios ajustados
 de `bars` (columnas aopen, aclose).
 """

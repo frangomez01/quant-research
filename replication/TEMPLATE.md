@@ -74,4 +74,4 @@ Instrumento, horario, costes, definición de operación, periodo. Cuantificar ca
 ---
 Herramientas: `qr.replication.trades` (operaciones → retornos diarios, win rate, PF, años, exposición),
 `qr.replication.report` (informe por periodo, parrilla, veredicto), `qr.replication.data` (descarga y holdout).
-Ejemplo completo: `src/qr/studies/e016_replication.py`.
+Ejemplo completo: `src/qr/studies/e019_replication.py`.

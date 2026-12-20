@@ -1,4 +1,4 @@
-"""[016] Descarga reproducible de OHLC diario (Yahoo) y T-bill para la replicación.
+"""[019] Descarga reproducible de OHLC diario (Yahoo) y T-bill para la replicación.
 
 Uso:  python scripts/download_replication.py
 Salida: data/raw/replication/{daily,rf}.parquet y manifest.json (historia completa; los

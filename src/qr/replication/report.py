@@ -73,7 +73,7 @@ def reproduces(announced: dict, got: dict, wr_tol: float = 0.05, pf_tol: float =
 
 def verdict(full: dict, prev: dict, repro: dict, pf_x2: float, grid_share: float,
             top5: float | None = None) -> tuple[str, str]:
-    """Reglas pre-registradas en RESEARCH_LOG [016]. `top5`: concentración con la definición de operación
+    """Reglas pre-registradas en RESEARCH_LOG [019]. `top5`: concentración con la definición de operación
     del reel cuando difiere de la del backtest (momentum: cada revisión mensual es una operación)."""
     s_prev, b_prev = prev["strategy"]["sharpe"], prev["buy_hold"]["sharpe"]
     s_rep, b_rep = repro["strategy"]["sharpe"], repro["buy_hold"]["sharpe"]

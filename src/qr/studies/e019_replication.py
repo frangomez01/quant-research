@@ -1,9 +1,9 @@
-"""[016] Replicación crítica de las estrategias del reel (RESEARCH_LOG [016]).
+"""[019] Replicación crítica de las estrategias del reel (RESEARCH_LOG [019]).
 
-Ejecuta 016d (momentum absoluto 12 meses, Nasdaq 100) y 016a (IBS, S&P 500) con datos diarios.
-016b (Turnaround Tuesday) y 016c (ruptura en USD/JPY) quedan para sesiones posteriores.
+Ejecuta 019d (momentum absoluto 12 meses, Nasdaq 100) y 019a (IBS, S&P 500) con datos diarios.
+019b (Turnaround Tuesday) y 019c (ruptura en USD/JPY) quedan para sesiones posteriores.
 
-Salidas: reports/e016_replication.json, reports/e016_<id>_grid.csv, reports/figures/e016_*.png,
+Salidas: reports/e019_replication.json, reports/e019_<id>_grid.csv, reports/figures/e019_*.png,
 reports/replicacion_reel.md
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from qr.strategies.ibs import ibs_trades
 from qr.validation.report import to_jsonable
 from qr.validation.stats import dsr
 
-N_TRIALS = 39
+N_TRIALS = 43
 N_BOOT = 2000
 REPORTS = ROOT / "reports"
 FIG = REPORTS / "figures"
@@ -34,10 +34,10 @@ IBS_EXTRA_BPS = 2.0
 INDEX_EU_BPS = 5.0
 
 ANNOUNCED = {
-    "016a": {"name": "IBS < 0,20 (S&P 500)", "win_rate": 0.62, "profit_factor": 1.40, "years": "10/11"},
-    "016b": {"name": "Turnaround Tuesday (Dow 30)", "win_rate": 0.58, "profit_factor": 1.52, "years": "9/11"},
-    "016c": {"name": "Ruptura rango 6 h (USD/JPY)", "win_rate": 0.48, "profit_factor": 1.19, "years": "9/11"},
-    "016d": {"name": "Momentum absoluto 12 m (Nasdaq 100)", "win_rate": 0.61, "profit_factor": 1.64, "years": "8/11"},
+    "019a": {"name": "IBS < 0,20 (S&P 500)", "win_rate": 0.62, "profit_factor": 1.40, "years": "10/11"},
+    "019b": {"name": "Turnaround Tuesday (Dow 30)", "win_rate": 0.58, "profit_factor": 1.52, "years": "9/11"},
+    "019c": {"name": "Ruptura rango 6 h (USD/JPY)", "win_rate": 0.48, "profit_factor": 1.19, "years": "9/11"},
+    "019d": {"name": "Momentum absoluto 12 m (Nasdaq 100)", "win_rate": 0.61, "profit_factor": 1.64, "years": "8/11"},
 }
 
 
@@ -95,7 +95,7 @@ def evaluate(key: str, make, bars: pd.DataFrame, rf_d: pd.Series, bps: float, gr
         out["costs"][name] = {p: _key(_report(tr, bars, rf_d, bps * mult, p, fin)) for p in ("reproduccion", "completo")}
     # parrilla
     g = grid(make, grid_params, bars, rf_d, bps, {p: PERIODS[p] for p in ("previo", "reproduccion", "completo")})
-    g.to_csv(REPORTS / f"e016_{key}_grid.csv", index=False)
+    g.to_csv(REPORTS / f"e019_{key}_grid.csv", index=False)
     full_cells = g[g["period"] == "completo"]
     out["grid_share_beats_bh"] = float(full_cells["beats_bh"].mean())
     out["grid_cells"] = int(len(full_cells))
@@ -136,7 +136,7 @@ def run_momentum() -> dict:
     bars = bars0
     other = {"S&P 500 (SPY)": (spx(), ETF_BPS), "Dow (DIA)": (rd.load_bars("DIA"), ETF_BPS),
              "DAX": (rd.load_bars("^GDAXI"), INDEX_EU_BPS), "Euro Stoxx 50": (rd.load_bars("^STOXX50E"), INDEX_EU_BPS)}
-    out = evaluate("016d", make, bars, rf_d, ETF_BPS, [{"lookback": k} for k in range(6, 13)], other,
+    out = evaluate("019d", make, bars, rf_d, ETF_BPS, [{"lookback": k} for k in range(6, 13)], other,
                    stat_make=partial(make, per_month=True))
     out["instrument"] = "QQQ desde 1999-03-10 (retorno total); ^NDX (solo precio) antes. Señal: cierre de ^NDX."
     return out
@@ -156,7 +156,7 @@ def run_ibs() -> dict:
     params = [{"entry": e, "exit": x} for e in (0.10, 0.15, 0.20, 0.25, 0.30) for x in (0.4, 0.5, 0.6, 0.7)]
     nxt = make(execution="next_open")
     diag = {p: _key(period_report(nxt, bars, rf_d, ETF_BPS, *PERIODS[p])) for p in ("previo", "reproduccion", "completo")}
-    out = evaluate("016a", make, bars, rf_d, bps, params, other, extra={"diag_next_open": diag})
+    out = evaluate("019a", make, bars, rf_d, bps, params, other, extra={"diag_next_open": diag})
     out["instrument"] = "SPY (retorno total) desde 1993-01-29; las 15:55 se aproximan con el cierre (+2 pb por lado)."
     return out
 
@@ -167,7 +167,7 @@ def figures(results: dict) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     FIG.mkdir(parents=True, exist_ok=True)
-    g = pd.read_csv(REPORTS / "e016_016a_grid.csv")
+    g = pd.read_csv(REPORTS / "e019_019a_grid.csv")
     fig, axs = plt.subplots(1, 3, figsize=(15, 4.6))
     for ax, p in zip(axs, ("previo", "reproduccion", "completo")):
         h = g[g["period"] == p].assign(d=lambda x: x["sharpe"] - x["bh_sharpe"]).pivot(index="entry", columns="exit", values="d")
@@ -177,16 +177,16 @@ def figures(results: dict) -> None:
             for j in range(h.shape[1]):
                 ax.text(j, i, f"{h.values[i, j]:+.2f}", ha="center", va="center", fontsize=8)
         ax.set_title(f"IBS SPY, {p}\nSharpe − Sharpe B&H", fontsize=10); ax.set_xlabel("salida IBS >"); ax.set_ylabel("entrada IBS <")
-    fig.colorbar(im, ax=axs, shrink=0.8); fig.savefig(FIG / "e016_016a_heatmap.png", dpi=110, bbox_inches="tight"); plt.close(fig)
+    fig.colorbar(im, ax=axs, shrink=0.8); fig.savefig(FIG / "e019_019a_heatmap.png", dpi=110, bbox_inches="tight"); plt.close(fig)
 
-    g = pd.read_csv(REPORTS / "e016_016d_grid.csv")
+    g = pd.read_csv(REPORTS / "e019_019d_grid.csv")
     fig, ax = plt.subplots(figsize=(7, 4))
     for p in ("previo", "reproduccion", "completo"):
         h = g[g["period"] == p]
         ax.plot(h["lookback"], h["sharpe"] - h["bh_sharpe"], marker="o", label=p)
     ax.axhline(0, color="k", lw=0.8); ax.set_xlabel("lookback (meses)"); ax.set_ylabel("Sharpe − Sharpe B&H")
     ax.set_title("Momentum absoluto Nasdaq 100: sensibilidad"); ax.legend()
-    fig.savefig(FIG / "e016_016d_sensitivity.png", dpi=110, bbox_inches="tight"); plt.close(fig)
+    fig.savefig(FIG / "e019_019d_sensitivity.png", dpi=110, bbox_inches="tight"); plt.close(fig)
 
 
 def _pct(x):
@@ -199,11 +199,11 @@ def _f(x, d=2):
 
 def markdown(results: dict) -> str:
     L = ["# Replicación del reel (italian_founder) — anunciado vs reproducido vs fuera de muestra", "",
-         "Generado por `scripts/e016_replication.py` (RESEARCH_LOG [016]). Reproducción: 2016-2023 (2024+ es holdout sellado). "
+         "Generado por `scripts/e019_replication.py` (RESEARCH_LOG [019]). Reproducción: 2016-2023 (2024+ es holdout sellado). "
          "Fuera de muestra: desde el inicio de los datos hasta 2015. Costes ×1. Sharpe en exceso sobre T-bill.", "",
-         "| id | Estrategia | Anunciado WR / PF / años | Reproducido 2016-23 WR / PF / años | Previo WR / PF | Sharpe estr. (B&H) previo | Sharpe estr. (B&H) 2016-23 | Exposición | DSR N=39 | Veredicto |",
+         "| id | Estrategia | Anunciado WR / PF / años | Reproducido 2016-23 WR / PF / años | Previo WR / PF | Sharpe estr. (B&H) previo | Sharpe estr. (B&H) 2016-23 | Exposición | DSR N=43 | Veredicto |",
          "|---|---|---|---|---|---|---|---|---|---|"]
-    for key in ("016a", "016b", "016c", "016d"):
+    for key in ("019a", "019b", "019c", "019d"):
         a = ANNOUNCED[key]
         r = results.get(key)
         if r is None:
@@ -235,7 +235,7 @@ def markdown(results: dict) -> str:
         c = r["periods"]["completo"]["full"]
         d = c.get("delta_sharpe_vs_bh", {})
         L += ["", f"- ΔSharpe vs B&H (completo): {_f(d.get('diff'))} [IC95% {_f(d.get('ci_low'))}, {_f(d.get('ci_high'))}]. "
-              f"DSR N=39: {_f(c['dsr'])}; DSR pesimista N={N_TRIALS + r['grid_cells']}: {_f(r['dsr_pessimistic'])}.",
+              f"DSR N=43: {_f(c['dsr'])}; DSR pesimista N={N_TRIALS + r['grid_cells']}: {_f(r['dsr_pessimistic'])}.",
               f"- Concentración (completo): 5 mejores operaciones = {_pct(r.get('top5_note', {}).get('per_review', c['strategy'].get('top5_share_of_profit')))} del beneficio; "
               f"mejor año ({c['strategy']['best_year']}) = {_pct(c['strategy']['best_year_share_of_log_return'])} del log-retorno.",
               f"- Parrilla: {_pct(r['grid_share_beats_bh'])} de {r['grid_cells']} celdas con Sharpe > B&H (periodo completo).",
@@ -255,12 +255,12 @@ def markdown(results: dict) -> str:
 def run() -> int:
     global RF
     RF = rd.load_rf()
-    results = {"016d": run_momentum(), "016a": run_ibs()}
+    results = {"019d": run_momentum(), "019a": run_ibs()}
     REPORTS.mkdir(exist_ok=True)
     slim = {k: {kk: vv for kk, vv in v.items() if kk != "periods"} | {"periods": {p: x["key"] for p, x in v["periods"].items()},
                                                                      "by_year": v["periods"]["completo"]["full"]["strategy"]["by_year"]}
             for k, v in results.items()}
-    (REPORTS / "e016_replication.json").write_text(json.dumps(to_jsonable(slim), indent=2, ensure_ascii=False))
+    (REPORTS / "e019_replication.json").write_text(json.dumps(to_jsonable(slim), indent=2, ensure_ascii=False))
     figures(results)
     (REPORTS / "replicacion_reel.md").write_text(markdown(results))
     for k, v in results.items():

@@ -1,9 +1,9 @@
-"""[016a] Internal Bar Strength (reel de italian_founder; Pagonidis 2013).
+"""[019a] Internal Bar Strength (reel de italian_founder; Pagonidis 2013).
 
 Regla publicada: a las 15:55 de Nueva York, IBS = (precio - mínimo del día) / (máximo - mínimo).
 IBS < 0,20 → comprar. Vender en un control posterior de las 15:55 en el que IBS > 0,5. Sin stop.
 
-Con datos diarios, las 15:55 se aproximan con el cierre (RESEARCH_LOG [016]): la señal usa el OHLC
+Con datos diarios, las 15:55 se aproximan con el cierre (RESEARCH_LOG [019]): la señal usa el OHLC
 sin ajustar y la operación se hace al cierre ajustado (aclose) del mismo día. `execution="next_open"`
 es el diagnóstico sin look-ahead: misma señal, ejecución en la apertura siguiente.
 """
