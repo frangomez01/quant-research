@@ -603,3 +603,15 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [024] Fase 1: Black-Scholes como EDP — PRE-REGISTRO NUMÉRICO — 2026-12-20
+- **Fase:** 1 del roadmap v2. Infraestructura numérica, no es una estrategia: **N no cambia (47)**.
+- **Para qué:** el pricing por EDP y las griegas son la base de la IV de fase 2 (cadenas de SPY que captura [008c]) y de cualquier spread con riesgo definido. Un pricer que no se ha verificado contra la solución analítica no sirve para calcular IV.
+- **Qué se implementa (`src/qr/options/pricing.py`):** BS analítico y griegas (con dividendo continuo q); EDP en x = ln S con esquema θ (explícito θ=0, implícito θ=1, Crank-Nicolson θ=½) y arranque Rannacher opcional; americana con PSOR sobre el problema de complementariedad lineal en cada paso; árbol binomial CRR (europea y americana); Monte Carlo con la solución exacta de la GBM y variables antitéticas.
+- **Predicciones (escritas antes de ejecutar el estudio de convergencia):**
+  1. Explícito: error O(Δt + Δx²); estable solo si σ²Δt/Δx² ≲ 1 (von Neumann). Con λ = 1,1 el error explota (> 1 $ en 1000 pasos).
+  2. Implícito: O(Δt + Δx²), incondicionalmente estable; con Δt = Δx el orden observado en Δx es ≈ 1.
+  3. Crank-Nicolson: O(Δt² + Δx²), pero con payoff no suave y Δt/Δx grande la gamma en el strike oscila (el factor de amplificación tiende a -1 en las altas frecuencias). Con 2-4 pasos implícitos al inicio (Rannacher) recupera el orden 2 limpio y desaparecen las oscilaciones.
+  4. Binomial CRR: error O(1/N) que oscila con la paridad de N; Monte Carlo O(1/√M).
+  5. Put americana (S=36, K=40, r=6%, σ=20%, T=1; referencia de Longstaff-Schwartz 2001 por EDP: 4,478): PSOR y binomial coinciden con la referencia a < 0,01 $; call americana sin dividendos = europea.
+- **Criterio de cierre:** tests en verde contra la solución analítica y las 5 predicciones contrastadas en el notebook `notebooks/e024_bs_convergence.ipynb`.
