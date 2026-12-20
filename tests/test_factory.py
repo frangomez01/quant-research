@@ -90,4 +90,4 @@ def test_run_and_ledger_counts(repo):
 
 def test_real_ledger_seed():
     from qr.data.store import ROOT
-    assert Ledger(ROOT / "ideas" / "trials.csv").n_global() == 13
+    assert Ledger(ROOT / "ideas" / "trials.csv").n_global() == 18

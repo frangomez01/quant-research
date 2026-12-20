@@ -200,3 +200,23 @@ Escrito y commiteado antes de ejecutar ningún backtest. Fichas en `ideas/009..0
 - **Diagnósticos, sin efecto en el veredicto:** antes y después de publicar, nula de posiciones desplazadas en el tiempo, SPY como referencia.
 - **Descartadas sin probar:** reversión a 1-2 días (IBS, RSI(2)), porque el efecto se concentra en la sesión siguiente y nuestra ejecución en t+1 la pierde; y la estructura temporal del VIX, porque solapa con [007e].
 - **Predicción:** 0 de 4 pasan el criterio alpha. Las predicciones de cada una están en su ficha.
+
+### [009]-[012] Tanda de ETFs — RESULTADO — 2026-12-20
+Datos `a1cf57f9b94f`, pre-registro en el commit `a93cb32`. Salidas: `reports/e009_etf_batch.{json,csv}`, `reports/figures/e009_etf_batch.png`.
+
+| | Evaluación | Sharpe | Bench | ΔSharpe [IC95%] | DSR (N=23) | MaxDD / bench | CAGR / bench | p desplaz. | Alpha | Puerta |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 009 Cambio de mes SPY | 2008-07→2023 | 0,26 | 0,57 | -0,31 [-0,80, +0,15] | 0,17 | -14% / -47% | 2,7% / 11,0% | 0,38 | NO | NO |
+| 010 Dual momentum | 2013→2023 | 0,55 | 0,58 | -0,03 [-0,36, +0,36] | 0,45 | -34% / -23% | 8,9% / 7,0% | 0,69 | NO | NO |
+| 011 Momentum sectores | 2003-12→2023 | 0,53 | 0,53 | -0,01 [-0,19, +0,16] | 0,65 | -46% / -53% | 10,0% / 10,0% | 0,35 | NO | NO |
+| 012 RSI+Bollinger | 2001-08→2023 | 0,17 | 0,44 | -0,27 [-0,62, +0,12] | 0,12 | -28% / -56% | 2,6% / 8,8% | 0,41 | NO | NO |
+
+**Veredicto: 0 de 4 pasan el criterio alpha y 0 de 4 pasan la puerta a paper.** Las cuatro fallan la puerta al menos en ΔSharpe ≥ 0.
+- **009:** Sharpe 0,42 antes de publicarse (SPY 0,37) y 0,26 después (SPY 0,57). Encaja con un efecto que se debilita al hacerse público, pero la diferencia entre periodos no se ha contrastado. No es solo el coste (0,72% al año): sin costes el Sharpe sería 0,35. El drawdown bajo se debe a estar invertida el 19% del tiempo.
+- **010:** más CAGR que la cesta, pero con más riesgo: MaxDD -34%, al salir tarde de la caída de 2020 y entrar tarde en el rebote. Frente a SPY solo (Sharpe 0,77 en 2013-2023) pierde claramente. Comparar solo el CAGR con la cesta habría engañado.
+- **011:** idéntica a la cesta de sectores en Sharpe y CAGR. El walk-forward eligió 12-1 en 16 de 21 ventanas, sin ventaja.
+- **012:** invertida el 7% del tiempo. Las posiciones desplazadas al azar lo hacen igual o mejor el 41% de las veces: la señal no aporta.
+- **Diagnóstico común:** ninguna se distingue de sus propias posiciones desplazadas en el tiempo (p entre 0,35 y 0,69). Las predicciones de las fichas se cumplen en lo esencial; en 010 no se había previsto el mayor drawdown.
+- **Límites:** con 11-22 años de datos, un IC de ΔSharpe de ±0,2 a ±0,5 no descarta una ventaja pequeña. Esto es falta de evidencia de edge, no prueba de que no exista.
+- **Conclusión:** con [004] y [005], ya son 8 familias de reglas sobre ETFs líquidos y ninguna da alpha. No se ajustan parámetros de estas cuatro ni pasan a paper. Quedan cerrados dos pendientes de la fase 0 (momentum cross-sectional y RSI+Bollinger), aquí sobre ETFs y no sobre acciones del Dow.
+- **Siguiente paso:** pasar a fuentes de retorno con una razón económica distinta: prima de volatilidad ([007]) y posicionamiento COT (fase 3). Paper solo para medir ejecución y costes.

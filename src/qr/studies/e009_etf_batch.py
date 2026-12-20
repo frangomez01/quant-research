@@ -123,3 +123,39 @@ def run(reports_dir: Path = ROOT / "reports") -> int:
               "\n  puerta", v["puerta"], "\n  estrés", v["estres"], "\n  SPY", v.get("spy_sharpe"),
               "\n  params", v["main"]["params_chosen"], "\n  ΔDD", v["dd_diff"])
     return 0
+
+
+def figure(path: Path = ROOT / "reports" / "figures" / "e009_etf_batch.png") -> Path:
+    """Crecimiento de 1 en el periodo evaluado, estrategia frente a benchmark (escala logarítmica)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+
+    ink, muted, grid = "#0b0b0b", "#52514e", "#e1e0d9"
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7), sharey=True, facecolor="#ffffff")
+    for ax, card in zip(axes.flat, CARDS, strict=True):
+        idea = load_idea(ROOT / "ideas" / f"{card}.yaml")
+        s, b, _ = backtests(idea)
+        ev = idea.eval_start or s.returns.index[0]
+        for r, color, label in ((b.slice(ev), "#898781", "Buy & hold del universo"), (s.slice(ev), "#257de0", "Estrategia")):
+            ax.plot(r.equity, color=color, lw=2, label=label)
+        ax.set_facecolor("#ffffff")
+        ax.set_yscale("log")
+        ax.yaxis.set_major_locator(FixedLocator([0.5, 1, 2, 4, 8]))
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}×"))
+        ax.set_title(f"[{idea.id}] {idea.name}", loc="left", fontsize=11, color=ink)
+        ax.grid(axis="y", color=grid, lw=0.8)
+        ax.tick_params(colors=muted, length=0)
+        ax.spines[:].set_visible(False)
+    h, lab = axes.flat[0].get_legend_handles_labels()
+    fig.suptitle("Ninguna de las 4 mejora el Sharpe de buy & hold", x=0.06, ha="left", fontsize=14, color=ink)
+    fig.legend(h[::-1], lab[::-1], loc="upper right", ncol=2, frameon=False, labelcolor=muted)
+    fig.text(0.06, 0.01, "Crecimiento de 1, neto de costes, escala logarítmica. Cada panel tiene su propio periodo de evaluación; hasta 2023-12.",
+             fontsize=9, color=muted)
+    fig.tight_layout(rect=(0.03, 0.03, 1, 0.96))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
