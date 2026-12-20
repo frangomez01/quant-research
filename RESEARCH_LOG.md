@@ -744,3 +744,6 @@ Escrito y commiteado antes de descargar los datos del Dow y de cripto y de ejecu
   - Dow: todas las de tendencia (a, b, e) con menos Sharpe y menos MaxDD que el benchmark; la d, con Sharpe parecido al benchmark (el sesgo de supervivencia la ayuda); la c, la peor (invertida poco tiempo).
   - Cripto: a y b con ΔSharpe puntual > 0 frente a B&H (evitan parte de 2018 y 2022), pero con IC que incluye 0.
   - Afirmaciones heredadas: b − a > 0 en Dow y < 0 en cripto **en la estimación puntual**, ambas con IC que incluye 0. e − a: no se distingue de 0 en ninguno de los dos.
+
+### [027] Enmienda de datos, antes de ejecutar (N sigue en 57) — 2026-12-20
+- Yahoo ya no tiene WBA (Walgreens dejó de cotizar en 2025 al salir de bolsa). El universo del Dow queda en **28** (sin DOW ni WBA). Es supervivencia al revés: falta precisamente una de las que peor lo hicieron en 2015-2023, así que el sesgo a favor de las reglas que compran lo que sube y del benchmark es algo mayor. No he visto ningún resultado.
