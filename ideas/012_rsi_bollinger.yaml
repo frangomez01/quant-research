@@ -1,0 +1,14 @@
+id: "012"
+name: RSI + Bollinger en 4 ETFs de bolsa
+hypothesis: >
+  Tras una caída brusca, quien compra a los vendedores forzados cobra por dar liquidez, y más cuando hay
+  miedo (Nagel). En contra: el efecto documentado es de días, en acciones sueltas y largo-corto; aquí se
+  ejecuta al cierre siguiente y solo largo, así que parte del rebote ya ha pasado.
+  Re-test de la estrategia de rango del trabajo previo (pendiente de la fase 0).
+source: Nagel (2012), Evaporating Liquidity, Review of Financial Studies 25(7); regla de Bollinger con valores estándar
+prediction: "NO PASA. Muy pocas operaciones, exposición < 15%, Sharpe menor que el de la cesta."
+strategy: rsi_bollinger
+universe: [SPY, QQQ, IWM, EFA]
+benchmark: ew_monthly
+params: {n: 20, k: 2.0, rsi_n: 14, rsi_max: 30.0}
+n_global: 23

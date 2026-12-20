@@ -1,0 +1,14 @@
+id: "010"
+name: Dual momentum SPY/EFA/IEF
+hypothesis: >
+  Infrarreacción y persecución de rentabilidad hacen que el activo que más ha subido en 12 meses siga
+  haciéndolo (momentum relativo), y que las caídas largas tengan inercia (momentum absoluto). Paga quien
+  vende tarde. En contra: con 3 activos hay muy pocas decisiones independientes y sufre en rebotes en V.
+source: Antonacci (2012), Risk Premia Harvesting Through Dual Momentum (documento de trabajo, no revisado por pares)
+prediction: "NO PASA. ΔSharpe con IC que incluye 0; tras 2013 gana casi siempre SPY, así que se parecerá a SPY con retraso."
+strategy: dual_momentum
+universe: [SPY, EFA, IEF]
+benchmark: ew_monthly
+params: {lookback: 252}
+eval_start: "2013-01-01"      # tras la publicación
+n_global: 23

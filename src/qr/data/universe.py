@@ -18,6 +18,14 @@ UNIVERSE: dict[str, str] = {
     "BTC-USD": "crypto",
 }
 
+# Los 9 SPDR sectoriales originales (1998-12). XLRE y XLC nacieron después y se dejan fuera
+# para no depender de qué sectores existen hoy.
+SECTORS: dict[str, str] = {t: "equity_us" for t in
+                           ("XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY")}
+
+# Solo para el estudio de COT. Fuera de UNIVERSE para no cambiar el universo "etfs" de estudios anteriores.
+EXTRA: dict[str, str] = {"USO": "commodity"}
+
 # Todo lo que sea >= HOLDOUT_START queda sellado hasta la validación final previa a paper trading (ver ROADMAP).
 HOLDOUT_START = pd.Timestamp("2024-01-01")
 
@@ -37,4 +45,4 @@ DEFAULT_TRADING_DAYS = 252
 
 
 def asset_class(ticker: str) -> str:
-    return UNIVERSE.get(ticker, "equity_us")
+    return {**EXTRA, **UNIVERSE}.get(ticker, "equity_us")

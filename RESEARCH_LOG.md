@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 18 (tras el pre-registro de [007]: 5 fichas de opciones)
+**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -226,3 +226,318 @@ Commit aa3ef47, ejecutado en el PC de fran. Datos Cboe descargados el 2026-12-20
 - **Decisión según el pre-registro:** ninguna pasa a paper como estrategia. No se retoca ninguna para que pase: una variante nueva iría con ficha nueva y N sube.
 - **Siguiente paso:** seguir capturando cadenas de SPY a diario con IBKR. Eso sirve para medir los costes reales y para empezar un histórico propio con el que, dentro de 12 meses o más, probar el put spread de verdad en vez de con PUT.
 - **Decisión de fran (2026-12-20):** no hay paper con estas estrategias. Se capturan cadenas de SPY a diario (solo lectura) para medir costes y acumular histórico propio; el put spread 20Δ/5Δ se probará con esas cadenas cuando haya ≥ 12 meses, con ficha nueva.
+
+### [008] Conexión IBKR paper adelantada desde la fase 6 — 2026-12-20
+- **Fase:** infraestructura (sin prueba; no suma a N).
+- **Motivo:** el histórico de opciones es caro; cuanto antes se capturen cadenas propias, antes hay datos para la fase 2.
+- **Qué:** `qr.broker.paper` (solo localhost, solo puertos 7497/4002, solo cuentas DU, órdenes desactivadas) y `qr.broker.chains` (capturas inmutables con bid/ask, sin mid, en `data/raw/options/ibkr/`). Script: `scripts/ibkr_check.py`.
+- **Prueba real (domingo, mercado cerrado):** IB Gateway paper en 4002, cuenta DU verificada. Cadena de SPY de 2 vencimientos (21 y 22-dic), strikes ±3%: 176 contratos, 175 con bid/ask, 0 cruzados, datos retrasados (tipos 3 y 4). El subyacente sintético por paridad put-call (C - P + K, con mids solo para este control) tiene mediana 727,48 y 727,55, frente al cierre de 727,39: los datos son coherentes.
+- **Límite:** IBKR solo devolvió su IV en 14 de 176 filas. No bloquea: la IV se calcula en la fase 2 desde bid/ask. **Pendiente** repetir con el mercado abierto. IBKR Desktop no abre el puerto de la API; hace falta Gateway o TWS.
+- **Cautela:** sin suscripción OPRA los datos pueden llegar retrasados o vacíos; cada fila guarda `market_data_type`, y `coverage()` dice cuántas tienen bid/ask utilizable. `underlying_ref` se toma una vez al inicio de la captura, no es síncrono con cada opción: para calcular IV hay que tenerlo en cuenta.
+
+### [008b] IBKR como fuente de precios — 2026-12-20
+- **Fase:** infraestructura (no suma a N). Código: `qr.broker.history`, `qr.data.splice`, `scripts/download_ibkr.py`. Control: `reports/e008_data_check.csv`.
+- **Qué se ha visto:** IBKR **no es más fiable que Yahoo en toda la historia**.
+  - Desde 2010 coinciden en los 19 ETFs: correlación diaria ≥ 0,999 y diferencia de CAGR ≤ 0,02 puntos.
+  - Antes, el `ADJUSTED_LAST` de IBKR omite dividendos (la mayoría de los SPDR no tiene ninguno hasta 2006) y no ajusta los splits de IWM y EFA del 2005-06-09: caídas falsas del -50% y -67%. SPY pierde 0,75 puntos de CAGR en 1993-2023.
+  - Con SMART, TLT e IEF solo llegan a 2016 y 2017 (cambio de bolsa de cotización). Se completan pidiéndolos a ARCA.
+- **Decisión:** Yahoo hasta 2009 e IBKR desde 2010, reescalado para que no haya salto. La construcción falla si las fuentes dejan de coincidir después de 2010. El control solo mira datos previos al holdout.
+- **Consecuencia:** el hash de datos cambia (`a1cf57f9b94f`); los resultados [001]-[005] se calcularon solo con Yahoo y no se han repetido.
+
+### [009]-[012] Tanda de ETFs — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de ejecutar ningún backtest. Fichas en `ideas/009..012`; N = 18 + 5 = **23** para las cuatro (1 + 1 + 2 + 1 configuraciones).
+- **Evaluación:** 009 y 010 solo cuentan **después de publicarse** la regla (2008-07 y 2013-01): al no haber parámetros que ajustar, ese es su fuera de muestra. 011 usa walk-forward 5+1 años (todo posterior al artículo de 1999). 012 no tiene parrilla y se evalúa entera. Holdout 2024+ sellado.
+- **Contaminación declarada:** los periodos posteriores a la publicación ya se han comentado en internet, y SPY 2008-2023 se ha usado en [004] y [005].
+- **Ejecución y costes:** cierre de t+1; `costs.py`. El cambio de mes usa el calendario NYSE conocido de antemano.
+- **Criterio alpha:** DSR ≥ 0,95 con N=23 e IC95% de ΔSharpe > 0 frente a buy & hold del mismo universo.
+- **Puerta a paper** (la misma que en [007], con costes ×3), las tres a la vez: ΔSharpe ≥ 0; MaxDD ≤ 0,8 × benchmark; CVaR 5% mensual ≤ benchmark. Pasar la puerta **no** es tener edge: solo dice que merece la pena medir su ejecución.
+- **Diagnósticos, sin efecto en el veredicto:** antes y después de publicar, nula de posiciones desplazadas en el tiempo, SPY como referencia.
+- **Descartadas sin probar:** reversión a 1-2 días (IBS, RSI(2)), porque el efecto se concentra en la sesión siguiente y nuestra ejecución en t+1 la pierde; y la estructura temporal del VIX, porque solapa con [007e].
+- **Predicción:** 0 de 4 pasan el criterio alpha. Las predicciones de cada una están en su ficha.
+
+### [009]-[012] Tanda de ETFs — RESULTADO — 2026-12-20
+Datos `a1cf57f9b94f`, pre-registro en el commit `a93cb32`. Salidas: `reports/e009_etf_batch.{json,csv}`, `reports/figures/e009_etf_batch.png`.
+
+| | Evaluación | Sharpe | Bench | ΔSharpe [IC95%] | DSR (N=23) | MaxDD / bench | CAGR / bench | p desplaz. | Alpha | Puerta |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 009 Cambio de mes SPY | 2008-07→2023 | 0,26 | 0,57 | -0,31 [-0,80, +0,15] | 0,17 | -14% / -47% | 2,7% / 11,0% | 0,38 | NO | NO |
+| 010 Dual momentum | 2013→2023 | 0,55 | 0,58 | -0,03 [-0,36, +0,36] | 0,45 | -34% / -23% | 8,9% / 7,0% | 0,69 | NO | NO |
+| 011 Momentum sectores | 2003-12→2023 | 0,53 | 0,53 | -0,01 [-0,19, +0,16] | 0,65 | -46% / -53% | 10,0% / 10,0% | 0,35 | NO | NO |
+| 012 RSI+Bollinger | 2001-08→2023 | 0,17 | 0,44 | -0,27 [-0,62, +0,12] | 0,12 | -28% / -56% | 2,6% / 8,8% | 0,41 | NO | NO |
+
+**Veredicto: 0 de 4 pasan el criterio alpha y 0 de 4 pasan la puerta a paper.** Las cuatro fallan la puerta al menos en ΔSharpe ≥ 0.
+- **009:** Sharpe 0,42 antes de publicarse (SPY 0,37) y 0,26 después (SPY 0,57). Encaja con un efecto que se debilita al hacerse público, pero la diferencia entre periodos no se ha contrastado. No es solo el coste (0,72% al año): sin costes el Sharpe sería 0,35. El drawdown bajo se debe a estar invertida el 19% del tiempo.
+- **010:** más CAGR que la cesta, pero con más riesgo: MaxDD -34%, al salir tarde de la caída de 2020 y entrar tarde en el rebote. Frente a SPY solo (Sharpe 0,77 en 2013-2023) pierde claramente. Comparar solo el CAGR con la cesta habría engañado.
+- **011:** idéntica a la cesta de sectores en Sharpe y CAGR. El walk-forward eligió 12-1 en 16 de 21 ventanas, sin ventaja.
+- **012:** invertida el 7% del tiempo. Las posiciones desplazadas al azar lo hacen igual o mejor el 41% de las veces: la señal no aporta.
+- **Diagnóstico común:** ninguna se distingue de sus propias posiciones desplazadas en el tiempo (p entre 0,35 y 0,69). Las predicciones de las fichas se cumplen en lo esencial; en 010 no se había previsto el mayor drawdown.
+- **Límites:** con 11-22 años de datos, un IC de ΔSharpe de ±0,2 a ±0,5 no descarta una ventaja pequeña. Esto es falta de evidencia de edge, no prueba de que no exista.
+- **Conclusión:** con [004] y [005], ya son 8 familias de reglas sobre ETFs líquidos y ninguna da alpha. No se ajustan parámetros de estas cuatro ni pasan a paper. Quedan cerrados dos pendientes de la fase 0 (momentum cross-sectional y RSI+Bollinger), aquí sobre ETFs y no sobre acciones del Dow.
+- **Siguiente paso:** pasar a fuentes de retorno con una razón económica distinta: prima de volatilidad ([007]) y posicionamiento COT (fase 3). Paper solo para medir ejecución y costes.
+
+### [008c] Captura diaria de cadenas de SPY — 2026-12-20
+- Solo lectura, sin estrategia asociada (decisión de fran en [007]). Vencimientos mensuales estándar a 65 días o menos, strikes a ±15%, bid/ask de la opción y precio de SPY pedido en el mismo lote.
+- `scripts/capture_chain.py` solo actúa entre las 11:00 y las 11:30 ET de días de mercado y una vez al día. `scripts/schedule_capture.ps1` lo registra en el Programador de tareas. Necesita el PC encendido e IB Gateway con sesión iniciada.
+
+### [013] COT en el selector de régimen (fase 3) — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de cruzar el COT con ningún retorno. Código: `qr.positioning.cot`, `qr.strategies.regime`, `qr.studies.e013_cot`.
+- **Datos:** API oficial de la CFTC, informe legacy de solo futuros. S&P 500 (contrato grande + E-mini/5), oro COMEX y petróleo WTI. Activos operables: SPY (1993), GLD (2004), USO (2006). USO paga el coste de renovar futuros: se usa porque es lo que se podría operar, no por ser buen proxy del crudo.
+- **Fecha de uso:** tercera sesión tras el martes del dato (viernes; lunes si hay festivo) y ejecución en la sesión siguiente. Los informes atrasados por los cierres de 2013 y 2018-19 y por ION (2023) se usan desde el fin de la puesta al día; antes de octubre de 2000 se suma una semana. **Supuestos:** la fecha final de ION (2023-03-31) y la periodicidad anterior a 2000 son estimaciones conservadoras, no fechas verificadas. La API da datos ya corregidos, no los de su día.
+- **Variable:** posición neta / interés abierto, en percentil a 3 años. Extremo = ≥ 0,9 o ≤ 0,1. Valores de las instrucciones del proyecto, sin ajustar.
+
+**A. ¿Predice el posicionamiento extremo el retorno a 4 y 8 semanas?**
+- **Hipótesis enfrentadas:** (1) presión de cobertura: si los comerciales están muy vendidos, pagan una prima a los especuladores y el retorno posterior es **mayor**; (2) contraria: si los especuladores están muy comprados no queda quien compre y el retorno posterior es **menor**. Predicen signos opuestos para la misma variable, así que el contraste es bilateral. La literatura está dividida: Basu y Miffre (2013) a favor de (1); otros trabajos no encuentran efecto en materias primas.
+- **Contraste:** retorno medio tras extremo alto menos tras extremo bajo. p-valor por desplazamiento circular, que respeta persistencia y solape. 3 activos × 2 grupos × 2 horizontes = 12 contrastes con corrección de Holm. Pasa si p corregido < 0,05 **y** el signo es el mismo en las dos mitades de la muestra.
+- **Predicción:** 0 de 12 pasan. Habrá pocos episodios extremos independientes por activo.
+
+**B. Selector de régimen con y sin COT**
+- **Regla reconstruida** (el código original no está en este repo; los umbrales son los de [004] y [012]): ADX(14) > 20 y SMA50 por encima de la de hace 20 días → largo si SMA20 > SMA50; ADX > 20 y SMA50 sin subir → caja; ADX ≤ 20 → RSI+Bollinger. 1/3 por activo.
+- **Con COT:** igual, pero sin largo en un activo mientras los no comerciales estén en percentil ≥ 0,9. Ataca el fallo conocido del selector: pullbacks agudos en tendencias alcistas, cuando la posición larga está abarrotada.
+- 2 configuraciones sin parrilla → **N = 25**. Evaluación en 2006-2023, sin walk-forward porque no hay nada que ajustar. Benchmark: EW mensual de los 3 activos. Holdout sellado.
+- **Criterios:** el COT **aporta** si el IC95% de ΔSharpe (con COT − sin COT) es > 0. Alpha y puerta a paper, como en [009]-[012].
+- **Predicción:** el COT no aporta de forma demostrable y ninguno de los dos pasa el criterio alpha. Riesgo de la variante: en tendencias largas los especuladores están comprados casi siempre, así que el filtro puede quitar los mejores tramos.
+- **Limitación:** no se prueba en cripto, donde el selector fallaba más, porque el COT de bitcoin empieza en 2017-12 y no deja 3 años de ventana con muestra suficiente.
+
+### [013] COT en el selector de régimen — RESULTADO — 2026-12-20
+Datos de precios `58c48b003d28`, pre-registro en el commit `bb3b11b`. Salidas: `reports/e013_cot.json`, `e013_cot_prediccion.csv`, `e013_cot_diagnostico.json`.
+
+**A. Poder predictivo: 0 de 12 contrastes pasan.**
+| | Retorno en exceso tras extremo alto | tras extremo bajo | p | p Holm | Episodios alto / bajo |
+|---|---|---|---|---|---|
+| SPY, comerciales, 4 sem. | +1,7% | +0,0% | 0,020 | 0,23 | 15 / 18 |
+| SPY, comerciales, 8 sem. | +2,4% | -0,0% | 0,045 | 0,50 | 15 / 18 |
+| SPY, no comerciales, 4 sem. | +0,3% | +1,5% | 0,046 | 0,50 | 24 / 18 |
+| SPY, no comerciales, 8 sem. | +0,3% | +2,5% | 0,060 | 0,54 | 24 / 18 |
+| GLD y USO, 8 contrastes | | | 0,56-0,89 | 1,00 | 7-16 |
+
+- En oro y petróleo no hay nada: p altos y signos que cambian entre mitades de la muestra.
+- En SPY hay un **indicio** con el signo de la hipótesis contraria, estable en las dos mitades, que no sobrevive a la corrección. Los cuatro contrastes de SPY son casi el mismo (comerciales y no comerciales son imágenes especulares), así que no son cuatro confirmaciones. No es evidencia; si se retoma, ficha nueva con una sola especificación.
+
+**B. Selector con y sin COT (2006-07 → 2023-12, N=25).**
+| | Sharpe | ΔSharpe vs EW [IC95%] | DSR | MaxDD | CAGR | Exposición | Alpha | Puerta |
+|---|---|---|---|---|---|---|---|---|
+| Sin COT | 0,39 | +0,18 [-0,29, +0,62] | 0,36 | -13% | 3,9% | 29% | NO | PASA |
+| Con COT | 0,44 | +0,22 [-0,26, +0,68] | 0,43 | -13% | 4,0% | 23% | NO | PASA |
+| EW (SPY, GLD, USO) | 0,21 | | | -49% | 3,4% | 100% | | |
+
+- **El COT no aporta de forma demostrable:** ΔSharpe +0,05, IC95% [-0,10, +0,20].
+- **La puerta a paper se pasa por un benchmark flojo, no por la señal.** Diagnóstico hecho después de ver el resultado:
+  - USO cayó hasta un -98% (Sharpe -0,17): cualquier regla que esté casi siempre fuera gana a una cesta que lo mantiene.
+  - Sin USO, el selector pierde: Sharpe 0,35 (sin COT) y 0,34 (con COT) frente a 0,62 de la cesta SPY+GLD.
+  - Por activo pierde en SPY (0,43 frente a 0,52) y en GLD (0,13 frente a 0,38); solo gana en USO. El COT empeora el selector en SPY (0,43 → 0,31).
+  - Frente a sus propias posiciones desplazadas al azar, p = 0,09 sin COT y 0,07 con COT.
+- **Predicciones:** acertadas en A, en la aportación del COT y en el criterio alpha. No se previó que pasaran la puerta. El fallo es de diseño: se eligió un benchmark con un activo que pierde por construcción.
+- **Recomendación:** no llevar el selector a paper pese a cumplir la letra de la puerta. Para próximas fichas, la puerta debe exigir también batir a la cesta sin su peor activo. No se cambia de forma retroactiva.
+- **Conclusión de la fase 3:** el COT, usado con su fecha de publicación y con estos umbrales, no corrige el selector. Fase cerrada. Con esto queda también reevaluado el selector de régimen (fase 0), con regla reconstruida y sobre ETFs, no sobre acciones del Dow ni cripto.
+
+### [014] Rama agresiva: asimetría positiva y CAGR a igual drawdown — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de programar el estudio y de ver ningún resultado. **8 pruebas sin parrilla → N = 25 + 8 = 33.** Holdout 2024+ sellado.
+- **Motivo (petición de fran):** el Sharpe castiga igual la volatilidad al alza que a la baja y no dice nada del tamaño. Pregunta: ¿alguna estrategia, apalancada hasta tener **el mismo drawdown que SPY**, gana más que SPY? Si una estrategia tiene menos drawdown por unidad de riesgo (asimetría positiva, salida en bajistas largas), apalancarla puede dar más CAGR con el mismo peor momento. Todas las estrategias previas compartían un patrón: igual Sharpe, mucho menos drawdown. Esta entrada mide si ese patrón vale dinero.
+- **Hipótesis económica común:** (1) el trend following cobra la infrarreacción y los flujos de cobertura, y su tramo **corto** gana en bajistas prolongadas (crisis alpha: asimetría positiva); (2) la venta de puts cobra la prima de volatilidad pero pierde en saltos: su pérdida y la ganancia del trend llegan en momentos distintos, así que combinadas tienen menos drawdown que por separado; (3) la volatilidad se agrupa y las caídas largas ocurren bajo la media de 200 sesiones (Faber 2007, Gayed y Bilello 2016): fuera del mercado ahí, el lastre del apalancamiento baja.
+- **Apalancamiento y coste:** r_L = L·r − (L−1)·(rf + 1,5% anual), rebalanceo diario a L constante, con coste 3 pb sobre el nocional que hay que rehacer cada día (L·|L−1|·|r|). 1,5% = financiación de IBKR Pro para cuentas pequeñas; con futuros sería menor, así que es conservador. Cortos: 0,5% anual de préstamo sobre el nocional vendido, además de `costs.py`.
+- **Métrica principal, CAGR@DD:** se busca L* ∈ [0, 3] tal que el MaxDD diario de r_L iguale el de SPY buy & hold en el mismo periodo; si con L = 3 sigue teniendo menos drawdown, se queda en 3. Se compara su CAGR con la de SPY. L* se elige mirando el periodo entero: es una **medida de riesgo comparable, no una regla operable** (el tamaño se fijaría a priori en paper).
+- **Criterio rama agresiva (los tres):** (1) IC95% de ΔCAGR@DD > 0, bootstrap estacionario pareado (bloque medio 20 sesiones, 1000 réplicas, L* recalculado en cada réplica contra el MaxDD de SPY en esa réplica); (2) skew de los retornos mensuales de la estrategia > skew de SPY; (3) esperanza tras costes > 0: retorno mensual medio en exceso de rf > 0. Se informa también si L* ≤ 2 (posible con margen Reg-T en ETFs) o > 2 (exige futuros).
+- **Se informa además, sin ser criterio:** Sharpe, DSR con N = 33 (para hablar de edge hace falta DSR ≥ 0,95), MaxDD, peor mes, y para el trend el porcentaje de operaciones ganadoras y el ratio ganancia media / pérdida media.
+- **Pruebas** (costes de estrés en las de opciones, 3 pb por pata y transacción; `costs.py` ×1 en ETFs):
+  | id | Estrategia | Periodo |
+  |---|---|---|
+  | 014a | Trend largo/corto en los 10 ETFs de UNIVERSE: signo del retorno a 12 meses, peso ∝ 1/vol 60d, cartera escalada a 10% de vol con la covarianza de 60d (bruto máximo 3), señal el primer día de mes | 2007-02 → 2023-12 |
+  | 014b | 50% SPY + 50% 014a, rebalanceo mensual | igual |
+  | 014c | 1/3 SPY + 1/3 PUT (007a) + 1/3 014a, rebalanceo mensual | 2007-02 → 2023-12 |
+  | 014d | SPY si cierre > SMA200, si no T-bills; señal diaria, ejecución t+1 | 1994-01 → 2023-12 |
+  | 014e-h | Reevaluación con CAGR@DD de 005 (defensiva), 007a, 007d y 007e, tal y como se ejecutaron | sus periodos |
+- **Contaminación declarada:** 014a usa la especificación canónica (Moskowitz, Ooi y Pedersen 2012), pero [004] y [005] ya vieron el tramo largo de estos ETFs; el tramo corto no se ha visto. 014d se parece a 4c (SMA 50/200). 014e-h ya se vieron con otro criterio: cuentan en N porque un criterio nuevo es otra oportunidad de encontrar algo por azar.
+- **Predicciones:** (2) skew > SPY se cumple en 014a, 014b, 014d y 005; (1) **0 de 8** con IC > 0, aunque varias tendrán ΔCAGR@DD puntual positivo (014a-d, 005). Con 17 años y 2-3 bajistas, el drawdown es una sola observación y el IC será ancho.
+- **Si alguna pasa:** paper con apalancamiento fijado a priori (L = mínimo de 2 y L* redondeado a la baja) y ficha nueva. Si ninguna pasa, la conclusión será que la reducción de drawdown de estas reglas no compensa el coste de apalancarlas de forma demostrable.
+
+### [014] Rama agresiva — RESULTADO — 2026-12-20
+Pre-registro en `92ab55e`. Datos de precios `58c48b003d28` y Cboe de [007]. Salidas: `reports/e014_aggressive.{json,csv}`, `reports/e014_aggressive_equity.csv`. Bootstrap de 1000 réplicas.
+
+| id | Desde | Sharpe (SPY) | DSR N=33 | MaxDD 1× | L* | CAGR a L* | CAGR SPY | ΔCAGR@DD [IC95%] | Skew mensual (SPY) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 014a Trend L/S | 2007-03 | 0,43 (0,50) | 0,37 | -33% | 1,75 | 7,0% | 9,6% | -2,6 [-13,7, +12,9] | 0,00 (-0,56) | NO |
+| 014b 50 SPY + 50 trend | 2007-03 | 0,60 (0,50) | 0,63 | -27% | 2,27 | 12,7% | 9,6% | +3,1 [-5,0, +9,2] | -0,49 (-0,56) | NO |
+| 014c SPY + PUT + trend | 2007-03 | 0,54 (0,50) | 0,54 | -29% | 2,07 | 10,5% | 9,6% | +0,9 [-5,1, +5,0] | -0,89 (-0,56) | NO |
+| 014d SPY > SMA200 | 1994-01 | 0,55 (0,48) | 0,82 | -22% | 2,61 | 13,0% | 10,0% | +2,9 [-5,4, +10,1] | -0,15 (-0,57) | NO |
+| 014e = 005 defensiva | 2007-03 | 0,52 (0,50) | 0,50 | -17% | 3,00 (tope) | 7,6% | 9,6% | -2,0 [-9,2, +6,2] | -0,37 (-0,56) | NO |
+| 014f = 007a put | 2007-01 | 0,37 (0,50) | 0,27 | -37% | 1,58 | 6,1% | 9,5% | -3,4 [-7,7, +0,8] | -1,61 (-0,55) | NO |
+| 014g = 007d collar | 2008-09 | 0,52 (0,53) | 0,46 | -20% | 2,96 | 10,3% | 10,0% | +0,3 [-7,5, +8,9] | -0,26 (-0,95) | NO |
+| 014h = 007e put+VRP | 2007-02 | 0,49 (0,49) | 0,46 | -28% | 2,18 | 8,9% | 9,4% | -0,5 [-8,6, +12,5] | -2,08 (-0,55) | NO |
+
+La esperanza tras costes es positiva en las 8. Pasa el criterio de skew: 014a, b, d, e y g.
+
+- **Veredicto: 0 de 8 pasan.** Ninguna tiene IC de ΔCAGR@DD por encima de 0, como predecía el pre-registro. Las cuatro con ΔCAGR puntual positivo son 014b (+3,1), 014d (+2,9), 014c (+0,9) y 014g (+0,3). En las cuatro, el IC va de unos -5 a +9 puntos.
+- **014a, el caso "pocos aciertos grandes" de fran:** acierta el 42% de las 214 operaciones y gana 2,8 veces lo que pierde, con una esperanza por operación positiva (+0,49% del capital). Aun así, apalancado al drawdown de SPY rinde 2,6 puntos menos al año. El perfil es correcto (2008 +16,5%, 2022 +13%) pero no basta: pierde en 2009, 2016, 2018 y 2020, y su MaxDD (-33% de 2018 a 2020 con 12% de volatilidad) es demasiado grande para lo que rinde. Su skew mensual es ~0, no positivo: con 10 ETFs y frecuencia mensual no aparece la convexidad de los CTA.
+- **014b y 014d son lo más prometedor hasta ahora, pero no son evidencia.** Combinar SPY con trend sube el Sharpe de 0,50 a 0,60, porque el trend gana justo cuando SPY cae. SMA200 apalancado 2,6× rinde 13,0% frente al 10,0% de SPY con el mismo -55%. Las dos tienen un IC de ±7 puntos: con 17-30 años y 2-3 bajistas, el MaxDD es una sola observación. Además, L* se eligió a posteriori; en el bootstrap, L* va de 1,0 a 2,6 en 014d.
+- **Las reevaluaciones confirman [007]:** vender puts (014f, 014h) tiene skew muy negativo y, a igual drawdown, rinde menos que SPY. El collar (014g) empata. La defensiva (014e) toca el tope de 3× y aun así rinde menos.
+- **Lección para la rama agresiva:** apalancar una estrategia con poco drawdown no fabrica rentabilidad si el Sharpe no es mayor. Las que mejoran a igual drawdown son las que **suben el Sharpe de la cartera** al combinarse con renta variable (014b) o al salir en bajistas largas (014d). Esto confirma lo que se explicó a fran sobre el Sharpe como "motor": el tamaño es una decisión aparte.
+- **Siguiente paso:** el problema es de potencia estadística, no de parámetros. Ajustar umbrales sería data mining. La única forma honesta de avanzar con 014b y 014d es **más historia independiente**: mercado de EE. UU. desde 1926 (Ken French, retorno total diario), un periodo que este proyecto no ha usado nunca. Va en [015] con pre-registro.
+
+### [015] Timing del mercado de EE. UU. 1926-1993 con CAGR a igual drawdown — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar los datos. **2 pruebas → N = 35.**
+- **Motivo:** en [014], 014d (SMA200) dio ΔCAGR@DD +2,9 puntos con un IC de ±7,7. Con 30 años no se distingue de cero. Este proyecto no ha usado nunca 1926-1993: 67 años con 1929-32, 1937, 1973-74 y 1987, una muestra independiente de la de [014] y con mucha más potencia. No se cambia nada de la regla.
+- **Datos:** Ken French, `F-F_Research_Data_Factors_daily` (factor de mercado CRSP ponderado por capitalización, retorno total con dividendos; Mkt = Mkt-RF + RF). Descarga en el PC de fran. Se usa desde el inicio (1926-07) hasta 1993-12-31, para no solapar con la muestra de SPY de [014].
+- **Contaminación declarada:** Faber (2007) y la literatura de timing con SMA200 usan estos años. El efecto está publicado: no es fuera de muestra para el mundo, solo para este proyecto. Lo que se contrasta es si la regla, con nuestros costes y nuestro criterio, aguanta en 67 años, no si se ha descubierto algo.
+- **Pruebas:**
+  - **015a** = 014d sin cambios: largo en el mercado si el índice de retorno total cierra por encima de su media de 200 sesiones; si no, RF. Señal al cierre de t, ejecución en t+1, 3 pb por cambio.
+  - **015b** = vol targeting de [004] 4a con lookback 20 y objetivo 15%, peso min(1; 0,15/vol realizada) y rebalanceo semanal, que se había fijado en [004] como parte de la parrilla. Moreira y Muir (2017): la hipótesis es que la volatilidad alta no se paga con más retorno, así que reducir ahí exposición baja el drawdown por unidad de riesgo.
+- **Apalancamiento, métrica y criterios:** idénticos a [014]: financiación RF + 1,5%, L* ≤ 3, CAGR@DD contra el mercado buy & hold en el mismo periodo, IC95% por bootstrap estacionario (bloque 20, 1000 réplicas), skew mensual > mercado y esperanza > 0. Se informa también el ΔSharpe pareado con su IC y el DSR con N = 35.
+- **Predicciones:** 015a: ΔCAGR@DD puntual > 0 y skew > mercado, pero **IC que incluye 0** (el SMA200 sufre en los rebotes en V: 1932-33, 1938, 1975, 1987). 015b: ΔCAGR@DD puntual > 0, IC que incluye 0. Si alguna pasa, se busca primero el sesgo; los candidatos son el coste de financiación (en los años 30 el RF era casi 0) y el apalancamiento elegido a posteriori.
+
+### [015] Timing del mercado de EE. UU. 1926-1993 — RESULTADO — 2026-12-20
+Pre-registro en `a0a45b8`. Datos: French `F-F_Research_Data_Factors_daily` (CRSP 202610), descargado en el PC de fran. Salida: `reports/e015_us_market_1926.json`.
+
+| | Periodo | Sharpe (mercado) | ΔSharpe [IC95%] | DSR N=35 | MaxDD 1× (mercado) | L* | CAGR a L* (mercado) | ΔCAGR@DD [IC95%] | Skew mensual (mercado) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 015a SMA200 | 1927-03 → 1993 | 0,78 (0,42) | +0,36 [+0,12, +0,58] | 1,00 | -34% (-84%) | 3,0 (tope) | 22,6% (9,2%) | +13,4 [+1,6, +18,4] | +0,75 (+0,28) | **SÍ** |
+| 015b Vol target | 1926-07 → 1993 | 0,51 (0,43) | +0,09 [-0,01, +0,18] | 0,98 | -67% (-84%) | 1,56 | 11,0% (9,3%) | +1,7 [-1,2, +3,7] | -0,49 (+0,28) | NO |
+
+- **Predicciones:** 015b acertada (IC incluye 0; además falla el skew). **015a fallada: pasa los tres criterios**, y también el criterio alpha clásico (DSR ≥ 0,95 e IC de ΔSharpe > 0). Es la primera prueba del proyecto que lo consigue.
+- **Como parecía demasiado bueno, se buscó el sesgo.** Diagnósticos hechos **después** de ver el resultado, sin efecto en el veredicto formal:
+  - **Retraso en la ejecución.** Sharpe de la estrategia frente al del mercado:
+
+    | Ejecución | 1927-1959 | 1960-1993 |
+    |---|---|---|
+    | t+1 | 0,83 / 0,46 | 0,72 / 0,37 |
+    | t+2 | 0,76 / 0,46 | 0,52 / 0,37 |
+    | t+5 | 0,65 / 0,46 | 0,45 / 0,37 |
+    | t+10 | 0,56 / 0,46 | 0,37 / 0,37 |
+
+    Una regla lenta como la SMA200 no debería perder la mitad de su ventaja por ejecutar 4 días más tarde, salvo que parte de esa ventaja venga de la autocorrelación a muy corto plazo.
+  - **Autocorrelación diaria del índice (lag 1).** Fue de +0,13 a +0,29 en cada década de 1920 a 1980, de +0,08 en los 90 y es negativa desde 2000 (-0,04 a -0,15). Esto es el efecto conocido de precios rancios (*non-synchronous trading*) en índices históricos: el cierre del índice incluía acciones que no habían cotizado ese día. **No era operable**: el índice no se podía comprar a ese cierre (los futuros del S&P son de 1982 y SPY de 1993).
+  - **Sin 1929-32**, la estrategia sigue por encima (0,88 frente a 0,62): no depende de un solo crash.
+  - **En la era operable (1994-2023, [014] 014d)**, la ventaja es pequeña: Sharpe 0,55 frente a 0,48 e IC de ΔCAGR@DD [-5,4, +10,1].
+- **⚠ Holdout contaminado para esta regla.** El CSV de French llega a 2026-10. En el diagnóstico de retrasos se calculó por error un Sharpe de 1994-2026 (0,56 frente a 0,52, con ejecución t+1), que entra en el holdout sellado. Solo se ha visto esa cifra agregada, solo para el SMA200 sobre el mercado de EE. UU., y no ha influido en ninguna decisión. Aun así, **el holdout 2024+ deja de estar limpio para 014d/015a**. Para el resto de estrategias sigue sellado. A partir de ahora, el loader de French corta en 2023-12-31.
+- **Conclusión:** 015a pasa el criterio pre-registrado, pero **no se considera edge demostrado**. Una parte grande de la ventaja de 1927-1993 se explica por la autocorrelación de un índice que no se podía operar, y en el periodo operable la ventaja no es significativa. Lo que sí queda probado con 97 años de datos es la parte de riesgo: la regla evita la mayor parte de las bajistas largas (1929-32: -0,8% frente a -44% en el peor año), con skew positivo. Es la mejor candidata del proyecto para la rama agresiva, **con un edge esperado pequeño**: el de 1994-2023, no el de 1927-1993.
+- **Según el pre-registro de [014]/[015], pasa a paper** con L = min(2, ⌊L*⌋) = 2: SPY 2× por encima de la SMA200 y T-bills por debajo. La decisión la toma fran (ver hilo).
+
+### [016] Paper: SPY 2× con filtro SMA200 — PROTOCOLO — 2026-12-20
+- **Decisión de fran (2026-12-20):** llevar 014d/015a a paper con L = 2, como marcaba el pre-registro. No es una variante nueva: N sigue en 35.
+- **Regla:** al cierre de cada sesión se compara el cierre ajustado de SPY del día anterior con su SMA200. Si está por encima, posición objetivo de 2× NetLiq en SPY; si no, 0 (la caja rinde lo que pague IBKR). La orden es MOC, enviada entre 15:30 y 15:45 ET. Código: `qr.paper.sma200`, `scripts/paper_sma200.py`, `scripts/schedule_paper_sma200.ps1`.
+- **Diferencia con el backtest:** el backtest reajusta 2× cada día; en paper solo se reajusta si el apalancamiento sale de [1,9, 2,1].
+- **Protecciones:** solo localhost, solo puertos paper y cuentas DU (si no, se desconecta); solo SPY, solo MOC, nunca en corto y nunca por encima de 2,2× NetLiq. No se usa nunca con cuenta real.
+- **Qué mide y qué no:** con 5-7 cambios al año, 3-6 meses no dicen nada del edge. Lo que se mide: (1) el deslizamiento entre el cierre y el precio MOC ejecutado; (2) las comisiones; (3) el coste de margen real frente al RF + 1,5% supuesto; (4) que la señal en vivo coincide con la del backtest el mismo día. Se revisa cada mes con `data/paper/sma200_journal.csv` y `sma200_fills.csv`.
+- **Divisa:** la cuenta paper tiene la base en EUR (1.000.000). Para que se parezca al backtest (préstamo de 1× en USD, sin riesgo EUR/USD), el saldo se convierte una vez a USD con `scripts/paper_fx_to_usd.py`. `netliq()` convierte a USD con el ExchangeRate de IBKR. Las cifras del diario están en USD; el P&L de la cuenta en EUR incluye el tipo de cambio y no se compara con el backtest.
+- **Requisitos:** IB Gateway paper abierto de 21:30 a 22:45 (hora de Madrid) los días de mercado, "Read-Only API" desactivado en Gateway, y saldo virtual en la cuenta paper.
+
+### [017] Primas por aversión al apalancamiento y venta de volatilidad como satélite — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de programar y de descargar SVXY/VIX3M. **3 pruebas sin parrilla → N = 38.** Mismo criterio que [014]: CAGR@DD frente a SPY, con IC > 0, skew > SPY y esperanza > 0. Se informan también el ΔSharpe pareado y el DSR con N = 38. Holdout sellado. Las estrategias que lleva el hilo de replicación de redes (IBS, Turnaround Tuesday, breakout de USD/JPY y momentum a 12 meses) no se duplican aquí.
+- **Hipótesis A, aversión al apalancamiento** (Frazzini y Pedersen 2014; Asness, Frazzini y Pedersen 2012): muchos inversores no pueden o no quieren apalancarse. Para buscar más retorno compran activos de beta alta y dejan los de beta y volatilidad bajas con más Sharpe. Quien sí puede apalancarse cobra esa diferencia. Encaja con el criterio CAGR@DD, que apalanca por construcción.
+  - **017a, paridad de riesgo:** SPY, TLT, GLD y DBC (acciones, bonos largos, oro y materias primas), con peso ∝ 1/vol de 60 días, normalizados a suma 1 y rebalanceo mensual. Periodo 2006-05 → 2023-12. **Riesgo declarado:** 2006-2021 es un mercado alcista de bonos, lo que favorece la estrategia; 2022 la castiga.
+  - **017b, sectores defensivos:** cesta equiponderada de XLP, XLU y XLV (consumo básico, utilities y salud), con rebalanceo mensual. Periodo 1999-01 → 2023-12. Es la versión con sectores del low-beta.
+- **Hipótesis B, prima de la estructura temporal del VIX** (Simon y Campasano 2014): quien compra cobertura paga para que los futuros del VIX converjan a la baja cuando hay contango. Es una prima con skew muy negativo, por eso va como satélite pequeño.
+  - **017c:** 85% SPY + 15% SVXY cuando VIX < VIX3M al cierre de t (contango), con ejecución en t+1; si no hay contango, ese 15% pasa a T-bills. Rebalanceo cuando cambia la señal y el primer día de cada mes. Se usa SVXY tal como cotizó: -1× hasta feb-2018 y -0,5× después. Periodo 2011-10 → 2023-12, que incluye el 5-feb-2018. Datos: precios ajustados de SVXY (IBKR/Yahoo) y VIX3M de Cboe, descargados en el PC de fran. Costes: 5 pb por lado en SVXY.
+- **Predicciones:**
+  - 017a: ΔCAGR@DD puntual > 0 e IC que incluye 0. 2022 se lleva buena parte de la ventaja.
+  - 017b: IC que incluye 0, con skew > SPY.
+  - 017c: ΔCAGR puntual ≈ 0 o negativo, **skew < SPY** (falla el criterio 2), y febrero de 2018 y marzo de 2020 como peores episodios.
+  - **0 de 3 pasan.**
+
+### [018] SMA200 en otros índices de renta variable (robustez de 014d/015a) — PRE-REGISTRO — 2026-12-20
+Escrito antes de programarlo. **1 prueba → N = 39.**
+- **Motivo:** el holdout de SPY está contaminado para el SMA200 ([015]) y la ventaja en SPY 1994-2023 no es significativa. Si el efecto existe (las bajistas largas ocurren por debajo de la media de 200 sesiones), tiene que aparecer también en índices que no se han usado con esta regla. Si no aparece, el paper de [016] queda como prueba de ejecución y nada más.
+- **Regla:** sin cambios respecto a 014d, aplicada por separado a QQQ, IWM, EFA y EEM. Cada ETF va al 25% si su cierre ajustado está por encima de su SMA200; si no, esa parte va a T-bills. Señal en t y ejecución en t+1, con costes `costs.py`. Rebalanceo al 25% el primer día de cada mes y cuando cambia una señal.
+- **Benchmark:** cesta equiponderada de los 4 ETFs con rebalanceo mensual, en el mismo periodo (2004-02 → 2023-12, tras 200 sesiones de EEM). El CAGR@DD se mide contra el MaxDD de esa cesta, no contra el de SPY.
+- **Criterios:** los de [014]; DSR con N = 39.
+- **Predicción:** ΔCAGR@DD puntual > 0 y skew > cesta, pero IC que incluye 0. Si el IC fuera > 0, sería la primera prueba de que el SMA200 generaliza fuera de SPY en la era operable.
+
+### [018] SMA200 en otros índices — RESULTADO — 2026-12-20
+Salida: `reports/e018_sma200_other_indices.json`. Periodo 2004-01 → 2023-12.
+| | Sharpe | ΔSharpe [IC95%] | DSR N=39 | MaxDD 1× | L* | CAGR a L* (cesta) | ΔCAGR@DD [IC95%] | Skew mensual (cesta) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| SMA200 en QQQ, IWM, EFA y EEM | 0,44 (0,42) | +0,03 [-0,28, +0,34] | 0,42 | -20% (cesta -58%) | 3,0 (tope) | 8,0% (8,5%) | -0,5 [-8,2, +10,1] | +0,46 (-0,51) | NO |
+
+- **Por activo, Sharpe de SMA200 frente a buy & hold:** QQQ 0,59 frente a 0,64; IWM 0,17 frente a 0,37; EFA 0,47 frente a 0,28; EEM 0,27 frente a 0,29. Solo mejora en EFA. El drawdown baja a la mitad en los cuatro.
+- **Predicción:** fallada en el signo puntual (esperaba ΔCAGR > 0), acertada en el skew y en el IC.
+- **Conclusión:** el SMA200 **no generaliza** a otros índices en la era operable. Reduce el drawdown y vuelve el skew positivo en todos, pero no sube el Sharpe. Apalancado a igual drawdown rinde lo mismo o menos. Junto con [015], lo más probable es que **el SMA200 sea una herramienta de riesgo y no un edge**: la ventaja grande de 1927-1993 venía en buena parte de la autocorrelación de un índice no operable. El paper de [016] sigue en marcha como prueba de ejecución; no hay que esperar de él más rentabilidad que de SPY.
+
+### [017] Resultado — 2026-12-20
+Datos de SVXY (Yahoo) y VIX3M (Cboe) descargados en el PC de fran el 2026-12-20, cortados antes de 2024. 017c se ejecutó en el PC con un parche equivalente a la corrección de `load_svxy_vix` (alinear VIX y VIX3M por fechas comunes) y de la salida JSON. Repetido en la nube con el código del repo (commit 59dd01f) y mismos datos: cifras idénticas.
+
+| | Periodo | Sharpe (SPY) | ΔSharpe [IC95%] | DSR N=38 | L* | ΔCAGR@DD [IC95%] | Skew mensual (SPY) | Pasa |
+|---|---|---|---|---|---|---|---|---|
+| 017a paridad de riesgo | 2006-06 → 2023 | 0,60 (0,51) | +0,09 [-0,32, +0,50] | 0,64 | 3,0 (tope) | +1,6 [-9,0, +11,0] | -0,21 (-0,58) | NO |
+| 017b sectores defensivos | 1999-01 → 2023 | 0,44 (0,38) | +0,06 [-0,16, +0,27] | 0,51 | 1,51 | +1,2 [-4,0, +6,7] | -0,63 (-0,46) | NO |
+| 017c SPY + satélite VIX | 2011-10 → 2023 | 0,87 (0,83) | +0,04 [-0,15, +0,20] | 0,80 | 1,10 | +4,0 [-3,9, +8,1] | -0,39 (-0,36) | NO |
+
+- **Predicciones:** acertadas en el veredicto (0 de 3), en el IC de 017a y 017b y en el skew de 017c. Falladas en el skew de 017b (peor que SPY) y en el ΔCAGR puntual de 017c (+4,0, cuando esperaba ≈ 0).
+- **017c depende de un día.** La señal pasó a *backwardation* el 2018-02-02, así que la estrategia salió de SVXY al cierre del 5 de febrero, justo antes de que cayera un -83% el día 6. Aun así, ese día 5 perdió un -8,4% y cerró 2018 en -14,4%, frente al -4,6% de SPY. Con un día más de retraso en la señal, el resultado habría sido muy distinto. Además, SVXY es -0,5× desde 2018: lo anterior no representa el producto actual. **Se descarta.**
+- **017a:** necesita el tope de 3× y la ventaja viene del mercado alcista de bonos. Es lo que avisaba el pre-registro.
+- **Conclusión:** ninguna de las primas por aversión al apalancamiento ni la venta de volatilidad pasa con estos datos. N = 39 tras [018].
+
+### [020] Momentum de industrias 1927-1993 (robustez de [011]) — PRE-REGISTRO — 2026-12-20
+Escrito antes de descargar los datos. **1 prueba → N = 44** (cuenta las 4 de [019], en el PR 4).
+- **Motivo:** en [011] el momentum de sectores (2003-2023) empató con la cesta. Con 20 años no se distingue una ventaja pequeña de cero. Probar la misma regla en 1927-1993, un periodo que el proyecto no ha usado, dice si el efecto existió alguna vez con potencia suficiente. Si existió y desapareció, es decaimiento; si nunca existió, se descarta la familia.
+- **Hipótesis económica** (Moskowitz y Grinblatt 1999): la información sectorial se difunde despacio y los inversores infrarreaccionan, así que las industrias ganadoras de los últimos 12 meses siguen ganando unos meses más.
+- **Datos:** Ken French, `12_Industry_Portfolios` mensual, ponderado por capitalización y con retorno total. RF del fichero de factores mensual. Periodo 1927-07 → 1993-12.
+- **Regla:** el primer día de cada mes, comprar las 3 industrias con mayor retorno de t-12 a t-2. Se salta el último mes por la reversión a un mes y por los precios rancios. Pesos 1/3. Coste 10 pb por lado sobre la rotación, conservador para la época, aunque es irrelevante con esta rotación.
+- **Benchmark:** las 12 industrias equiponderadas con rebalanceo mensual.
+- **Contaminación:** el periodo de Moskowitz y Grinblatt (1963-1995) solapa con 1963-1993. Se informan aparte 1927-1962, que es limpio, y 1963-1993.
+- **Criterio (alpha):** DSR ≥ 0,95 con N = 44 e IC95% del ΔSharpe pareado > 0, con bootstrap estacionario mensual (bloque 6, 2000 réplicas). Se informan también el MaxDD y el skew.
+- **Predicción:** ΔSharpe puntual > 0 en las dos mitades. IC > 0 en el periodo completo, pero DSR < 0,95, así que **no pasa**. Aunque pasara, en 2003-2023 ([011]) el efecto no aparece: sería un caso de decaimiento, no una estrategia operable hoy.
+
+### [020] Momentum de industrias 1927-1993 — RESULTADO — 2026-12-20
+Datos: French `12_Industry_Portfolios` (CRSP 202610), con el bloque mensual ponderado por capitalización, y RF del fichero de factores mensual. Pre-registro en `2b2e736`. Salida: `reports/e020_industry_momentum.json`.
+
+| | Sharpe (cesta EW) | ΔSharpe [IC95%] | CAGR (cesta) | MaxDD (cesta) | Skew (cesta) |
+|---|---|---|---|---|---|
+| 1927-07 → 1993 | 0,53 (0,43) | +0,10 [+0,02, +0,18] | 13,0% (10,8%) | -77% (-83%) | -0,20 (+0,49) |
+| 1927-1962 (limpio) | 0,58 (0,47) | +0,12 [+0,02, +0,21] | 12,5% (9,9%) | -77% (-83%) | -0,13 (+0,65) |
+| 1963-1993 (periodo del artículo) | 0,47 (0,39) | +0,07 [-0,05, +0,19] | 13,5% (11,8%) | -40% (-45%) | -0,39 (-0,34) |
+
+DSR (N = 44) = 0,979. Rotación de 5,2 veces al año. **PASA el criterio alpha.**
+- **Predicción fallada:** esperaba DSR < 0,95.
+- **Búsqueda de sesgos:**
+  - Sin supervivencia: CRSP incluye las empresas que desaparecieron.
+  - Sin look-ahead: el peso de t solo usa retornos hasta t-2, y hay un test que lo comprueba.
+  - Se salta el último mes, así que la autocorrelación por precios rancios de [015] apenas influye: la señal tiene un mes de margen.
+  - El coste es irrelevante (0,5% al año con 10 pb).
+- **Diagnóstico posterior (no cambia el veredicto):** 1994-2023 con los mismos datos de French da ΔSharpe +0,12 [-0,05, +0,28]. Es la misma magnitud en los tres tramos, unas +0,1 de Sharpe, estable durante 97 años. Es el resultado más consistente del proyecto.
+- **El problema es la implementación.** En [011], con los 9 SPDR sectoriales en 2003-2023, la ventaja fue -0,01. Con las 12 industrias de French en el mismo periodo, +0,13. Puede deberse a:
+  - el universo (French incluye Money, Telcm, BusEq y Other con otra composición);
+  - el ritmo de operación ([011] usó datos diarios y walk-forward);
+  - el azar: con 20 años, un IC de ±0,18 cubre las dos cifras.
+- **Conclusión:** hay evidencia de un efecto pequeño (unas +0,1 de Sharpe, 1-2 puntos de CAGR al año) que se repite en 97 años y que **todavía no se ha demostrado operable con ETFs**. Siguiente paso honesto: ficha nueva [021] que replique exactamente la regla de [020] (top 3 de 12-1, mensual, sin walk-forward) con los SPDR sectoriales que existen hoy. Se evaluará en 1999-2023, sabiendo que ese periodo ya se vio en [011] y que cuenta en N.
+
+### [021] Momentum de industrias con SPDR sectoriales (regla de [020] fija) — PRE-REGISTRO — 2026-12-20
+**1 prueba → N = 45.** Los 9 SPDR de 1998, con la misma regla que [020]: el primer día de cada mes, las 3 con mayor retorno de t-252 a t-21 sesiones, a 1/3 cada una. Ejecución en t+1 y costes `costs.py`. Benchmark: la cesta EW mensual de los 9. Periodo: desde que hay 252 sesiones (1999-12) hasta 2023-12. Criterio alpha con N = 45.
+- **Contaminación:** [011] ya vio este periodo con un walk-forward que eligió 12-1 en 16 de 21 ventanas, así que este resultado está casi visto.
+- **Predicción:** ΔSharpe entre -0,05 y +0,05, con IC que incluye 0. **NO PASA.** Si se cumple, el efecto de [020] no es operable con este universo.
+
+### [021] Momentum de industrias con SPDR — RESULTADO — 2026-12-20
+2000-01 → 2023-12. Sharpe 0,47 frente a 0,42 de la cesta; ΔSharpe +0,04 [-0,12, +0,20]; DSR (N = 45) 0,52; CAGR 9,1% frente a 8,1%; MaxDD -46% frente a -53%. **NO PASA.** La predicción se cumple. Salida: `reports/e021_sector_momentum_fixed.json`.
+- **Lectura conjunta con [020]:** la estimación puntual con SPDR (+0,04) es del mismo signo que con French (+0,07 a +0,13), pero 24 años no bastan para separarla de cero. Si el efecto real es de +0,1 de Sharpe, harían falta unos 60-80 años de datos para verlo con un IC por encima de cero, que es lo que muestran los 67 años de [020]. Es un efecto **plausible, pequeño y no demostrable** con lo que se puede operar hoy. No va a paper: no supera la puerta y la ventaja esperada (~1 punto de CAGR) es menor que el error de cualquier prueba en paper.
+
+### [022]-[023] Baja volatilidad y reversión a largo plazo entre industrias, 1927-1993 — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de programar el estudio. **2 pruebas → N = 47.** Mismos datos e infraestructura que [020]: French `12_Industry_Portfolios` mensual ponderado por capitalización, RF del fichero de factores, loader cortado en 2023-12.
+- **Motivo:** la lección de [020]-[021] es que los efectos de +0,1 de Sharpe solo se ven con 60+ años. Las dos hipótesis siguientes son las más documentadas que se pueden contrastar con datos que ya están en disco y en un periodo que el proyecto no ha usado para ellas. Si alguna pasa, la versión operable con SPDR se pre-registra aparte, como [021].
+- **[022] Baja volatilidad (aversión al apalancamiento).** Hipótesis (Black 1972; Frazzini y Pedersen 2014; Baker, Bradley y Wurgler 2011): los inversores que no pueden o no quieren apalancarse compran activos de beta alta para conseguir rentabilidad, y los benchmarks empujan en la misma dirección. Eso encarece lo volátil y abarata lo tranquilo: las industrias de baja volatilidad deberían tener más Sharpe que la media. [017b] lo probó con sectores defensivos en 1999-2023 y no pasó; aquí se prueba con 64 años. **Regla:** el primer día de cada mes, las 3 industrias con menor desviación típica de los retornos mensuales de t-36 a t-1, a 1/3 cada una.
+- **[023] Reversión a largo plazo (sobrerreacción).** Hipótesis (De Bondt y Thaler 1985): los inversores extrapolan las malas noticias durante años; las industrias más castigadas a 3-5 años están baratas y revierten. **Regla:** el primer día de cada mes, las 3 industrias con menor retorno compuesto de t-60 a t-13. Se salta el último año para no mezclarse con el momentum de [020], que va en sentido contrario. Pesos 1/3.
+- **Común:** coste 10 pb por lado sobre la rotación (igual que [020]). Benchmark: las 12 industrias equiponderadas con rebalanceo mensual. Periodo: desde el primer mes con historia suficiente (1929-07 en [022], 1931-07 en [023]) hasta 1993-12, informando aparte hasta 1962 y 1963-1993.
+- **Criterio (alpha, el de [020]):** DSR ≥ 0,95 con N = 47 e IC95% del ΔSharpe pareado > 0 en el periodo completo; bootstrap estacionario mensual, bloque 6, 2000 réplicas. Se informan también CAGR, MaxDD, skew, beta frente a la cesta y la correlación de los excesos sobre la cesta de [022], [023] y [020].
+- **Diagnóstico posterior, sin efecto en el veredicto:** 1994-2023 con los mismos datos.
+- **Contaminación declarada:** los artículos citados usan acciones individuales, no industrias, y en parte estos mismos años. Para el proyecto es una muestra nueva para estas reglas; para el mundo, no.
+- **Predicciones:**
+  - [022]: ΔSharpe puntual > 0 en el completo y en 1963-1993, pero **IC que incluye 0** en el completo: en 1929-32 las utilities eran la industria especulativa y de beta alta, así que la etiqueta "baja volatilidad" cambia de industria a lo largo del tiempo. **NO PASA.**
+  - [023]: ΔSharpe puntual entre -0,05 y +0,05, IC que incluye 0. A nivel de industria, la reversión a largo plazo es mucho más débil que en acciones. **NO PASA.**
+
+### [022]-[023] Baja volatilidad y reversión entre industrias — RESULTADO — 2026-12-20
+Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_industry_lowvol_reversal.json`. Tests en `tests/test_e022.py` (causalidad de las dos reglas).
+
+| | Periodo | Sharpe (cesta EW) | ΔSharpe [IC95%] | DSR N=47 | CAGR (cesta) | MaxDD (cesta) | Skew (cesta) | Beta | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| [022] baja vol | 1929-07 → 1993 | 0,44 (0,39) | +0,05 [-0,04, +0,14] | 0,90 | 9,8% (9,9%) | -74% (-83%) | +0,26 (+0,50) | 0,75 | NO |
+| | 1929-1962 | 0,45 (0,40) | +0,05 [-0,05, +0,16] | | 8,0% (8,3%) | | | 0,74 | |
+| | 1963-1993 | 0,43 (0,39) | +0,04 [-0,14, +0,22] | | 11,9% (11,8%) | -43% (-45%) | | 0,80 | |
+| | diag. 1994-2023 | 0,54 (0,59) | -0,05 [-0,26, +0,15] | | 8,6% (10,4%) | -36% (-50%) | | 0,73 | |
+| [023] reversión 5-1 años | 1931-07 → 1993 | 0,47 (0,46) | +0,01 [-0,08, +0,09] | 0,93 | 11,9% (11,3%) | -63% (-67%) | +1,42 (+0,68) | 1,02 | NO |
+| | 1931-1962 | 0,52 (0,52) | +0,01 [-0,12, +0,12] | | 11,7% (10,8%) | | | 1,04 | |
+| | 1963-1993 | 0,40 (0,39) | +0,01 [-0,13, +0,14] | | 12,1% (11,8%) | -47% (-45%) | | 0,99 | |
+| | diag. 1994-2023 | 0,59 (0,59) | +0,00 [-0,18, +0,20] | | 11,8% (10,4%) | -51% (-50%) | | 1,08 | |
+
+- **Predicciones:** acertadas en el veredicto de las dos (0 de 2), en el signo y el IC de [022] y en el rango de [023]. El mecanismo que anticipé para [022] (utilities especulativas en 1929-32) no es lo que pesa: la cartera es casi siempre Telcm, NoDur y Utils (80%, 70% y 62% del tiempo), así que es una cartera defensiva casi fija, no una rotación.
+- **[022]:** mismo CAGR que la cesta con beta 0,75 y 10 puntos menos de MaxDD. Es la anomalía de baja volatilidad en su forma más débil: menos riesgo por el mismo retorno, pero una mejora de Sharpe de +0,05 que 64 años no separan de cero. En 1994-2023 el signo se invierte. Coincide con [017b]. La DSR de 0,90 viene del Sharpe absoluto, no de la ventaja.
+- **[023]:** no hay nada. ΔSharpe ≈ 0 en los cuatro tramos, beta 1. El skew alto (+1,4) es de 1932-33: compra lo más hundido justo antes del rebote.
+- **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
+- **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
+- **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
