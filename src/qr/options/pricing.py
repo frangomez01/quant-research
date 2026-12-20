@@ -186,14 +186,25 @@ def _psor(diag, low, up, rhs, g, x0, omega, tol, max_iter):
 
 
 def _penalty(ab, rhs, g, x0, tol, max_iter, rho=1e8):
-    """Penalización: resuelve (A + P) V = rhs + P g con P = ρ·1[V<g], iterando P."""
+    """Penalización: resuelve (A + P) V = rhs + P g con P = ρ·1[V<g], iterando P.
+
+    Para en cuanto el conjunto activo no cambia (la solución ya es la del sistema lineal
+    con ese P) o el cambio relativo es < max(tol, 10/ρ): por debajo de 1/ρ el conjunto
+    activo puede ciclar entre dos nodos de la frontera sin que la solución cambie.
+    """
     x = x0.copy()
+    stop = max(tol, 10.0 / rho)
+    active = None
     for it in range(1, max_iter + 1):
-        pen = np.where(x < g, rho, 0.0)
+        new_active = x < g
+        if active is not None and np.array_equal(new_active, active):
+            return x, it - 1
+        active = new_active
+        pen = np.where(active, rho, 0.0)
         abp = ab.copy()
         abp[1] += pen
         new = solve_banded((1, 1), abp, rhs + pen * g)
-        if np.max(np.abs(new - x) / np.maximum(1.0, np.abs(new))) < tol:
+        if np.max(np.abs(new - x) / np.maximum(1.0, np.abs(new))) < stop:
             return new, it
         x = new
     raise RuntimeError(f"penalización no converge en {max_iter} iteraciones")
