@@ -58,6 +58,9 @@ pip install -e ".[dev,data]"
 pytest
 
 python scripts/download_ibkr.py              # [008] precios IBKR (2010+) + Yahoo (antes); con Gateway abierto
+python scripts/download_cot.py               # [013] COT de la CFTC por fecha de publicación
+python scripts/e013_cot.py                   # [013] poder predictivo y selector con/sin COT
+python scripts/capture_chain.py              # [008c] captura diaria de SPY (solo actúa 11:00-11:30 ET)
 python scripts/e009_etf_batch.py             # [009]-[012] cambio de mes, dual momentum, sectores, RSI+Bollinger
 python scripts/download_data.py              # [001] descarga precios y rf, valida, sella holdout, B&H
 python scripts/e002_engine.py                # [002] benchmarks por el motor (t+1, costes, rf)

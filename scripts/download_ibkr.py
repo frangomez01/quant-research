@@ -18,7 +18,7 @@ from qr.data import UNIVERSE, build_rf_store, build_store
 from qr.data.sources import fetch_riskfree, fetch_yahoo
 from qr.data.splice import splice
 from qr.data.store import ROOT
-from qr.data.universe import HOLDOUT_START, SECTORS
+from qr.data.universe import EXTRA, HOLDOUT_START, SECTORS
 
 
 def main() -> int:
@@ -26,7 +26,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=4002)
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args()
-    names = [t for t, c in {**UNIVERSE, **SECTORS}.items() if c != "crypto"]
+    names = [t for t, c in {**UNIVERSE, **SECTORS, **EXTRA}.items() if c != "crypto"]
     crypto = [t for t, c in UNIVERSE.items() if c == "crypto"]
 
     ib = PaperIB().connect(port=a.port)

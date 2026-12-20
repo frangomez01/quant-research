@@ -14,6 +14,7 @@ from pathlib import Path
 import pandas as pd
 from ib_async import IB, Contract, Option, Stock, Ticker
 
+from qr.data.calendar import sessions
 from qr.data.store import DATA_DIR
 
 DELAYED_FROZEN = 4  # IBKR da el mejor tipo disponible: tiempo real si hay permiso, si no retrasado
@@ -38,10 +39,17 @@ def spot(t: Ticker) -> float:
     return math.nan
 
 
-def select_expirations(expirations: list[str], asof: str, n: int, min_days: int = 1) -> list[str]:
-    """Los n primeros vencimientos (AAAAMMDD) a min_days o más de asof."""
-    limit = (pd.Timestamp(asof) + pd.Timedelta(days=min_days)).strftime("%Y%m%d")
-    return sorted(e for e in expirations if e >= limit)[:n]
+def monthly_expirations(expirations: list[str], asof: str, max_days: int = 65) -> list[str]:
+    """Mensuales estándar (tercer viernes, o la sesión anterior si es festivo) a 1..max_days días."""
+    day = pd.Timestamp(asof)
+    cal = sessions()
+    out = []
+    for m in pd.period_range(day, day + pd.Timedelta(days=max_days), freq="M"):
+        third_friday = pd.offsets.WeekOfMonth(week=2, weekday=4).rollforward(m.start_time)
+        e = cal[cal.searchsorted(third_friday, side="right") - 1]
+        if 1 <= (e - day).days <= max_days and e.strftime("%Y%m%d") in expirations:
+            out.append(e.strftime("%Y%m%d"))
+    return out
 
 
 def select_strikes(strikes: list[float], ref: float, width: float) -> list[float]:
@@ -49,7 +57,7 @@ def select_strikes(strikes: list[float], ref: float, width: float) -> list[float
     return sorted(k for k in strikes if abs(k - ref) <= width * ref + 1e-9)
 
 
-def quote_row(t: Ticker, ref: float, ts: datetime) -> dict:
+def quote_row(t: Ticker, und: Ticker, ts: datetime) -> dict:
     c, g = t.contract, t.modelGreeks
     greek = (lambda f: getattr(g, f) if g and getattr(g, f) is not None else math.nan)
     return {
@@ -57,7 +65,8 @@ def quote_row(t: Ticker, ref: float, ts: datetime) -> dict:
         "expiration": pd.Timestamp(c.lastTradeDateOrContractMonth[:8]), "strike": float(c.strike),
         "right": c.right, "multiplier": float(c.multiplier or 100), "bid": price(t.bid), "ask": price(t.ask),
         "bid_size": price(t.bidSize), "ask_size": price(t.askSize), "last": price(t.last),
-        "close": price(t.close), "volume": price(t.volume), "underlying_ref": ref,
+        "close": price(t.close), "volume": price(t.volume), "underlying_ref": spot(und),
+        "und_bid": price(und.bid), "und_ask": price(und.ask),
         "ib_iv": greek("impliedVol"), "ib_delta": greek("delta"), "ib_und_price": greek("undPrice"),
         "market_data_type": t.marketDataType,
     }
@@ -72,7 +81,7 @@ def fetch_spot(ib: IB, symbol: str = "SPY") -> tuple[Contract, Ticker]:
     return und, t
 
 
-def fetch_chain(ib: IB, symbol: str = "SPY", n_exp: int = 2, width: float = 0.03) -> pd.DataFrame:
+def fetch_chain(ib: IB, symbol: str = "SPY", max_days: int = 65, width: float = 0.15) -> pd.DataFrame:
     und, t = fetch_spot(ib, symbol)
     ref = spot(t)
     if not ref > 0:
@@ -83,16 +92,22 @@ def fetch_chain(ib: IB, symbol: str = "SPY", n_exp: int = 2, width: float = 0.03
         raise LookupError(f"sin cadena SMART para {symbol}")
     p = params[0]
     today = pd.Timestamp.now(tz="America/New_York").strftime("%Y%m%d")
-    wanted = [Option(symbol, e, k, r, "SMART", p.multiplier, "USD", tradingClass=p.tradingClass)
-              for e in select_expirations(p.expirations, today, n_exp)
-              for k in select_strikes(p.strikes, ref, width) for r in ("C", "P")]
-    # los strikes son la unión de todos los vencimientos: los que no existen vuelven como None
-    contracts = [c for c in ib.qualifyContracts(*wanted) if c is not None]
+    expirations = monthly_expirations(p.expirations, today, max_days)
+    if not expirations:
+        raise LookupError(f"sin vencimientos mensuales de {symbol} a {max_days} días o menos")
+    # se piden los contratos que existen de verdad: p.strikes es la unión de todos los vencimientos
+    contracts = []
+    for e in expirations:
+        listed = ib.reqContractDetails(Option(symbol, e, exchange="SMART", multiplier=p.multiplier, currency="USD",
+                                              tradingClass=p.tradingClass))
+        near = set(select_strikes([float(d.contract.strike) for d in listed], ref, width))
+        contracts += [d.contract for d in listed if float(d.contract.strike) in near]
     rows = []
     for i in range(0, len(contracts), BATCH):
-        tickers = ib.reqTickers(*contracts[i:i + BATCH])
+        # el subyacente va en cada lote para que su precio sea del mismo momento que las opciones
+        u, *tickers = ib.reqTickers(und, *contracts[i:i + BATCH])
         ts = datetime.now(UTC)
-        rows += [quote_row(x, ref, ts) for x in tickers]
+        rows += [quote_row(x, u, ts) for x in tickers]
     if not rows:
         raise LookupError(f"ningún contrato válido para {symbol}")
     return pd.DataFrame(rows).sort_values(["expiration", "strike", "right"], ignore_index=True)
@@ -117,3 +132,15 @@ def coverage(df: pd.DataFrame) -> dict:
             "cruzadas": int((two_sided & (df["bid"] > df["ask"])).sum()),
             "con_iv": int(df["ib_iv"].notna().sum()),
             "tipos_dato": sorted(df["market_data_type"].dropna().unique().tolist())}
+
+
+def in_window(now: pd.Timestamp, start: str = "11:00", end: str = "11:30") -> bool:
+    """¿Es día de mercado y estamos entre start y end, hora de Nueva York?"""
+    ny = now.tz_convert("America/New_York")
+    return bool(ny.normalize().tz_localize(None) in sessions() and start <= ny.strftime("%H:%M") <= end)
+
+
+def captured_today(symbol: str, now: pd.Timestamp, data_dir: Path = DATA_DIR) -> bool:
+    folder = data_dir / "raw" / "options" / "ibkr" / symbol
+    return any(in_window(pd.to_datetime(f.stem, format="%Y%m%dT%H%M%SZ", utc=True), "11:00", "11:59")
+               for f in folder.glob(f"{now.tz_convert('UTC'):%Y%m%d}T*.parquet"))

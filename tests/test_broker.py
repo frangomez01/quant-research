@@ -8,7 +8,17 @@ import pytest
 pytest.importorskip("ib_async")
 from ib_async import IB, Option, Ticker
 
-from qr.broker.chains import coverage, price, quote_row, save_chain, select_expirations, select_strikes, spot
+from qr.broker.chains import (
+    captured_today,
+    coverage,
+    in_window,
+    monthly_expirations,
+    price,
+    quote_row,
+    save_chain,
+    select_strikes,
+    spot,
+)
 from qr.broker.paper import (
     CLIENT_BLOCKED,
     IB_BLOCKED,
@@ -100,8 +110,10 @@ def test_spot_fallbacks():
 
 
 def test_selection():
-    exps = ["20261231", "20261221", "20261222", "20261220"]
-    assert select_expirations(exps, "20261220", 2) == ["20261221", "20261222"]
+    exps = ["20261221", "20261231", "20270115", "20270122", "20270219", "20270319"]
+    assert monthly_expirations(exps, "20261220") == ["20270115", "20270219"]
+    assert monthly_expirations(exps, "20270115") == ["20270219", "20270319"]
+    assert monthly_expirations(["20250417", "20250418"], "20250401", 30) == ["20250417"]   # Viernes Santo
     assert select_strikes([90, 97, 100, 103, 110], 100, 0.03) == [97, 100, 103]
 
 
@@ -109,7 +121,7 @@ def make_chain():
     ts = datetime(2026, 12, 21, 15, 30, tzinfo=UTC)
     c = Option("SPY", "20261231", 600.0, "C", "SMART", "100", "USD")
     quotes = [(1.0, 1.1), (0.0, 0.05), (-1.0, -1.0), (2.0, 1.9)]
-    return pd.DataFrame([quote_row(Ticker(contract=c, bid=b, ask=a, marketDataType=3), 601.0, ts)
+    return pd.DataFrame([quote_row(Ticker(contract=c, bid=b, ask=a, marketDataType=3), Ticker(bid=600.5, ask=601.5), ts)
                          for b, a in quotes])
 
 
@@ -127,3 +139,22 @@ def test_chain_roundtrip_is_immutable(tmp_path):
 def test_coverage_counts_usable_quotes():
     assert coverage(make_chain()) == {"filas": 4, "con_bid_ask": 2, "cruzadas": 1, "con_iv": 0,
                                       "tipos_dato": [3]}
+
+
+@pytest.mark.parametrize("utc,ok", [
+    ("2026-12-21 16:05", True), ("2026-12-21 15:59", False), ("2026-12-21 16:31", False),
+    ("2026-07-06 15:05", True), ("2026-07-06 16:05", False),         # horario de verano
+    ("2026-12-25 16:05", False), ("2026-12-20 16:05", False),        # festivo y domingo
+])
+def test_capture_window(utc, ok):
+    assert in_window(pd.Timestamp(utc, tz="UTC")) is ok
+
+
+def test_captured_today_ignores_captures_outside_window(tmp_path):
+    folder = tmp_path / "raw" / "options" / "ibkr" / "SPY"
+    folder.mkdir(parents=True)
+    now = pd.Timestamp("2026-12-21 16:20", tz="UTC")
+    (folder / "20261221T143500Z.parquet").touch()
+    assert not captured_today("SPY", now, tmp_path)
+    (folder / "20261221T160900Z.parquet").touch()
+    assert captured_today("SPY", now, tmp_path)

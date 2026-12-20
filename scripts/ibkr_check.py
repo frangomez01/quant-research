@@ -19,8 +19,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=4002)
     ap.add_argument("--symbol", default="SPY")
-    ap.add_argument("--expirations", type=int, default=2)
-    ap.add_argument("--width", type=float, default=0.03, help="strikes a ±width del precio")
+    ap.add_argument("--max-days", type=int, default=65)
+    ap.add_argument("--width", type=float, default=0.15, help="strikes a ±width del precio")
     a = ap.parse_args()
 
     ib = PaperIB()
@@ -39,7 +39,7 @@ def main() -> int:
                 print(f"  {v.tag}: {v.value} {v.currency}")
         _, t = fetch_spot(ib, a.symbol)
         print(f"{a.symbol}: bid={t.bid} ask={t.ask} last={t.last} close={t.close} tipo={t.marketDataType}")
-        df = fetch_chain(ib, a.symbol, a.expirations, a.width)
+        df = fetch_chain(ib, a.symbol, a.max_days, a.width)
         print("Cadena:", coverage(df))
         print("Guardada en", save_chain(df))
     except LookupError as e:

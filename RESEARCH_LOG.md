@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 23 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012])
+**Contador global de pruebas (N):** 25 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -220,3 +220,26 @@ Datos `a1cf57f9b94f`, pre-registro en el commit `a93cb32`. Salidas: `reports/e00
 - **Límites:** con 11-22 años de datos, un IC de ΔSharpe de ±0,2 a ±0,5 no descarta una ventaja pequeña. Esto es falta de evidencia de edge, no prueba de que no exista.
 - **Conclusión:** con [004] y [005], ya son 8 familias de reglas sobre ETFs líquidos y ninguna da alpha. No se ajustan parámetros de estas cuatro ni pasan a paper. Quedan cerrados dos pendientes de la fase 0 (momentum cross-sectional y RSI+Bollinger), aquí sobre ETFs y no sobre acciones del Dow.
 - **Siguiente paso:** pasar a fuentes de retorno con una razón económica distinta: prima de volatilidad ([007]) y posicionamiento COT (fase 3). Paper solo para medir ejecución y costes.
+
+### [008c] Captura diaria de cadenas de SPY — 2026-12-20
+- Solo lectura, sin estrategia asociada (decisión de fran en [007]). Vencimientos mensuales estándar a 65 días o menos, strikes a ±15%, bid/ask de la opción y precio de SPY pedido en el mismo lote.
+- `scripts/capture_chain.py` solo actúa entre las 11:00 y las 11:30 ET de días de mercado y una vez al día. `scripts/schedule_capture.ps1` lo registra en el Programador de tareas. Necesita el PC encendido e IB Gateway con sesión iniciada.
+
+### [013] COT en el selector de régimen (fase 3) — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de cruzar el COT con ningún retorno. Código: `qr.positioning.cot`, `qr.strategies.regime`, `qr.studies.e013_cot`.
+- **Datos:** API oficial de la CFTC, informe legacy de solo futuros. S&P 500 (contrato grande + E-mini/5), oro COMEX y petróleo WTI. Activos operables: SPY (1993), GLD (2004), USO (2006). USO paga el coste de renovar futuros: se usa porque es lo que se podría operar, no por ser buen proxy del crudo.
+- **Fecha de uso:** tercera sesión tras el martes del dato (viernes; lunes si hay festivo) y ejecución en la sesión siguiente. Los informes atrasados por los cierres de 2013 y 2018-19 y por ION (2023) se usan desde el fin de la puesta al día; antes de octubre de 2000 se suma una semana. **Supuestos:** la fecha final de ION (2023-03-31) y la periodicidad anterior a 2000 son estimaciones conservadoras, no fechas verificadas. La API da datos ya corregidos, no los de su día.
+- **Variable:** posición neta / interés abierto, en percentil a 3 años. Extremo = ≥ 0,9 o ≤ 0,1. Valores de las instrucciones del proyecto, sin ajustar.
+
+**A. ¿Predice el posicionamiento extremo el retorno a 4 y 8 semanas?**
+- **Hipótesis enfrentadas:** (1) presión de cobertura: si los comerciales están muy vendidos, pagan una prima a los especuladores y el retorno posterior es **mayor**; (2) contraria: si los especuladores están muy comprados no queda quien compre y el retorno posterior es **menor**. Predicen signos opuestos para la misma variable, así que el contraste es bilateral. La literatura está dividida: Basu y Miffre (2013) a favor de (1); otros trabajos no encuentran efecto en materias primas.
+- **Contraste:** retorno medio tras extremo alto menos tras extremo bajo. p-valor por desplazamiento circular, que respeta persistencia y solape. 3 activos × 2 grupos × 2 horizontes = 12 contrastes con corrección de Holm. Pasa si p corregido < 0,05 **y** el signo es el mismo en las dos mitades de la muestra.
+- **Predicción:** 0 de 12 pasan. Habrá pocos episodios extremos independientes por activo.
+
+**B. Selector de régimen con y sin COT**
+- **Regla reconstruida** (el código original no está en este repo; los umbrales son los de [004] y [012]): ADX(14) > 20 y SMA50 por encima de la de hace 20 días → largo si SMA20 > SMA50; ADX > 20 y SMA50 sin subir → caja; ADX ≤ 20 → RSI+Bollinger. 1/3 por activo.
+- **Con COT:** igual, pero sin largo en un activo mientras los no comerciales estén en percentil ≥ 0,9. Ataca el fallo conocido del selector: pullbacks agudos en tendencias alcistas, cuando la posición larga está abarrotada.
+- 2 configuraciones sin parrilla → **N = 25**. Evaluación en 2006-2023, sin walk-forward porque no hay nada que ajustar. Benchmark: EW mensual de los 3 activos. Holdout sellado.
+- **Criterios:** el COT **aporta** si el IC95% de ΔSharpe (con COT − sin COT) es > 0. Alpha y puerta a paper, como en [009]-[012].
+- **Predicción:** el COT no aporta de forma demostrable y ninguno de los dos pasa el criterio alpha. Riesgo de la variante: en tendencias largas los especuladores están comprados casi siempre, así que el filtro puede quitar los mejores tramos.
+- **Limitación:** no se prueba en cripto, donde el selector fallaba más, porque el COT de bitcoin empieza en 2017-12 y no deja 3 años de ventana con muestra suficiente.
