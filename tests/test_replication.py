@@ -299,3 +299,39 @@ def test_no_breakout_no_trade():
     flat = [(100, 100.5, 99.5, 100)] * 6
     bid, ask = _fx_day(flat + [(100, 100.2, 99.8, 100)] * 18, spread=0.0)
     assert range_breakout_trades(bid, ask).empty
+
+
+# ---------------------------------------------------------------- momentum intradía [030]
+from qr.strategies.intraday_momentum import intraday_momentum_trades, session_table  # noqa: E402
+
+
+def _bars30(days_closes):
+    """days_closes: lista de listas de 13 cierres (9:30 ... 15:30); apertura = cierre anterior."""
+    rows = []
+    for d, closes in days_closes:
+        start = pd.Timestamp(f"{d} 09:30", tz="America/New_York")
+        prev = closes[0]
+        for k, c in enumerate(closes):
+            rows.append((start + pd.Timedelta(minutes=30 * k), prev, max(prev, c), min(prev, c), c))
+            prev = c
+    idx = pd.DatetimeIndex([r[0] for r in rows]).tz_convert("UTC")
+    return pd.DataFrame([r[1:] for r in rows], index=idx, columns=["open", "high", "low", "close"])
+
+
+def test_intraday_momentum_signal_and_prices():
+    d1 = [100.0] * 13
+    d2 = [101.0] + [101.5] * 11 + [102.0]            # r1 = 101/100 - 1 > 0; última media hora 101.5 → 102
+    d3 = [99.0] + [99.0] * 11 + [98.0]               # r1 = 99/102 - 1 < 0; corto
+    b = _bars30([("2024-01-08", d1), ("2024-01-09", d2), ("2024-01-10", d3)])
+    t = session_table(b)
+    assert t.loc["2024-01-09", "r1"] == pytest.approx(0.01)
+    tr = intraday_momentum_trades(b)
+    assert list(tr["side"]) == [1, -1]
+    assert tr.iloc[0]["entry_px"] == 101.5 and tr.iloc[0]["exit_px"] == 102.0
+    assert tr.iloc[1]["entry_px"] == 99.0 and tr.iloc[1]["exit_px"] == 98.0
+    assert list(intraday_momentum_trades(b, long_only=True)["side"]) == [1]
+
+
+def test_intraday_momentum_skips_short_sessions():
+    b = _bars30([("2024-01-08", [100.0] * 13), ("2024-01-09", [101.0] * 7)])   # sin barra de las 15:30
+    assert intraday_momentum_trades(b).empty

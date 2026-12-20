@@ -20,6 +20,7 @@ from qr.replication.report import COST_SCENARIOS, _slice_trades, grid, period_re
 from qr.replication.trades import trade_stats, trades_to_daily
 from qr.strategies.abs_momentum import abs_momentum_trades
 from qr.strategies.ibs import ibs_trades
+from qr.strategies.range_breakout import range_breakout_trades, server_time
 from qr.strategies.turnaround_tuesday import turnaround_tuesday_trades
 from qr.validation.report import to_jsonable
 from qr.validation.stats import dsr
@@ -184,6 +185,68 @@ def run_turnaround() -> dict:
     return out
 
 
+FX_COMMISSION_BPS = 0.35
+FX_SLIP_PIPS = 0.3
+PIP = {"USDJPY": 0.01, "EURUSD": 0.0001, "GBPUSD": 0.0001}
+
+
+def fx_hourly(pair: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    from qr.broker.intraday import load_chunks
+    bid, ask = load_chunks(f"{pair}_BID_1h"), load_chunks(f"{pair}_ASK_1h")
+    idx = bid.index.intersection(ask.index)
+    bid, ask = bid.loc[idx], ask.loc[idx]
+    keep = idx < pd.Timestamp("2024-01-01", tz="UTC")
+    return bid[keep], ask[keep]
+
+
+def fx_daily(bid: pd.DataFrame, ask: pd.DataFrame) -> pd.DataFrame:
+    """Barras diarias por día de servidor (lunes-viernes) con el medio, para el motor y para B&H spot."""
+    mid = (bid + ask) / 2
+    day = server_time(mid.index).normalize()
+    g = mid.groupby(day)
+    d = pd.DataFrame({"open": g["open"].first(), "high": g["high"].max(), "low": g["low"].min(), "close": g["close"].last()})
+    d = d[d.index.weekday < 5]
+    for c in ("open", "high", "low", "close"):
+        d["a" + c] = d[c]
+    return d
+
+
+def run_breakout() -> dict:
+    """FX al contado sin carry: la estrategia es intradía y el B&H se mide solo por el precio (rf = 0 en ambos)."""
+    data = {p: fx_hourly(p) for p in ("USDJPY", "EURUSD", "GBPUSD")}
+
+    def daily_of(p):
+        return fx_daily(*data[p])
+
+    d0 = daily_of("USDJPY")
+    zero = pd.Series(0.0, index=d0.index)
+
+    def make(n_bars: int = 6, bars: pd.DataFrame = d0, pair: str = "USDJPY", shift_hours: int = 0):
+        b, a = data[pair]
+        tr = range_breakout_trades(b, a, n_bars=n_bars, slip=FX_SLIP_PIPS * PIP[pair], shift_hours=shift_hours)
+        return tr[tr["entry_date"].isin(bars.index)].reset_index(drop=True)
+
+    other = {}
+    for p in ("EURUSD", "GBPUSD"):
+        dp = daily_of(p)
+        other[p] = (dp, FX_COMMISSION_BPS, pd.Series(0.0, index=dp.index))
+    # make(bars=...) en otros mercados tiene que usar su par
+    def make_any(n_bars: int = 6, bars: pd.DataFrame = d0):
+        pair = "USDJPY" if bars is d0 else ("EURUSD" if bars is other["EURUSD"][0] else "GBPUSD")
+        return make(n_bars, bars, pair)
+
+    shifts = {}
+    for h in (-1, 1):
+        tr = make(shift_hours=h)
+        shifts[f"{h:+d} h"] = {p: _key(period_report(tr, d0, zero, FX_COMMISSION_BPS, *PERIODS[p])) for p in ("previo", "reproduccion", "completo")}
+    out = evaluate("019c", make_any, d0, zero, FX_COMMISSION_BPS, [{"n_bars": k} for k in range(4, 9)], other,
+                   extra={"server_time_shift": shifts})
+    out["instrument"] = (f"USD/JPY al contado, barras horarias bid/ask de IBKR (IDEALPRO). Spread real de las barras, "
+                         f"{FX_SLIP_PIPS} pips de deslizamiento por orden stop y {FX_COMMISSION_BPS} pb de comisión por lado. "
+                         "B&H = USD/JPY al contado sin carry.")
+    return out
+
+
 # ---------------------------------------------------------------- figuras e informe
 def figures(results: dict) -> None:
     import matplotlib
@@ -277,6 +340,9 @@ def markdown(results: dict) -> str:
               "- Otros mercados (Sharpe estr. / B&H, completo): " + "; ".join(
                   f"{n} {v['completo']['start'][:4]}+: {_f(v['completo']['sharpe'])} / {_f(v['completo']['bh_sharpe'])}"
                   for n, v in r["other_markets"].items()) + "."]
+        if "server_time_shift" in r:
+            L.append("- Sensibilidad a la hora del servidor (Sharpe completo / PF): " + "; ".join(
+                f"{h}: {_f(v['completo']['sharpe'])} / {_f(v['completo']['profit_factor'])}" for h, v in r["server_time_shift"].items()) + ".")
         if "diag_next_open" in r:
             dn = r["diag_next_open"]
             L.append(f"- Diagnóstico sin look-ahead (ejecución en la apertura siguiente): Sharpe previo {_f(dn['previo']['sharpe'])}, "
@@ -289,6 +355,10 @@ def run() -> int:
     global RF
     RF = rd.load_rf()
     results = {"019d": run_momentum(), "019a": run_ibs(), "019b": run_turnaround()}
+    try:
+        results["019c"] = run_breakout()
+    except FileNotFoundError as e:
+        print("019c sin datos horarios todavía:", e)
     REPORTS.mkdir(exist_ok=True)
     slim = {k: {kk: vv for kk, vv in v.items() if kk != "periods"} | {"periods": {p: x["key"] for p, x in v["periods"].items()},
                                                                      "by_year": v["periods"]["completo"]["full"]["strategy"]["by_year"]}
