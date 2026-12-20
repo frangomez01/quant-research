@@ -18,6 +18,11 @@ UNIVERSE: dict[str, str] = {
     "BTC-USD": "crypto",
 }
 
+# Los 9 SPDR sectoriales originales (1998-12). XLRE y XLC nacieron después y se dejan fuera
+# para no depender de qué sectores existen hoy.
+SECTORS: dict[str, str] = {t: "equity_us" for t in
+                           ("XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY")}
+
 # Todo lo que sea >= HOLDOUT_START queda sellado hasta la validación final previa a paper trading (ver ROADMAP).
 HOLDOUT_START = pd.Timestamp("2024-01-01")
 

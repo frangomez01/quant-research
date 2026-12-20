@@ -25,6 +25,8 @@ class Idea:
     grid: dict = field(default_factory=dict)         # {param: [valores]} -> producto cartesiano
     walk_forward: dict | None = None    # {"train_years": 5, "test_years": 1}; None = sin selección
     start: str | None = None
+    eval_start: str | None = None       # solo se evalúa desde aquí (p. ej. tras la publicación); antes, calentamiento
+    n_global: int | None = None         # N mínimo del DSR: pruebas de una tanda o que no están en trials.csv
     path: Path | None = None
 
     def configs(self) -> list[dict]:

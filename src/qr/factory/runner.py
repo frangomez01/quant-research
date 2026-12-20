@@ -60,9 +60,9 @@ def run_idea(path: str | Path, data_dir: Path = DATA_DIR, repo_root: Path = ROOT
     tickers = _tickers(idea.universe)
     rf = load_rf(data_dir)
     prices = load_prices(tickers, start=idea.start, data_dir=data_dir)
-    ctx = Context(ohlc=load_ohlc(tickers, start=idea.start, data_dir=data_dir))
+    ctx = Context(ohlc=load_ohlc(tickers, start=idea.start, data_dir=data_dir), extra={"rf_annual": rf})
     costs = cost_vector(tickers)
-    n_global = ledger.n_global((idea.id, idea.n_configs))
+    n_global = max(ledger.n_global((idea.id, idea.n_configs)), idea.n_global or 0)
     configs = idea.configs()
 
     if idea.walk_forward:
@@ -75,6 +75,8 @@ def run_idea(path: str | Path, data_dir: Path = DATA_DIR, repo_root: Path = ROOT
         start = tg.dropna(how="all").index[0]
         res, chosen = run_backtest(prices, tg, costs, rf).slice(start), {str(configs[0]): 1}
 
+    if idea.eval_start:
+        res = res.slice(idea.eval_start)
     s0 = res.returns.index[0]
     bstrat = buy_and_hold() if idea.benchmark == "buy_and_hold" else periodic_rebalance(freq="M")
     bench = run_backtest(prices, bstrat(prices), costs, rf).slice(s0)

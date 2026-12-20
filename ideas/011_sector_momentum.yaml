@@ -1,0 +1,15 @@
+id: "011"
+name: Momentum cross-sectional de sectores
+hypothesis: >
+  Las noticias se difunden despacio dentro de cada sector, así que los sectores ganadores a 6-12 meses
+  siguen ganando. Paga quien infrarreacciona. En contra: el momentum de EE. UU. se debilitó tras 2000 y
+  9 sectores dan poca dispersión. Re-test del momentum cross-sectional del trabajo previo (pendiente de la fase 0).
+source: Moskowitz y Grinblatt (1999), Do Industries Explain Momentum?, Journal of Finance 54(4)
+prediction: "NO PASA. ΔSharpe cerca de 0 con IC que incluye 0; drawdown parecido al de la cesta."
+strategy: xs_momentum
+universe: [XLB, XLE, XLF, XLI, XLK, XLP, XLU, XLV, XLY]
+benchmark: ew_monthly
+params: {top: 3}
+grid: {formation: ["6-0", "12-1"]}
+walk_forward: {train_years: 5, test_years: 1}
+n_global: 23

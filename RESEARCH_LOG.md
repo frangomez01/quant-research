@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 13 (tras [005])
+**Contador global de pruebas (N):** 23 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -173,10 +173,30 @@ Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin
 - **Discrepancia a tener en cuenta:** las instrucciones describen como "estado actual" el pipeline anterior (SMA+ADX y selector en Dow/cripto, RSI+Bollinger, momentum XS). Este repo empezó de cero ([000]) y solo contiene SMA/SMA+ADX ([004]). La fase 0 incluye por tanto portar y reevaluar RSI+Bollinger, momentum XS y el selector, con pre-registro.
 - **Siguiente paso:** fase 0, tarea 1: informe estándar por estrategia (`qr.reports`).
 
-### [007] Conexión IBKR paper adelantada desde la fase 6 — 2026-12-20
-- **Fase:** infraestructura (sin prueba; N no cambia, sigue en 13).
+### [008] Conexión IBKR paper adelantada desde la fase 6 — 2026-12-20
+- **Fase:** infraestructura (sin prueba; no suma a N).
 - **Motivo:** el histórico de opciones es caro; cuanto antes se capturen cadenas propias, antes hay datos para la fase 2.
 - **Qué:** `qr.broker.paper` (solo localhost, solo puertos 7497/4002, solo cuentas DU, órdenes desactivadas) y `qr.broker.chains` (capturas inmutables con bid/ask, sin mid, en `data/raw/options/ibkr/`). Script: `scripts/ibkr_check.py`.
 - **Prueba real (domingo, mercado cerrado):** IB Gateway paper en 4002, cuenta DU verificada. Cadena de SPY de 2 vencimientos (21 y 22-dic), strikes ±3%: 176 contratos, 175 con bid/ask, 0 cruzados, datos retrasados (tipos 3 y 4). El subyacente sintético por paridad put-call (C - P + K, con mids solo para este control) tiene mediana 727,48 y 727,55, frente al cierre de 727,39: los datos son coherentes.
 - **Límite:** IBKR solo devolvió su IV en 14 de 176 filas. No bloquea: la IV se calcula en la fase 2 desde bid/ask. **Pendiente** repetir con el mercado abierto. IBKR Desktop no abre el puerto de la API; hace falta Gateway o TWS.
 - **Cautela:** sin suscripción OPRA los datos pueden llegar retrasados o vacíos; cada fila guarda `market_data_type`, y `coverage()` dice cuántas tienen bid/ask utilizable. `underlying_ref` se toma una vez al inicio de la captura, no es síncrono con cada opción: para calcular IV hay que tenerlo en cuenta.
+
+### [008b] IBKR como fuente de precios — 2026-12-20
+- **Fase:** infraestructura (no suma a N). Código: `qr.broker.history`, `qr.data.splice`, `scripts/download_ibkr.py`. Control: `reports/e008_data_check.csv`.
+- **Qué se ha visto:** IBKR **no es más fiable que Yahoo en toda la historia**.
+  - Desde 2010 coinciden en los 19 ETFs: correlación diaria ≥ 0,999 y diferencia de CAGR ≤ 0,02 puntos.
+  - Antes, el `ADJUSTED_LAST` de IBKR omite dividendos (la mayoría de los SPDR no tiene ninguno hasta 2006) y no ajusta los splits de IWM y EFA del 2005-06-09: caídas falsas del -50% y -67%. SPY pierde 0,75 puntos de CAGR en 1993-2023.
+  - Con SMART, TLT e IEF solo llegan a 2016 y 2017 (cambio de bolsa de cotización). Se completan pidiéndolos a ARCA.
+- **Decisión:** Yahoo hasta 2009 e IBKR desde 2010, reescalado para que no haya salto. La construcción falla si las fuentes dejan de coincidir después de 2010. El control solo mira datos previos al holdout.
+- **Consecuencia:** el hash de datos cambia (`a1cf57f9b94f`); los resultados [001]-[005] se calcularon solo con Yahoo y no se han repetido.
+
+### [009]-[012] Tanda de ETFs — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de ejecutar ningún backtest. Fichas en `ideas/009..012`; N = 18 + 5 = **23** para las cuatro (1 + 1 + 2 + 1 configuraciones).
+- **Evaluación:** 009 y 010 solo cuentan **después de publicarse** la regla (2008-07 y 2013-01): al no haber parámetros que ajustar, ese es su fuera de muestra. 011 usa walk-forward 5+1 años (todo posterior al artículo de 1999). 012 no tiene parrilla y se evalúa entera. Holdout 2024+ sellado.
+- **Contaminación declarada:** los periodos posteriores a la publicación ya se han comentado en internet, y SPY 2008-2023 se ha usado en [004] y [005].
+- **Ejecución y costes:** cierre de t+1; `costs.py`. El cambio de mes usa el calendario NYSE conocido de antemano.
+- **Criterio alpha:** DSR ≥ 0,95 con N=23 e IC95% de ΔSharpe > 0 frente a buy & hold del mismo universo.
+- **Puerta a paper** (la misma que en [007], con costes ×3), las tres a la vez: ΔSharpe ≥ 0; MaxDD ≤ 0,8 × benchmark; CVaR 5% mensual ≤ benchmark. Pasar la puerta **no** es tener edge: solo dice que merece la pena medir su ejecución.
+- **Diagnósticos, sin efecto en el veredicto:** antes y después de publicar, nula de posiciones desplazadas en el tiempo, SPY como referencia.
+- **Descartadas sin probar:** reversión a 1-2 días (IBS, RSI(2)), porque el efecto se concentra en la sesión siguiente y nuestra ejecución en t+1 la pierde; y la estructura temporal del VIX, porque solapa con [007e].
+- **Predicción:** 0 de 4 pasan el criterio alpha. Las predicciones de cada una están en su ficha.

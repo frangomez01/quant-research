@@ -1,0 +1,15 @@
+id: "009"
+name: Cambio de mes en SPY
+hypothesis: >
+  Nóminas, aportaciones a planes de pensiones y necesidades de caja de fin de mes concentran la demanda
+  de acciones en el cambio de mes. Quien tiene que comprar en esas fechas paga un precio algo peor.
+  En contra: es público desde los años 80, barato de explotar, y McConnell y Xu no encuentran más
+  volumen ni más flujos a fondos en esos días, así que el mecanismo no está demostrado.
+source: McConnell y Xu (2008), Equity Returns at the Turn of the Month, Financial Analysts Journal 64(2)
+prediction: "NO PASA. Tras la publicación, Sharpe menor o igual que SPY; drawdown mucho menor porque está invertida ~20% del tiempo."
+strategy: turn_of_month
+universe: [SPY]
+benchmark: buy_and_hold
+params: {first_day: 3}
+eval_start: "2008-07-01"      # tras la publicación (marzo-abril de 2008)
+n_global: 23

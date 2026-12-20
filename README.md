@@ -57,6 +57,8 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -e ".[dev,data]"
 pytest
 
+python scripts/download_ibkr.py              # [008] precios IBKR (2010+) + Yahoo (antes); con Gateway abierto
+python scripts/e009_etf_batch.py             # [009]-[012] cambio de mes, dual momentum, sectores, RSI+Bollinger
 python scripts/download_data.py              # [001] descarga precios y rf, valida, sella holdout, B&H
 python scripts/e002_engine.py                # [002] benchmarks por el motor (t+1, costes, rf)
 python scripts/e003_validation.py            # [003] IC, PSR/DSR, nula aleatoria sobre benchmarks
