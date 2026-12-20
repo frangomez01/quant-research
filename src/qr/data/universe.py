@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-# ticker -> clase de activo (se usa para umbrales de calidad y, en fase 2, para costes)
+# ticker -> clase de activo (se usa para umbrales de calidad y para costes)
 UNIVERSE: dict[str, str] = {
     "SPY": "equity_us",      # S&P 500
     "QQQ": "equity_us",      # Nasdaq 100
@@ -18,7 +18,7 @@ UNIVERSE: dict[str, str] = {
     "BTC-USD": "crypto",
 }
 
-# Todo lo que sea >= HOLDOUT_START queda sellado hasta la fase 7.
+# Todo lo que sea >= HOLDOUT_START queda sellado hasta la validación final previa a paper trading (ver ROADMAP).
 HOLDOUT_START = pd.Timestamp("2024-01-01")
 
 # Retorno diario absoluto a partir del cual se marca como sospechoso.

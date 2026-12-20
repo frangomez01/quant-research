@@ -14,7 +14,7 @@ def buy_and_hold_returns(prices: pd.DataFrame) -> pd.DataFrame:
 def equal_weight_returns(prices: pd.DataFrame, rebalance: str = "M") -> pd.Series:
     """Cartera equiponderada rebalanceada al último día de cada periodo `rebalance` ("M", "Q"...).
 
-    Entre rebalanceos los pesos derivan con los precios. Sin costes (se añaden en fase 2).
+    Entre rebalanceos los pesos derivan con los precios. Sin costes (los añade el motor, backtest/engine.py).
     """
     rets = prices.pct_change().iloc[1:]
     n = prices.shape[1]

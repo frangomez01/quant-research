@@ -3,7 +3,8 @@
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
 **Contador global de pruebas (N):** 13 (tras [005])
-**Holdout sellado:** desde 2024-01-01 (provisional, ver ROADMAP fase 1). No usado.
+**Holdout sellado:** desde 2024-01-01. No usado.
+**Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
 ---
 
@@ -160,3 +161,14 @@ Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin
 - **Cautelas:** el diseño está contaminado para 2011-2023 (fase 4). El tramo limpio es 2007-2010 y ahí está 2008, donde más aporta: un único episodio. Con ~3 mercados bajistas en la muestra, la evidencia de reducción de DD es real (IC > 0) pero frágil.
 - **Conclusión:** no es alpha; es un perfil de riesgo. Mismo Sharpe que EW con menos de la mitad de drawdown y VaR. Candidata a holdout (fase 7) como producto de bajo riesgo (p. ej. DARWIN, donde se reescala el riesgo y cuenta el retorno por unidad de riesgo y la estabilidad), no como fuente de edge.
 - **Siguiente paso:** fase 6, fábrica de estrategias para buscar edge fuera de las reglas técnicas.
+
+### [006] Reorientación: opciones + posicionamiento, reorganización del repo — 2026-12-20
+- **Fase:** decisión (sin prueba; N no cambia, sigue en 13).
+- **Contexto:** nuevas instrucciones del proyecto: mantener el pipeline y añadir dos módulos, opciones (pricing, griegas, IV, VRP) y posicionamiento (COT, 13F como variables de régimen y filtros). Nuevo roadmap de fases 0-7.
+- **Cambios de estructura:**
+  - `ROADMAP.md` pasa a v2; el v1 se archiva en `docs/ROADMAP_v1.md`.
+  - `src/qr/pipeline/phaseN.py` → `src/qr/studies/eNNN_<nombre>.py`, y los scripts y salidas de `reports/` igual. Motivo: "fase 4" significaba baselines en v1 y significa VRP en v2; el ID de entrada del log no cambia nunca.
+  - Nuevos paquetes vacíos con su contrato: `qr.options`, `qr.positioning` (regla de fechas de publicación escrita en el docstring).
+  - Se elimina `configs/` (vacío; las configuraciones viven en las fichas de `ideas/`).
+- **Discrepancia a tener en cuenta:** las instrucciones describen como "estado actual" el pipeline anterior (SMA+ADX y selector en Dow/cripto, RSI+Bollinger, momentum XS). Este repo empezó de cero ([000]) y solo contiene SMA/SMA+ADX ([004]). La fase 0 incluye por tanto portar y reevaluar RSI+Bollinger, momentum XS y el selector, con pre-registro.
+- **Siguiente paso:** fase 0, tarea 1: informe estándar por estrategia (`qr.reports`).
