@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 49 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 2 de deriva nocturna en [031])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -617,3 +617,16 @@ Pre-registro en `d47d283` (como [016]). Datos: futuros YM, ES y NQ de Yahoo (con
 - Frente a B&H a igual exposición (17%): CAGR 5% frente a 1%, MaxDD -19% frente a -12%.
 - **Predicción fallada:** esperaba que no reprodujera con datos diarios. Con el futuro, sí.
 - **Conclusión:** seguir investigando, pero no como estrategia independiente. Su valor económico sería de **cobertura convexa barata**: gana cuando se dispara la volatilidad y una caída fuerte el lunes se recupera el martes. Eso no aparece en el Sharpe medio. Si se retoma, la hipótesis a pre-registrar sería condicional a la volatilidad (por ejemplo, solo con VIX > percentil 80), no la regla tal cual.
+
+### [031] Deriva nocturna: invertido solo de cierre a apertura — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de calcular nada con esta regla. **2 pruebas → N = 49.** Holdout 2024+ sellado. ([030] queda reservado para el momentum intradía, que necesita barras de IBKR.) Idea sacada de la cola `replication/BACKLOG.md`.
+- **Hipótesis económica:** en EE. UU., casi todo el retorno de la renta variable llega entre el cierre y la apertura, y el tramo de apertura a cierre rinde cerca de 0 (Cliff, Cooper y Gulen 2008; Lou, Polk y Skouras 2019; Boyarchenko, Larsen y Whelan 2023). Explicaciones publicadas: los inversores institucionales operan de día y los particulares en la apertura (tira y afloja entre clientelas), y los dealers se descargan de inventario fuera de horario. Si es una prima por soportar el riesgo nocturno, estar solo de noche debería tener más Sharpe que B&H, con la mitad de volatilidad.
+- **Reglas:** comprar al cierre (orden MOC) y vender a la apertura siguiente (orden MOO), todos los días. Sin parámetros.
+  - **031a:** SPY, 1993-02 → 2023-12.
+  - **031b:** QQQ, 1999-03 → 2023-12.
+- **Costes:** 1,5 pb por lado como caso base. Las dos órdenes son de subasta, sin cruzar el spread: comisión de IBKR (~0,1 pb), tasas de la SEC/FINRA en la venta (~0,3 pb) y un colchón por impacto. Se repite con ×2 (3 pb, el estándar del proyecto para ETF) y ×3. Con unas 500 órdenes al año, los costes deciden: se dice ahora para que no se ajuste después.
+- **Precios:** apertura y cierre ajustados por dividendos y splits de Yahoo; el dividendo, que se descuenta en la apertura, queda dentro del tramo nocturno.
+- **Criterio (el alpha clásico del proyecto, más una exigencia de costes):** en el periodo completo, DSR ≥ 0,95 con N = 49 **e** IC95% de ΔSharpe frente a B&H > 0 (bootstrap estacionario pareado, bloque 20, 2000 réplicas), **y** Sharpe > B&H en 1993-2015 y en 2016-2023 por separado, **y** retorno medio neto > 0 con costes ×2.
+- **Se informa además:** retorno bruto de noche frente al de día (descomposición de B&H), por década; win rate y PF.
+- **Contaminación declarada:** el efecto es muy conocido y en este proyecto ya se vio de pasada en [019a], donde la ejecución en la apertura siguiente perdía la ventaja del IBS después de 2016. Eso apunta a que el tramo nocturno es el que rinde.
+- **Predicción:** bruto, Sharpe nocturno > B&H en las dos (sobre todo QQQ). Neto con 1,5 pb, la ventaja se reduce a la mitad o menos. Con costes ×2, retorno medio ≈ 0. **0 de 2 pasan**, sobre todo por costes y por el periodo 2016-2023.
