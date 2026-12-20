@@ -383,3 +383,30 @@ Escrito y commiteado antes de descargar los datos. **2 pruebas → N = 35.**
   - **015b** = vol targeting de [004] 4a con lookback 20 y objetivo 15%, peso min(1; 0,15/vol realizada) y rebalanceo semanal, que se había fijado en [004] como parte de la parrilla. Moreira y Muir (2017): la hipótesis es que la volatilidad alta no se paga con más retorno, así que reducir ahí exposición baja el drawdown por unidad de riesgo.
 - **Apalancamiento, métrica y criterios:** idénticos a [014]: financiación RF + 1,5%, L* ≤ 3, CAGR@DD contra el mercado buy & hold en el mismo periodo, IC95% por bootstrap estacionario (bloque 20, 1000 réplicas), skew mensual > mercado y esperanza > 0. Se informa también el ΔSharpe pareado con su IC y el DSR con N = 35.
 - **Predicciones:** 015a: ΔCAGR@DD puntual > 0 y skew > mercado, pero **IC que incluye 0** (el SMA200 sufre en los rebotes en V: 1932-33, 1938, 1975, 1987). 015b: ΔCAGR@DD puntual > 0, IC que incluye 0. Si alguna pasa, se busca primero el sesgo; los candidatos son el coste de financiación (en los años 30 el RF era casi 0) y el apalancamiento elegido a posteriori.
+
+### [015] Timing del mercado de EE. UU. 1926-1993 — RESULTADO — 2026-12-20
+Pre-registro en `a0a45b8`. Datos: French `F-F_Research_Data_Factors_daily` (CRSP 202610), descargado en el PC de fran. Salida: `reports/e015_us_market_1926.json`.
+
+| | Periodo | Sharpe (mercado) | ΔSharpe [IC95%] | DSR N=35 | MaxDD 1× (mercado) | L* | CAGR a L* (mercado) | ΔCAGR@DD [IC95%] | Skew mensual (mercado) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 015a SMA200 | 1927-03 → 1993 | 0,78 (0,42) | +0,36 [+0,12, +0,58] | 1,00 | -34% (-84%) | 3,0 (tope) | 22,6% (9,2%) | +13,4 [+1,6, +18,4] | +0,75 (+0,28) | **SÍ** |
+| 015b Vol target | 1926-07 → 1993 | 0,51 (0,43) | +0,09 [-0,01, +0,18] | 0,98 | -67% (-84%) | 1,56 | 11,0% (9,3%) | +1,7 [-1,2, +3,7] | -0,49 (+0,28) | NO |
+
+- **Predicciones:** 015b acertada (IC incluye 0; además falla el skew). **015a fallada: pasa los tres criterios**, y también el criterio alpha clásico (DSR ≥ 0,95 e IC de ΔSharpe > 0). Es la primera prueba del proyecto que lo consigue.
+- **Como parecía demasiado bueno, se buscó el sesgo.** Diagnósticos hechos **después** de ver el resultado, sin efecto en el veredicto formal:
+  - **Retraso en la ejecución.** Sharpe de la estrategia frente al del mercado:
+
+    | Ejecución | 1927-1959 | 1960-1993 |
+    |---|---|---|
+    | t+1 | 0,83 / 0,46 | 0,72 / 0,37 |
+    | t+2 | 0,76 / 0,46 | 0,52 / 0,37 |
+    | t+5 | 0,65 / 0,46 | 0,45 / 0,37 |
+    | t+10 | 0,56 / 0,46 | 0,37 / 0,37 |
+
+    Una regla lenta como la SMA200 no debería perder la mitad de su ventaja por ejecutar 4 días más tarde, salvo que parte de esa ventaja venga de la autocorrelación a muy corto plazo.
+  - **Autocorrelación diaria del índice (lag 1).** Fue de +0,13 a +0,29 en cada década de 1920 a 1980, de +0,08 en los 90 y es negativa desde 2000 (-0,04 a -0,15). Esto es el efecto conocido de precios rancios (*non-synchronous trading*) en índices históricos: el cierre del índice incluía acciones que no habían cotizado ese día. **No era operable**: el índice no se podía comprar a ese cierre (los futuros del S&P son de 1982 y SPY de 1993).
+  - **Sin 1929-32**, la estrategia sigue por encima (0,88 frente a 0,62): no depende de un solo crash.
+  - **En la era operable (1994-2023, [014] 014d)**, la ventaja es pequeña: Sharpe 0,55 frente a 0,48 e IC de ΔCAGR@DD [-5,4, +10,1].
+- **⚠ Holdout contaminado para esta regla.** El CSV de French llega a 2026-10. En el diagnóstico de retrasos se calculó por error un Sharpe de 1994-2026 (0,56 frente a 0,52, con ejecución t+1), que entra en el holdout sellado. Solo se ha visto esa cifra agregada, solo para el SMA200 sobre el mercado de EE. UU., y no ha influido en ninguna decisión. Aun así, **el holdout 2024+ deja de estar limpio para 014d/015a**. Para el resto de estrategias sigue sellado. A partir de ahora, el loader de French corta en 2023-12-31.
+- **Conclusión:** 015a pasa el criterio pre-registrado, pero **no se considera edge demostrado**. Una parte grande de la ventaja de 1927-1993 se explica por la autocorrelación de un índice que no se podía operar, y en el periodo operable la ventaja no es significativa. Lo que sí queda probado con 97 años de datos es la parte de riesgo: la regla evita la mayor parte de las bajistas largas (1929-32: -0,8% frente a -44% en el peor año), con skew positivo. Es la mejor candidata del proyecto para la rama agresiva, **con un edge esperado pequeño**: el de 1994-2023, no el de 1927-1993.
+- **Según el pre-registro de [014]/[015], pasa a paper** con L = min(2, ⌊L*⌋) = 2: SPY 2× por encima de la SMA200 y T-bills por debajo. La decisión la toma fran (ver hilo).

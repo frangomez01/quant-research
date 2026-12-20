@@ -150,7 +150,7 @@ def monthly(r: pd.Series) -> pd.Series:
 
 
 def evaluate(name: str, r: pd.Series, spy: pd.Series, rf_d: pd.Series, n_boot: int = 1000,
-             seed: int = 0, extra: dict | None = None) -> dict:
+             seed: int = 0, extra: dict | None = None, chunk: int = 250) -> dict:
     ix = r.dropna().index.intersection(spy.dropna().index)
     r, b, rf = r.loc[ix], spy.loc[ix], rf_d.reindex(ix).fillna(0.0)
     dt = ix.to_series().diff().dt.days.fillna(1).to_numpy() / 365.0
@@ -163,10 +163,12 @@ def evaluate(name: str, r: pd.Series, spy: pd.Series, rf_d: pd.Series, n_boot: i
     cagr_l, cagr_b = float(cagr_rows(rl.to_numpy())[0]), float(cagr_rows(bv)[0])
 
     idx = stationary_indices(len(ix), n_boot, 20.0, seed)
-    R, B, RF, SP = rv[idx], bv[idx], rfv[idx], spread_d[idx]
-    dd_bb = max_dd(B)
-    Lb = solve_L(R, RF, SP, dd_bb)
-    d = cagr_rows(lever(R, RF, Lb[:, None], SP)) - cagr_rows(B)
+    Lb, d = np.empty(n_boot), np.empty(n_boot)
+    for c in range(0, n_boot, chunk):  # por trozos: con 70 años de datos diarios no cabe todo en memoria
+        sl = slice(c, c + chunk)
+        R, B, RF, SP = rv[idx[sl]], bv[idx[sl]], rfv[idx[sl]], spread_d[idx[sl]]
+        Lb[sl] = solve_L(R, RF, SP, max_dd(B))
+        d[sl] = cagr_rows(lever(R, RF, Lb[sl][:, None], SP)) - cagr_rows(B)
 
     m, mb = monthly(rl), monthly(b)
     mrf = monthly(rf)
