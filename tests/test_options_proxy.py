@@ -7,6 +7,7 @@ from qr.data.store import HoldoutError
 from qr.studies.e007_options_proxy import (
     SPECS,
     Spec,
+    clean_level,
     evaluate,
     roll_dates,
     strategy_daily,
@@ -83,8 +84,26 @@ def test_evaluate_end_to_end():
     lv["VIX"] = 15 + 10 * rng.random(len(idx))
     levels = pd.DataFrame(lv, index=idx)
     out = evaluate(levels, spy, pd.Series(0.02, index=idx), n_boot=50)
-    assert set(out) == {s.id for s in SPECS}
-    for r in out.values():
+    assert set(out) == {s.id for s in SPECS} | {"_data_quality"}
+    for k, r in out.items():
+        if k.startswith("_"):
+            continue
         assert r["gate_paper"] in {"PASA", "NO PASA"}
         assert r["costs"]["estres"]["cost_drag_annual"] > r["costs"]["base"]["cost_drag_annual"] > 0
     assert "diff" in out["007e"]["vs_007a"]
+
+
+def test_clean_level_trims_gaps_and_neutralizes_jumps():
+    idx = pd.bdate_range("2006-01-02", "2010-12-31")
+    spy = pd.Series(100 * np.exp(np.cumsum(np.full(len(idx), 2e-4))), index=idx)
+    level = spy.copy()
+    sparse = level.loc[["2006-01-02", "2006-06-01", "2007-01-03"]]
+    level = pd.concat([sparse, level.loc["2007-01-04":]])
+    jump = pd.Timestamp("2009-10-16")
+    level.loc[jump:] *= 0.8  # salto de nivel que SPY no tiene
+    clean, info = clean_level(level, spy)
+    assert clean.index[0] == pd.Timestamp("2007-01-03")
+    assert len(info["jumps_neutralized"]) == 1
+    r = clean.pct_change()
+    assert abs(r.loc[jump]) < 1e-12
+    assert np.allclose(r.loc["2009-10-19":], spy.pct_change().loc["2009-10-19":])

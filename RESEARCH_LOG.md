@@ -197,3 +197,10 @@ Escrito y commiteado antes de descargar los índices y de ejecutar nada. **5 con
 - **Qué NO puede decir este test:** el payoff exacto de los spreads con ala (no hay índice de put spread 20/5 con historia larga) ni nada de asignación anticipada o dividendos de SPY. Eso lo medirán las cadenas reales de IBKR.
 - **Después:** las que pasen la puerta van a paper en IBKR (fran autoriza órdenes solo en la cuenta paper), primer roll el 15-ene-2027. Antes, capturas diarias de cadena para medir el semispread real; si supera el supuesto de 1 pb, se repite el proxy con el coste medido (y se anota aquí). El paper (3-6 observaciones mensuales) valida ejecución y costes, no edge.
 - **Descartada sin probar:** calendar spreads, por falta de evidencia a nivel índice y de datos (ver `ideas/options/README.md`).
+
+### [007] Enmienda de datos (no es variante nueva; N sigue en 18) — 2026-12-20
+Escrita **después** de ver una primera ejecución con datos defectuosos y **antes** de la definitiva. Se declara para que quede constancia.
+- **Fallo 1:** `PUT_History.csv` de Cboe solo tiene 7 filas sueltas entre 1991 y 2006; es diario desde 2007-01-03. El estudio metía años enteros en un solo "mes" (enero 2001 +71,7%, skew mensual +6,85). El control por mediana de días entre datos no lo detectó.
+- **Fallo 2:** `CLL_History.csv` cae -19,8% el 2009-10-16 con SPY a -0,75% y no lo recupera: imposible para un collar sin apalancamiento. Se trata como salto de nivel (error o empalme de la serie). Aviso adicional sin corregir: 2020-03-02, CLL +12,4% vs SPY +4,3%.
+- **Regla añadida (`clean_level`), igual para todos los índices:** se empieza tras el último hueco de más de 10 días naturales; un día con |r_índice − r_SPY| > 10% se anula (retorno 0); entre 5% y 10% solo se avisa. Los umbrales son groseros a propósito: ninguna de estas estrategias tiene delta > 1 ni apalancamiento.
+- **Consecuencia:** 007a y 007e solo tienen 2007-2023 (17 años, una crisis grande). La primera ejecución marcaba PASA en 007e: era un artefacto de los datos y no cuenta.

@@ -34,6 +34,9 @@ REPORTS_DIR = ROOT / "reports"
 N_TRIALS = 18  # 13 previas + 5 fichas de [007]
 COST_BPS = {"base": 1.0, "estres": 3.0}
 GATE_DD_RATIO = 0.8
+MAX_GAP_DAYS = 10      # hueco mayor que esto = la serie no es diaria ahí: se empieza después
+MAX_DIVERGENCE = 0.10  # |r_índice − r_SPY| diario por encima = discontinuidad de nivel (error de datos)
+WARN_DIVERGENCE = 0.05
 
 
 @dataclass(frozen=True)
@@ -169,12 +172,42 @@ def episode_returns(m: pd.Series) -> dict:
     return out
 
 
+def clean_level(level: pd.Series, spy: pd.Series, name: str = "") -> tuple[pd.Series, dict]:
+    """Control de calidad de un índice Cboe frente a SPY (añadido tras la primera ejecución, ver [007]).
+
+    1. Huecos: se empieza tras el último hueco > MAX_GAP_DAYS días naturales (PUT solo es diario desde 2007).
+    2. Discontinuidades: un día con |r_índice − r_SPY| > MAX_DIVERGENCE no lo puede producir ninguna de
+       estas estrategias (delta ≤ 1, sin apalancamiento): se trata como salto de nivel y ese retorno se pone a 0.
+       Entre WARN_DIVERGENCE y MAX_DIVERGENCE solo se avisa.
+    """
+    level = level.dropna()
+    gaps = level.index.to_series().diff().dt.days
+    big = gaps[gaps > MAX_GAP_DAYS]
+    if len(big):
+        level = level.loc[big.index[-1]:]
+    r = level.pct_change()
+    rs = spy.pct_change().reindex(r.index)
+    div = (r - rs).abs()
+    bad = div[div > MAX_DIVERGENCE].index
+    warn = div[(div > WARN_DIVERGENCE) & (div <= MAX_DIVERGENCE)].index
+    info = {"start": str(level.index[0].date()), "gaps_trimmed": len(big),
+            "jumps_neutralized": [f"{d.date()} índice {r.loc[d]:+.1%} vs SPY {rs.loc[d]:+.1%}" for d in bad],
+            "warnings": [f"{d.date()} índice {r.loc[d]:+.1%} vs SPY {rs.loc[d]:+.1%}" for d in warn]}
+    if len(bad):
+        r.loc[bad] = 0.0
+        level = level.iloc[0] * (1 + r.fillna(0.0)).cumprod()
+    return level, info
+
+
 def evaluate(levels: pd.DataFrame, spy: pd.Series, rf_annual: pd.Series, n_boot: int = 2000) -> dict:
-    sparse = {c: sampling_days(levels[c]) for c in levels}
-    for c, d in sparse.items():
-        if d > 3:
-            print(f"AVISO: {c} no es diario (mediana {d:.0f} días entre datos); costes por roll aproximados")
     spy = spy.dropna()
+    quality = {}
+    for c in levels:
+        clean, info = clean_level(levels[c], spy, c)
+        quality[c] = info
+        levels = levels.drop(columns=c).join(clean.rename(c), how="outer")
+        if sampling_days(clean) > 3:
+            raise ValueError(f"{c}: sigue sin ser diario tras limpiar")
     bench_d = spy.pct_change().iloc[1:]
     results = {}
     for spec in SPECS:
@@ -213,6 +246,7 @@ def evaluate(levels: pd.DataFrame, spy: pd.Series, rf_annual: pd.Series, n_boot:
             out[f"monthly_{scen}"] = s.returns
         out["monthly_bench"] = b.returns
         results[spec.id] = out
+    results["_data_quality"] = quality
     # 007e se juzga también contra 007a en los mismos meses (el filtro debe aportar)
     a, e = results["007a"]["monthly_estres"], results["007e"]["monthly_estres"]
     common = a.index.intersection(e.index)
@@ -225,23 +259,34 @@ def evaluate(levels: pd.DataFrame, spy: pd.Series, rf_annual: pd.Series, n_boot:
     return results
 
 
+def _strategies(results: dict):
+    return [(k, r) for k, r in results.items() if not k.startswith("_")]
+
+
 def print_report(results: dict) -> None:
+    q = results.pop("_data_quality", {})
+    for c, info in q.items():
+        if info["gaps_trimmed"] or info["jumps_neutralized"] or info["warnings"]:
+            print(f"DATOS {c}: desde {info['start']}, huecos recortados {info['gaps_trimmed']}, "
+                  f"saltos anulados {info['jumps_neutralized']}, avisos {info['warnings']}")
+    results["_data_quality"] = q
+    print()
     print(f"N global = {N_TRIALS}. Benchmark: SPY buy & hold (retorno total), mismos meses.")
     print("Métricas mensuales. Sharpe en exceso de rf. Costes 'estres' = 3 pb por pata y transacción.\n")
     hdr = f"{'id':5s} {'proxy':5s} {'desde':8s} {'CAGR':>6s} {'Vol':>6s} {'Sharpe':>6s} {'B&H':>5s} {'ΔSh IC95%':>16s} {'DSR':>5s} {'MaxDD':>7s} {'B&H':>7s} {'peor mes':>8s} {'CVaR5':>6s} {'gate':>8s}"
     print(hdr)
-    for k, r in results.items():
+    for k, r in _strategies(results):
         v = r["costs"]["estres"]
         S, B, vb, T = v["summary"], v["benchmark_summary"], v["vs_benchmark"], v["tails"]
         print(f"{k:5s} {r['spec']['index']:5s} {S['start'][:7]:8s} {S['cagr']:6.1%} {S['vol']:6.1%} {S['sharpe']:6.2f} "
               f"{B['sharpe']:5.2f} [{vb['ci_low']:+.2f},{vb['ci_high']:+.2f}] {v['dsr']:5.2f} {S['max_dd']:7.1%} "
               f"{B['max_dd']:7.1%} {T['worst_month']:8.1%} {T['cvar5_month']:6.1%} {r['gate_paper']:>8s}")
     print("\nCon costes base (1 pb): Sharpe / veredicto primario")
-    for k, r in results.items():
+    for k, r in _strategies(results):
         v = r["costs"]["base"]
         print(f"  {k}: Sharpe {v['summary']['sharpe']:.2f}  ΔSh {v['vs_benchmark']['diff']:+.2f}  {v['verdict']}")
     print("\nColas y episodios (costes estrés):")
-    for k, r in results.items():
+    for k, r in _strategies(results):
         v = r["costs"]["estres"]
         T, E, BE = v["tails"], v["episodes"], v["benchmark_episodes"]
         eps = "  ".join(f"{n.split(' ')[0]} {E[n]:+.1%}/{BE[n]:+.1%}" for n in E if E[n] is not None)
@@ -266,7 +311,7 @@ def run(data_dir: Path = DATA_DIR, reports_dir: Path = REPORTS_DIR, download: bo
 
     reports_dir.mkdir(parents=True, exist_ok=True)
     monthly = {}
-    for k, r in results.items():
+    for k, r in _strategies(results):
         monthly[k] = r.pop("monthly_estres")
         r.pop("monthly_base")
         monthly[f"bench_{k}"] = r.pop("monthly_bench")
