@@ -720,3 +720,27 @@ Pre-registro en `fa24e29`. Código: `src/qr/studies/e026_vrp.py`, `scripts/e026_
 - **Por qué:** un solo mes decide el resultado. En marzo de 2020 la realizada de 21 sesiones fue tan alta que el predictor (VIX²/12 − RV) se hundió y el modelo pronosticó otro desplome justo antes del rebote de abril-junio. Sin ese mes (diagnóstico **posterior**, no cambia nada) el R²_OS sería +9,3%. Un predictor cuyo veredicto depende de una observación no es operable. BTZ usaron realizada intradía de 5 minutos, que en las crisis es menos extrema que la de cierres diarios; la versión intradía no se puede reproducir con los datos del proyecto. In-sample, la relación ni siquiera es significativa (t = 0,75).
 - **Conclusión de la fase 4:** la prima existe y es grande (4 puntos de vol, 85% de los meses), pero su distribución es la de vender un seguro: skew de −9 y meses de −30 a −54 puntos. Con [007] (vender opciones con colateral no supera a SPY en Sharpe tras costes) y esta prueba (la prima tampoco sirve como señal de timing), **nada de la fase 4 va a paper**. Lo que sí queda: la VRP es una herramienta de riesgo y de dimensionamiento (el short de vol solo tiene sentido con riesgo definido y pequeño), y la fase 2 dejó lista la medida con cadenas reales para cuando haya histórico de IBKR.
 - **Siguiente paso:** cerrar la fase 0 (informe estándar de validación por estrategia), que sigue abierta, o pasar a la fase 5 (13F como filtro del momentum). N = 48.
+
+### [027] Fase 0: informe estándar y reevaluación de las estrategias previas en Dow y cripto — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar los datos del Dow y de cripto y de ejecutar nada. **9 pruebas → N = 57.**
+- **0.1, hecho antes de este pre-registro:** `qr.reports.standard_report` genera para cada estrategia un `report.md`, un `report.json` y dos figuras: frente a B&H del mismo universo (completo, IS y OOS), DSR con N, IC bootstrap del Sharpe, del ΔSharpe pareado y del ΔMaxDD, nula de desplazamiento, costes de estrés, peor mes, CVaR y años. Tests en `tests/test_reports.py`. Este estudio es su primer uso.
+- **Para qué:** las instrucciones del proyecto parten de afirmaciones del pipeline anterior que nunca se validaron en este repo: "SMA+ADX mejora el Sharpe en Dow pero no en cripto" y "el selector de régimen mejora el Sharpe OOS en Dow y empeora en cripto". [004] y [009]-[012] probaron reglas parecidas sobre ETFs; aquí se prueban en los universos originales.
+- **Universos:**
+  - **Dow:** los 30 componentes a 2023-12-29 sin DOW (Dow Inc. cotiza desde 2019): AAPL, AMGN, AXP, BA, CAT, CRM, CSCO, CVX, DIS, GS, HD, HON, IBM, INTC, JNJ, JPM, KO, MCD, MMM, MRK, MSFT, NKE, PG, TRV, UNH, V, VZ, WBA, WMT (29). Desde que cotizan todos (V, 2008-03). **Sesgo de supervivencia declarado:** son los que estaban en el índice al final, no los de cada fecha. Infla tanto la estrategia como el benchmark (que usa los mismos 29), así que afecta más al nivel que a la comparación, pero favorece a las reglas que compran lo que sube. No se puede corregir con datos gratuitos (las acciones que salieron, como GE, AIG o C antes de su caída, tienen precios, pero la composición histórica exacta habría que reconstruirla a mano).
+  - **Cripto:** BTC-USD y ETH-USD de Yahoo, calendario de 7 días, desde que hay los dos (2017-11). Solo 6 años y 2 activos.
+- **Reglas (parámetros canónicos de [004] y [009]-[012], sin ajustar), 1/N por activo, ejecución al cierre de t+1:**
+  - a. SMA 20/50: largo si SMA20 > SMA50, si no caja.
+  - b. a + ADX(14) > 20.
+  - c. RSI + Bollinger (20, 2σ, RSI(14) < 30; sale al cruzar la media).
+  - d. Momentum cross-sectional 12-1, top 5 de 29, mensual (solo Dow: con 2 activos no tiene sentido).
+  - e. Selector de régimen (ADX + pendiente de SMA50, de `qr.strategies.regime`).
+  - Dow: a-e (5 pruebas). Cripto: a, b, c, e (4). **Total 9.**
+- **Benchmark:** equiponderado con rebalanceo mensual del mismo universo. **Costes:** 3 pb por lado en acciones y 25 pb en cripto (`costs.py`); estrés ×3. rf: ^IRX.
+- **Partición:** las reglas no tienen parámetros que ajustar, así que todo el periodo es evaluación. Se informa también IS/OOS (Dow: corte en 2017-01; cripto: 2021-01) para ver la estabilidad, y nada más.
+- **Criterio (el de siempre):** DSR ≥ 0,95 con N = 57 e IC95% del ΔSharpe pareado frente al benchmark > 0.
+- **Diagnósticos sin efecto en el veredicto** (las afirmaciones heredadas): ΔSharpe de b frente a a, y de e frente a a, en cada universo, con IC bootstrap pareado.
+- **Predicciones:**
+  - **0 de 9 pasan.**
+  - Dow: todas las de tendencia (a, b, e) con menos Sharpe y menos MaxDD que el benchmark; la d, con Sharpe parecido al benchmark (el sesgo de supervivencia la ayuda); la c, la peor (invertida poco tiempo).
+  - Cripto: a y b con ΔSharpe puntual > 0 frente a B&H (evitan parte de 2018 y 2022), pero con IC que incluye 0.
+  - Afirmaciones heredadas: b − a > 0 en Dow y < 0 en cripto **en la estimación puntual**, ambas con IC que incluye 0. e − a: no se distingue de 0 en ninguno de los dos.
