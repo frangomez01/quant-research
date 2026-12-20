@@ -2,7 +2,14 @@ import numpy as np
 import pandas as pd
 
 from qr.backtest.checks import assert_no_lookahead
-from qr.studies.e014_aggressive import cagr_rows, lever, max_dd, monthly_blend, solve_L, tsmom_ls
+from qr.studies.e014_aggressive import (
+    cagr_rows,
+    lever,
+    max_dd,
+    monthly_blend,
+    solve_L,
+    tsmom_ls,
+)
 
 
 def test_lever_one_is_identity():

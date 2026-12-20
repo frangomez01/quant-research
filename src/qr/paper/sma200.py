@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import pandas as pd
-from ib_async import IB, Order, Stock, StartupFetch
+from ib_async import IB, Order, StartupFetch, Stock
 
 from qr.broker.paper import check_accounts, check_endpoint
 from qr.data.calendar import sessions
@@ -164,7 +164,7 @@ class PaperTrader:
         t = self.ib.reqMktData(c, "", snapshot=True)
         self.ib.sleep(3)
         for x in (t.midpoint(), t.close):
-            if x is not None and x == x and 0.5 < x < 2.0:
+            if x is not None and not math.isnan(x) and 0.5 < x < 2.0:
                 return float(x)
         return None
 
@@ -184,7 +184,7 @@ class PaperTrader:
         t = self.ib.reqMktData(self.contract, "", snapshot=True)
         self.ib.sleep(3)
         for x in (t.last, t.marketPrice(), t.close):
-            if x is not None and x == x and x > 0:
+            if x is not None and not math.isnan(x) and x > 0:
                 return float(x)
         raise TradingGuardError("sin precio de SPY")
 

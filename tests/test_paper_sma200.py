@@ -2,7 +2,14 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("ib_async")
-from qr.paper.sma200 import Decision, TradingGuardError, check_order, decide, in_window, signal_from_closes
+from qr.paper.sma200 import (
+    Decision,
+    TradingGuardError,
+    check_order,
+    decide,
+    in_window,
+    signal_from_closes,
+)
 
 
 def closes(up: bool) -> pd.Series:
@@ -31,8 +38,8 @@ def test_band_avoids_small_trades():
 
 
 def test_guards():
-    base = dict(date="2025-01-01", prev_close=1, sma200=1, signal=1, target_lev=2, netliq=100_000, price=400.0,
-                lev_before=0)
+    base = {"date": "2025-01-01", "prev_close": 1, "sma200": 1, "signal": 1, "target_lev": 2, "netliq": 100_000,
+            "price": 400.0, "lev_before": 0}
     with pytest.raises(TradingGuardError):
         check_order(Decision(**base, pos_before=0, target_qty=600, order_qty=600))  # 2,4×
     with pytest.raises(TradingGuardError):

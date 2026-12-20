@@ -32,6 +32,11 @@ def sma200_sleeves(prices: pd.DataFrame, n: int = 200) -> pd.DataFrame:
     return w.where((first | change) & on.notna().all(axis=1))
 
 
+def _sharpe(x: pd.Series, rf: pd.Series) -> float:
+    e = x - rf
+    return float(np.sqrt(252) * e.mean() / e.std())
+
+
 def run(reports_dir: Path = ROOT / "reports", n_boot: int = 1000) -> int:
     rf_ann = load_rf()
     px = load_prices(TICKERS)
@@ -54,7 +59,7 @@ def run(reports_dir: Path = ROOT / "reports", n_boot: int = 1000) -> int:
         r1 = run_backtest(one, tg1, cost_vector([t]), rf_ann).slice(start).returns
         bb = one[t].pct_change().reindex(r1.index)
         rr = rf_d.reindex(r1.index)
-        sh = lambda x: float(np.sqrt(252) * (x - rr).mean() / (x - rr).std())  # noqa: E731
+        sh = lambda x: float(np.sqrt(252) * (x - rr).mean() / (x - rr).std())
         v["por_activo"][t] = {"sharpe": sh(r1), "sharpe_bh": sh(bb),
                               "maxdd": float(e14.max_dd(r1.to_numpy())[0]), "maxdd_bh": float(e14.max_dd(bb.fillna(0).to_numpy())[0])}
     reports_dir.mkdir(parents=True, exist_ok=True)
