@@ -12,14 +12,14 @@ import sys
 
 from ib_async import Forex, MarketOrder
 
-from qr.paper.sma200 import PaperTrader
+from qr.paper.sma200 import PaperTrader, cash_by_currency
 
 if __name__ == "__main__":
     t = PaperTrader()
     try:
-        cash = {v.currency: float(v.value) for v in t.ib.accountValues(t.account) if v.tag == "CashBalance"}
+        cash = cash_by_currency(t.values())
         eur = math.floor(cash.get("EUR", 0.0) * 0.995)  # margen para comisiones
-        print({k: round(v) for k, v in cash.items() if k != "BASE"}, "-> vender EUR", eur)
+        print({k: round(v) for k, v in cash.items()}, "-> vender EUR", eur)
         if eur > 0 and "--enviar" in sys.argv:
             c = t.ib.qualifyContracts(Forex("EURUSD"))[0]
             tr = t.ib.placeOrder(c, MarketOrder("SELL", eur, account=t.account, orderRef="qr-fx"))

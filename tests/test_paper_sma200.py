@@ -54,3 +54,17 @@ def test_netliq_usd_and_eur():
     assert abs(netliq_usd(eur) - 1_000_000 / 0.85) < 1e-6
     with pytest.raises(TradingGuardError):
         netliq_usd([("NetLiquidation", "EUR", "1000")])
+
+
+def test_netliq_ledger_tags_and_eurusd_quote():
+    from qr.paper.sma200 import cash_by_currency, check_usd_funded, netliq_usd
+    vals = [("$LEDGER-NetLiquidation", "EUR", "1000000"), ("$LEDGER-NetLiquidation", "BASE", "1000000"),
+            ("$LEDGER-CashBalance", "EUR", "1000000"), ("$LEDGER-ExchangeRate", "EUR", "1")]
+    with pytest.raises(TradingGuardError):
+        netliq_usd(vals)                       # sin tipo USD ni cotización: no opera
+    assert netliq_usd(vals, eurusd=1.10) == pytest.approx(1_100_000)
+    assert cash_by_currency(vals) == {"EUR": 1_000_000.0}
+    with pytest.raises(TradingGuardError):
+        check_usd_funded(cash_by_currency(vals), 0, 1_100_000, 1.10)
+    check_usd_funded({"USD": 1_100_000.0}, 0, 1_100_000, 1.10)
+    check_usd_funded({"EUR": 1_000_000.0}, 100, 1_100_000, 1.10)  # ya invertido: no bloquea

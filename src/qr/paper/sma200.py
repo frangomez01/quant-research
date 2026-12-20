@@ -96,16 +96,40 @@ def append_csv(row: dict, path: Path) -> None:
     pd.DataFrame([row]).to_csv(path, mode="a", header=not path.exists(), index=False)
 
 
-def netliq_usd(values: list[tuple[str, str, str]]) -> float:
-    """values = (tag, currency, value) de accountValues. ExchangeRate[USD] = unidades de base por 1 USD."""
-    nl = {c: float(v) for t, c, v in values if t == "NetLiquidation" and c not in ("", "BASE")}
+def _tag(t: str) -> str:
+    return t.split("-", 1)[1] if t.startswith("$LEDGER-") else t
+
+
+def netliq_usd(values: list[tuple[str, str, str]], eurusd: float | None = None) -> float:
+    """NetLiq en USD a partir de (tag, currency, value) de accountValues.
+
+    Acepta etiquetas con y sin el prefijo `$LEDGER-`. Si la base no es USD, usa ExchangeRate[USD]
+    (unidades de base por 1 USD) o, si la cuenta no lo da y la base es EUR, la cotización `eurusd`.
+    """
+    nl = {c: float(v) for t, c, v in values if _tag(t) == "NetLiquidation" and c not in ("", "BASE")}
     if "USD" in nl:
         return nl["USD"]
-    fx = {c: float(v) for t, c, v in values if t == "ExchangeRate"}
-    if len(nl) != 1 or "USD" not in fx or fx["USD"] <= 0:
-        raise TradingGuardError(f"no se puede expresar NetLiq en USD: NetLiq {sorted(nl)}, tipos {sorted(fx)}")
-    (_, base_value), = nl.items()
-    return base_value / fx["USD"]
+    if len(nl) != 1:
+        raise TradingGuardError(f"no se puede expresar NetLiq en USD: NetLiq {sorted(nl)}")
+    (base, value), = nl.items()
+    fx = {c: float(v) for t, c, v in values if _tag(t) == "ExchangeRate"}
+    if fx.get("USD", 0) > 0:
+        return value / fx["USD"]
+    if base == "EUR" and eurusd and 0.5 < eurusd < 2.0:
+        return value * eurusd
+    raise TradingGuardError(f"no se puede expresar NetLiq en USD: base {base}, sin tipo de cambio válido")
+
+
+def cash_by_currency(values: list[tuple[str, str, str]]) -> dict[str, float]:
+    return {c: float(v) for t, c, v in values if _tag(t) == "CashBalance" and c not in ("", "BASE")}
+
+
+def check_usd_funded(cash: dict[str, float], position: int, netliq_usd_value: float, eurusd: float | None) -> None:
+    """Sin posición, el saldo debe estar en USD: con EUR, comprar 2× pide ~2× en USD y añade riesgo EUR/USD."""
+    if position != 0:
+        return
+    if cash.get("USD", 0.0) < 0.5 * netliq_usd_value:
+        raise TradingGuardError("el saldo paper sigue en EUR: conviértelo a USD (scripts/paper_fx_to_usd.py) antes de operar")
 
 
 class PaperTrader:
@@ -129,9 +153,28 @@ class PaperTrader:
                                          barSizeSetting="1 day", whatToShow="ADJUSTED_LAST", useRTH=True)
         return pd.Series({pd.Timestamp(b.date): b.close for b in bars}).sort_index()
 
+    def values(self) -> list[tuple[str, str, str]]:
+        return [(v.tag, v.currency, v.value) for v in self.ib.accountValues(self.account)]
+
+    def eurusd(self) -> float | None:
+        """Cotización EUR.USD reciente (tiempo real o retrasada); None si no hay ninguna válida."""
+        from ib_async import Forex
+        c = self.ib.qualifyContracts(Forex("EURUSD"))[0]
+        self.ib.reqMarketDataType(4)
+        t = self.ib.reqMktData(c, "", snapshot=True)
+        self.ib.sleep(3)
+        for x in (t.midpoint(), t.close):
+            if x is not None and x == x and 0.5 < x < 2.0:
+                return float(x)
+        return None
+
     def netliq(self) -> float:
-        """NetLiq en USD. Si la cuenta tiene otra divisa base (p. ej. EUR), se convierte con el ExchangeRate de IBKR."""
-        return netliq_usd([(v.tag, v.currency, v.value) for v in self.ib.accountValues(self.account)])
+        """NetLiq en USD. Si la base es EUR, convierte con ExchangeRate de la cuenta o con EUR.USD."""
+        vals = self.values()
+        try:
+            return netliq_usd(vals)
+        except TradingGuardError:
+            return netliq_usd(vals, self.eurusd())
 
     def position(self) -> int:
         return int(sum(p.position for p in self.ib.positions(self.account) if p.contract.symbol == SYMBOL))
@@ -175,7 +218,9 @@ def run_once(now: pd.Timestamp | None = None, dry_run: bool = False) -> Decision
     t = PaperTrader()
     try:
         t.record_fills()
-        d = decide(date, t.closes(), t.netliq(), t.price(), t.position())
+        pos, nl = t.position(), t.netliq()
+        check_usd_funded(cash_by_currency(t.values()), pos, nl, t.eurusd())
+        d = decide(date, t.closes(), nl, t.price(), pos)
         row = asdict(d) | {"status": "dry_run" if dry_run else ("sin_orden" if d.order_qty == 0 else "enviada")}
         if d.order_qty and not dry_run:
             trade = t.place_moc(d)
