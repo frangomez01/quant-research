@@ -1,0 +1,47 @@
+import pandas as pd
+import pytest
+
+pytest.importorskip("ib_async")
+from qr.paper.sma200 import Decision, TradingGuardError, check_order, decide, in_window, signal_from_closes
+
+
+def closes(up: bool) -> pd.Series:
+    ix = pd.bdate_range("2025-01-01", periods=260)
+    vals = range(100, 360) if up else range(360, 100, -1)
+    return pd.Series([float(v) for v in vals], index=ix)
+
+
+def test_signal_ignores_today():
+    c = closes(True)
+    asof = c.index[-1]
+    c2 = c.copy(); c2.iloc[-1] = 1.0  # el cierre de hoy (aún no existe) no puede influir
+    assert signal_from_closes(c, asof) == signal_from_closes(c2, asof)
+
+
+def test_decide_long_and_flat():
+    d = decide(str(closes(True).index[-1].date()), closes(True), 100_000, 400.0, 0)
+    assert d.signal == 1 and d.target_qty == 500 and d.order_qty == 500
+    d = decide(str(closes(False).index[-1].date()), closes(False), 100_000, 400.0, 500)
+    assert d.signal == 0 and d.order_qty == -500
+
+
+def test_band_avoids_small_trades():
+    d = decide(str(closes(True).index[-1].date()), closes(True), 100_000, 400.0, 490)  # 1,96×
+    assert d.order_qty == 0
+
+
+def test_guards():
+    base = dict(date="2025-01-01", prev_close=1, sma200=1, signal=1, target_lev=2, netliq=100_000, price=400.0,
+                lev_before=0)
+    with pytest.raises(TradingGuardError):
+        check_order(Decision(**base, pos_before=0, target_qty=600, order_qty=600))  # 2,4×
+    with pytest.raises(TradingGuardError):
+        check_order(Decision(**base, pos_before=0, target_qty=0, order_qty=-10))    # corto
+    with pytest.raises(TradingGuardError):
+        decide("2025-12-31", closes(True), 0.0, 400.0, 0)                            # sin saldo
+
+
+def test_window():
+    assert in_window(pd.Timestamp("2026-12-21 20:35", tz="UTC"))   # 15:35 ET, lunes
+    assert not in_window(pd.Timestamp("2026-12-21 21:00", tz="UTC"))
+    assert not in_window(pd.Timestamp("2026-12-25 20:35", tz="UTC"))  # Navidad
