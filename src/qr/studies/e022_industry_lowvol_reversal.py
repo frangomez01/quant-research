@@ -8,7 +8,13 @@ import numpy as np
 import pandas as pd
 
 from qr.data.store import ROOT
-from qr.studies.e020_industry_momentum import load_industries, load_rf_monthly, momentum_weights, run_strategy, stats
+from qr.studies.e020_industry_momentum import (
+    load_industries,
+    load_rf_monthly,
+    momentum_weights,
+    run_strategy,
+    stats,
+)
 from qr.validation.bootstrap import bootstrap_sharpe_diff
 from qr.validation.report import to_jsonable
 from qr.validation.stats import dsr
