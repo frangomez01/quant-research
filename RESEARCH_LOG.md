@@ -630,3 +630,16 @@ Escrito y commiteado antes de calcular nada con esta regla. **2 pruebas → N = 
 - **Se informa además:** retorno bruto de noche frente al de día (descomposición de B&H), por década; win rate y PF.
 - **Contaminación declarada:** el efecto es muy conocido y en este proyecto ya se vio de pasada en [019a], donde la ejecución en la apertura siguiente perdía la ventaja del IBS después de 2016. Eso apunta a que el tramo nocturno es el que rinde.
 - **Predicción:** bruto, Sharpe nocturno > B&H en las dos (sobre todo QQQ). Neto con 1,5 pb, la ventaja se reduce a la mitad o menos. Con costes ×2, retorno medio ≈ 0. **0 de 2 pasan**, sobre todo por costes y por el periodo 2016-2023.
+
+### [031] Deriva nocturna — RESULTADO — 2026-12-20
+Pre-registro en `0bc36c3`. Datos del almacén de replicación (`361b2d533350`). Salidas: `reports/e031_overnight.{json,md}`.
+
+| | Sharpe bruto (B&H) | Sharpe neto 1,5 pb (B&H) | pb por operación bruto / neto | ΔSharpe neto [IC95%] | DSR N=49 | Pasa |
+|---|---|---|---|---|---|---|
+| 031a SPY 1993-2023 | 0,70 (0,48) | -0,01 (0,48) | 3,9 / 0,9 | -0,49 [-0,78, -0,19] | 0,01 | NO |
+| 031b QQQ 1999-2023 | 0,80 (0,40) | 0,28 (0,40) | 5,3 / 2,3 | -0,12 [-0,48, +0,22] | 0,19 | NO |
+
+- **0 de 2 pasan, como predecía el pre-registro**, pero por más margen del previsto: no es que los costes reduzcan la ventaja a la mitad, es que se la comen entera. La noche media rinde 4-5 pb, y 3 pb de ida y vuelta se llevan casi todo. Con costes ×2 el retorno medio es negativo en los dos.
+- **El efecto bruto existe, pero se está apagando.** En SPY, el retorno anualizado noche/día fue de +22%/-0,5% en los 90 y de +4,4%/-5,2% en los 2000. En los 2010 pasó a +8,6%/+4,5%, y en los 2020 la noche rinde menos que el día (+5,4%/+6,2%). En 2016-2023, incluso sin costes, el Sharpe nocturno (0,55) queda por debajo de B&H (0,68). Encaja con que el efecto se publicara (Cliff et al. 2008) y se hayan lanzado ETF que lo explotan.
+- **Lo que deja:** la descomposición sirve para entender [019a]. El IBS después de 2016 depende de capturar la noche siguiente a la entrada, y esa noche ya no rinde más que el día de media. Lo que gana el IBS es la noche condicionada a un cierre débil, no la noche en general.
+- **Conclusión:** descartada como estrategia independiente. No se prueban variantes (solo días de cierre débil, futuros, otros índices): sería volver al IBS con otro nombre.

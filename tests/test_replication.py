@@ -237,3 +237,17 @@ def test_tt_tuesday_holiday_exits_next_session():
     b = _week_bars(mon_open=98.0, mon_low=97.0).drop(pd.Timestamp("2024-01-09"))
     t = turnaround_tuesday_trades(b, n=3).iloc[-1]
     assert t["exit_date"] == pd.Timestamp("2024-01-10")
+
+
+# ---------------------------------------------------------------- deriva nocturna [031]
+from qr.strategies.overnight import night_day_split, overnight_trades  # noqa: E402
+
+
+def test_overnight_returns_are_close_to_next_open():
+    b = bars([100, 102, 101], open_=[99, 101, 103])
+    tr = overnight_trades(b)
+    d = trades_to_daily(tr, b["aclose"])
+    assert d["ret"].tolist() == pytest.approx([101 / 100 - 1, 103 / 102 - 1])
+    s = night_day_split(b)
+    bh = b["aclose"].pct_change().dropna()
+    assert ((1 + s["night"]) * (1 + s["day"]) - 1).tolist() == pytest.approx(bh.tolist())
