@@ -450,3 +450,17 @@ Salida: `reports/e018_sma200_other_indices.json`. Periodo 2004-01 → 2023-12.
 - **Por activo, Sharpe de SMA200 frente a buy & hold:** QQQ 0,59 frente a 0,64; IWM 0,17 frente a 0,37; EFA 0,47 frente a 0,28; EEM 0,27 frente a 0,29. Solo mejora en EFA. El drawdown baja a la mitad en los cuatro.
 - **Predicción:** fallada en el signo puntual (esperaba ΔCAGR > 0), acertada en el skew y en el IC.
 - **Conclusión:** el SMA200 **no generaliza** a otros índices en la era operable. Reduce el drawdown y vuelve el skew positivo en todos, pero no sube el Sharpe. Apalancado a igual drawdown rinde lo mismo o menos. Junto con [015], lo más probable es que **el SMA200 sea una herramienta de riesgo y no un edge**: la ventaja grande de 1927-1993 venía en buena parte de la autocorrelación de un índice no operable. El paper de [016] sigue en marcha como prueba de ejecución; no hay que esperar de él más rentabilidad que de SPY.
+
+### [017] Resultado — 2026-12-20
+Datos de SVXY (Yahoo) y VIX3M (Cboe) descargados en el PC de fran el 2026-12-20, cortados antes de 2024. 017c se ejecutó en el PC con un parche equivalente a la corrección de `load_svxy_vix` (alinear VIX y VIX3M por fechas comunes) y de la salida JSON. Las dos correcciones están ya en el repo y se repetirá la ejecución con ese código.
+
+| | Periodo | Sharpe (SPY) | ΔSharpe [IC95%] | DSR N=38 | L* | ΔCAGR@DD [IC95%] | Skew mensual (SPY) | Pasa |
+|---|---|---|---|---|---|---|---|---|
+| 017a paridad de riesgo | 2006-06 → 2023 | 0,60 (0,51) | +0,09 [-0,32, +0,50] | 0,64 | 3,0 (tope) | +1,6 [-9,0, +11,0] | -0,21 (-0,58) | NO |
+| 017b sectores defensivos | 1999-01 → 2023 | 0,44 (0,38) | +0,06 [-0,16, +0,27] | 0,51 | 1,51 | +1,2 [-4,0, +6,7] | -0,63 (-0,46) | NO |
+| 017c SPY + satélite VIX | 2011-10 → 2023 | 0,87 (0,83) | | 0,80 | | +4,0 [-3,9, +8,1] | -0,39 (-0,36) | NO |
+
+- **Predicciones:** acertadas en el veredicto (0 de 3), en el IC de 017a y 017b y en el skew de 017c. Falladas en el skew de 017b (peor que SPY) y en el ΔCAGR puntual de 017c (+4,0, cuando esperaba ≈ 0).
+- **017c depende de un día.** La señal pasó a *backwardation* el 2018-02-02, así que la estrategia salió de SVXY al cierre del 5 de febrero, justo antes de que cayera un -83% el día 6. Aun así, ese día 5 perdió un -8,4% y cerró 2018 en -14,4%, frente al -4,6% de SPY. Con un día más de retraso en la señal, el resultado habría sido muy distinto. Además, SVXY es -0,5× desde 2018: lo anterior no representa el producto actual. **Se descarta.**
+- **017a:** necesita el tope de 3× y la ventaja viene del mercado alcista de bonos. Es lo que avisaba el pre-registro.
+- **Conclusión:** ninguna de las primas por aversión al apalancamiento ni la venta de volatilidad pasa con estos datos. N = 39 tras [018].

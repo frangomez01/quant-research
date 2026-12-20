@@ -73,8 +73,9 @@ def load_svxy_vix() -> tuple[pd.Series, pd.Series]:
     svxy = pd.read_csv(SVXY_PATH, index_col="date", parse_dates=True)["adj_close"]
     vix = parse_cboe_csv(cboe_path("VIX").read_text(encoding="utf-8"), "VIX")
     vix3m = parse_cboe_csv(cboe_path("VIX3M").read_text(encoding="utf-8"), "VIX3M")
-    contango = (vix < vix3m).where(pd.concat([vix, vix3m], axis=1).notna().all(axis=1))
-    return svxy.loc[svxy.index < HOLDOUT_START], contango.loc[contango.index < HOLDOUT_START].dropna()
+    both = pd.concat([vix.rename("VIX"), vix3m.rename("VIX3M")], axis=1, join="inner").dropna()
+    contango = (both["VIX"] < both["VIX3M"]).astype(float)
+    return svxy.loc[svxy.index < HOLDOUT_START], contango.loc[contango.index < HOLDOUT_START]
 
 
 def series(include_vix: bool = True) -> tuple[dict[str, pd.Series], dict]:
@@ -102,7 +103,7 @@ def series(include_vix: bool = True) -> tuple[dict[str, pd.Series], dict]:
         r_sv = both["SVXY"].pct_change()
         extra["017c SPY + satélite VIX"] = {
             "dias_en_contango": float(contango.reindex(both.index).mean()),
-            "peores_dias": res.returns.nsmallest(5).round(4).astype(float).to_dict(),
+            "peores_dias": {str(d.date()): round(float(x), 4) for d, x in res.returns.nsmallest(5).items()},
             "svxy_peor_dia": float(r_sv.min()), "svxy_peor_dia_fecha": str(r_sv.idxmin().date())}
     return out, extra
 
