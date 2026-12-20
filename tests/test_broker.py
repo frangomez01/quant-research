@@ -158,3 +158,36 @@ def test_captured_today_ignores_captures_outside_window(tmp_path):
     assert not captured_today("SPY", now, tmp_path)
     (folder / "20261221T160900Z.parquet").touch()
     assert captured_today("SPY", now, tmp_path)
+
+
+def test_intraday_chunks_resume_and_stop_on_empty(tmp_path):
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    from qr.broker.history import Pacer
+    from qr.broker.intraday import fetch_chunks, load_chunks
+
+    calls = []
+
+    class FakeIB:
+        def reqHistoricalData(self, contract, endDateTime, **kw):
+            calls.append(endDateTime)
+            end = pd.Timestamp(endDateTime.replace("-", " "), tz="UTC")
+            if end < pd.Timestamp("2023-10-01", tz="UTC"):
+                return []
+            return [SimpleNamespace(date=end - pd.Timedelta(hours=h), open=1, high=2, low=0.5, close=1.5) for h in range(3)]
+
+        def sleep(self, s):
+            pass
+
+    pacer = Pacer(gap=0, sleep=lambda s: None)
+    fetch_chunks(FakeIB(), None, "X", "BID", "1 hour", pd.Timestamp("2020-01-01"), pd.Timestamp("2024-01-01", tz="UTC"),
+                 pacer=pacer, out_dir=tmp_path, max_empty=2, log=lambda m: None)
+    assert len(calls) == 6                     # ene, dic, nov, oct con datos; sep y ago vacíos → para
+    n = len(calls)
+    fetch_chunks(FakeIB(), None, "X", "BID", "1 hour", pd.Timestamp("2020-01-01"), pd.Timestamp("2024-01-01", tz="UTC"),
+                 pacer=pacer, out_dir=tmp_path, max_empty=2, log=lambda m: None)
+    assert len(calls) == n                     # reanuda sin volver a pedir
+    df = load_chunks("X", tmp_path)
+    assert len(df) == 12 and df.index.is_monotonic_increasing
