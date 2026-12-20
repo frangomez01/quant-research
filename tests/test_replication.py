@@ -251,3 +251,51 @@ def test_overnight_returns_are_close_to_next_open():
     s = night_day_split(b)
     bh = b["aclose"].pct_change().dropna()
     assert ((1 + s["night"]) * (1 + s["day"]) - 1).tolist() == pytest.approx(bh.tolist())
+
+
+# ---------------------------------------------------------------- ruptura del rango [019c]
+from qr.strategies.range_breakout import range_breakout_trades, server_time  # noqa: E402
+
+
+def _fx_day(path_mid, spread=0.02, day="2024-01-10"):
+    """Barras horarias desde las 00:00 servidor (17:00 NY del día anterior, invierno = 22:00 UTC)."""
+    t0 = pd.Timestamp(day) - pd.Timedelta(hours=2)      # 00:00 servidor = 22:00 UTC del día anterior (invierno)
+    idx = pd.date_range(t0, periods=len(path_mid), freq="h", tz="UTC")
+    o, h, lo, c = (np.array([p[k] for p in path_mid], float) for k in range(4))
+    bid = pd.DataFrame({"open": o, "high": h, "low": lo, "close": c}, index=idx)
+    return bid, bid + spread
+
+
+def test_server_time_is_ny_plus_7():
+    t = pd.DatetimeIndex([pd.Timestamp("2024-01-09 22:00", tz="UTC"), pd.Timestamp("2024-07-09 21:00", tz="UTC")])
+    assert list(server_time(t).hour) == [0, 0]
+
+
+def test_breakout_long_then_close_at_21():
+    flat = [(100, 100.5, 99.5, 100)] * 6                 # rango 99.5-100.5
+    sess = [(100, 100.2, 99.8, 100)] * 2 + [(100.2, 101, 100.1, 100.9)] + [(100.9, 101.2, 100.8, 101)] * 12
+    bid, ask = _fx_day(flat + sess + [(101.1, 101.2, 101, 101.1)] * 3)
+    tr = range_breakout_trades(bid, ask)
+    t = tr.iloc[0]
+    assert t["side"] == 1 and t["entry_px"] == pytest.approx(100.5)     # el ask toca 100.5 dentro de la barra
+    assert t["exit_px"] == pytest.approx(101.1)                          # bid de apertura de la barra de las 21:00
+
+
+def test_breakout_short_stopped_and_worst_case_same_bar():
+    flat = [(100, 100.5, 99.5, 100)] * 6
+    sess = [(99.6, 99.7, 99.3, 99.4), (99.4, 100.6, 99.3, 100.5)] + [(100.5, 100.6, 100.4, 100.5)] * 13
+    bid, ask = _fx_day(flat + sess + [(100.5, 100.6, 100.4, 100.5)] * 3)
+    t = range_breakout_trades(bid, ask, slip=0.01).iloc[0]
+    assert t["side"] == -1 and t["entry_px"] == pytest.approx(99.49)
+    assert t["exit_px"] == pytest.approx(100.51)                          # stop en el máximo + deslizamiento
+    # entrada y stop en la misma barra → stop
+    sess2 = [(100, 100.9, 99.2, 100)] + [(100, 100.1, 99.9, 100)] * 14
+    bid2, ask2 = _fx_day(flat + sess2 + [(100, 100.1, 99.9, 100)] * 3)
+    t2 = range_breakout_trades(bid2, ask2).iloc[0]
+    assert t2["side"] * (t2["exit_px"] / t2["entry_px"] - 1) < 0
+
+
+def test_no_breakout_no_trade():
+    flat = [(100, 100.5, 99.5, 100)] * 6
+    bid, ask = _fx_day(flat + [(100, 100.2, 99.8, 100)] * 18, spread=0.0)
+    assert range_breakout_trades(bid, ask).empty
