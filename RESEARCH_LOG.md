@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 25 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013])
+**Contador global de pruebas (N):** 33 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -329,3 +329,23 @@ Datos de precios `58c48b003d28`, pre-registro en el commit `bb3b11b`. Salidas: `
 - **Predicciones:** acertadas en A, en la aportación del COT y en el criterio alpha. No se previó que pasaran la puerta. El fallo es de diseño: se eligió un benchmark con un activo que pierde por construcción.
 - **Recomendación:** no llevar el selector a paper pese a cumplir la letra de la puerta. Para próximas fichas, la puerta debe exigir también batir a la cesta sin su peor activo. No se cambia de forma retroactiva.
 - **Conclusión de la fase 3:** el COT, usado con su fecha de publicación y con estos umbrales, no corrige el selector. Fase cerrada. Con esto queda también reevaluado el selector de régimen (fase 0), con regla reconstruida y sobre ETFs, no sobre acciones del Dow ni cripto.
+
+### [014] Rama agresiva: asimetría positiva y CAGR a igual drawdown — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de programar el estudio y de ver ningún resultado. **8 pruebas sin parrilla → N = 25 + 8 = 33.** Holdout 2024+ sellado.
+- **Motivo (petición de fran):** el Sharpe castiga igual la volatilidad al alza que a la baja y no dice nada del tamaño. Pregunta: ¿alguna estrategia, apalancada hasta tener **el mismo drawdown que SPY**, gana más que SPY? Si una estrategia tiene menos drawdown por unidad de riesgo (asimetría positiva, salida en bajistas largas), apalancarla puede dar más CAGR con el mismo peor momento. Todas las estrategias previas compartían un patrón: igual Sharpe, mucho menos drawdown. Esta entrada mide si ese patrón vale dinero.
+- **Hipótesis económica común:** (1) el trend following cobra la infrarreacción y los flujos de cobertura, y su tramo **corto** gana en bajistas prolongadas (crisis alpha: asimetría positiva); (2) la venta de puts cobra la prima de volatilidad pero pierde en saltos: su pérdida y la ganancia del trend llegan en momentos distintos, así que combinadas tienen menos drawdown que por separado; (3) la volatilidad se agrupa y las caídas largas ocurren bajo la media de 200 sesiones (Faber 2007, Gayed y Bilello 2016): fuera del mercado ahí, el lastre del apalancamiento baja.
+- **Apalancamiento y coste:** r_L = L·r − (L−1)·(rf + 1,5% anual), rebalanceo diario a L constante, con coste 3 pb sobre el nocional que hay que rehacer cada día (L·|L−1|·|r|). 1,5% = financiación de IBKR Pro para cuentas pequeñas; con futuros sería menor, así que es conservador. Cortos: 0,5% anual de préstamo sobre el nocional vendido, además de `costs.py`.
+- **Métrica principal, CAGR@DD:** se busca L* ∈ [0, 3] tal que el MaxDD diario de r_L iguale el de SPY buy & hold en el mismo periodo; si con L = 3 sigue teniendo menos drawdown, se queda en 3. Se compara su CAGR con la de SPY. L* se elige mirando el periodo entero: es una **medida de riesgo comparable, no una regla operable** (el tamaño se fijaría a priori en paper).
+- **Criterio rama agresiva (los tres):** (1) IC95% de ΔCAGR@DD > 0, bootstrap estacionario pareado (bloque medio 20 sesiones, 1000 réplicas, L* recalculado en cada réplica contra el MaxDD de SPY en esa réplica); (2) skew de los retornos mensuales de la estrategia > skew de SPY; (3) esperanza tras costes > 0: retorno mensual medio en exceso de rf > 0. Se informa también si L* ≤ 2 (posible con margen Reg-T en ETFs) o > 2 (exige futuros).
+- **Se informa además, sin ser criterio:** Sharpe, DSR con N = 33 (para hablar de edge hace falta DSR ≥ 0,95), MaxDD, peor mes, y para el trend el porcentaje de operaciones ganadoras y el ratio ganancia media / pérdida media.
+- **Pruebas** (costes de estrés en las de opciones, 3 pb por pata y transacción; `costs.py` ×1 en ETFs):
+  | id | Estrategia | Periodo |
+  |---|---|---|
+  | 014a | Trend largo/corto en los 10 ETFs de UNIVERSE: signo del retorno a 12 meses, peso ∝ 1/vol 60d, cartera escalada a 10% de vol con la covarianza de 60d (bruto máximo 3), señal el primer día de mes | 2007-02 → 2023-12 |
+  | 014b | 50% SPY + 50% 014a, rebalanceo mensual | igual |
+  | 014c | 1/3 SPY + 1/3 PUT (007a) + 1/3 014a, rebalanceo mensual | 2007-02 → 2023-12 |
+  | 014d | SPY si cierre > SMA200, si no T-bills; señal diaria, ejecución t+1 | 1994-01 → 2023-12 |
+  | 014e-h | Reevaluación con CAGR@DD de 005 (defensiva), 007a, 007d y 007e, tal y como se ejecutaron | sus periodos |
+- **Contaminación declarada:** 014a usa la especificación canónica (Moskowitz, Ooi y Pedersen 2012), pero [004] y [005] ya vieron el tramo largo de estos ETFs; el tramo corto no se ha visto. 014d se parece a 4c (SMA 50/200). 014e-h ya se vieron con otro criterio: cuentan en N porque un criterio nuevo es otra oportunidad de encontrar algo por azar.
+- **Predicciones:** (2) skew > SPY se cumple en 014a, 014b, 014d y 005; (1) **0 de 8** con IC > 0, aunque varias tendrán ΔCAGR@DD puntual positivo (014a-d, 005). Con 17 años y 2-3 bajistas, el drawdown es una sola observación y el IC será ancho.
+- **Si alguna pasa:** paper con apalancamiento fijado a priori (L = mínimo de 2 y L* redondeado a la baja) y ficha nueva. Si ninguna pasa, la conclusión será que la reducción de drawdown de estas reglas no compensa el coste de apalancarlas de forma demostrable.
