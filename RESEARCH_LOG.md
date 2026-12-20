@@ -349,3 +349,26 @@ Escrito y commiteado antes de programar el estudio y de ver ningún resultado. *
 - **Contaminación declarada:** 014a usa la especificación canónica (Moskowitz, Ooi y Pedersen 2012), pero [004] y [005] ya vieron el tramo largo de estos ETFs; el tramo corto no se ha visto. 014d se parece a 4c (SMA 50/200). 014e-h ya se vieron con otro criterio: cuentan en N porque un criterio nuevo es otra oportunidad de encontrar algo por azar.
 - **Predicciones:** (2) skew > SPY se cumple en 014a, 014b, 014d y 005; (1) **0 de 8** con IC > 0, aunque varias tendrán ΔCAGR@DD puntual positivo (014a-d, 005). Con 17 años y 2-3 bajistas, el drawdown es una sola observación y el IC será ancho.
 - **Si alguna pasa:** paper con apalancamiento fijado a priori (L = mínimo de 2 y L* redondeado a la baja) y ficha nueva. Si ninguna pasa, la conclusión será que la reducción de drawdown de estas reglas no compensa el coste de apalancarlas de forma demostrable.
+
+### [014] Rama agresiva — RESULTADO — 2026-12-20
+Pre-registro en `92ab55e`. Datos de precios `58c48b003d28` y Cboe de [007]. Salidas: `reports/e014_aggressive.{json,csv}`, `reports/e014_aggressive_equity.csv`. Bootstrap de 1000 réplicas.
+
+| id | Desde | Sharpe (SPY) | DSR N=33 | MaxDD 1× | L* | CAGR a L* | CAGR SPY | ΔCAGR@DD [IC95%] | Skew mensual (SPY) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 014a Trend L/S | 2007-03 | 0,43 (0,50) | 0,37 | -33% | 1,75 | 7,0% | 9,6% | -2,6 [-13,7, +12,9] | 0,00 (-0,56) | NO |
+| 014b 50 SPY + 50 trend | 2007-03 | 0,60 (0,50) | 0,63 | -27% | 2,27 | 12,7% | 9,6% | +3,1 [-5,0, +9,2] | -0,49 (-0,56) | NO |
+| 014c SPY + PUT + trend | 2007-03 | 0,54 (0,50) | 0,54 | -29% | 2,07 | 10,5% | 9,6% | +0,9 [-5,1, +5,0] | -0,89 (-0,56) | NO |
+| 014d SPY > SMA200 | 1994-01 | 0,55 (0,48) | 0,82 | -22% | 2,61 | 13,0% | 10,0% | +2,9 [-5,4, +10,1] | -0,15 (-0,57) | NO |
+| 014e = 005 defensiva | 2007-03 | 0,52 (0,50) | 0,50 | -17% | 3,00 (tope) | 7,6% | 9,6% | -2,0 [-9,2, +6,2] | -0,37 (-0,56) | NO |
+| 014f = 007a put | 2007-01 | 0,37 (0,50) | 0,27 | -37% | 1,58 | 6,1% | 9,5% | -3,4 [-7,7, +0,8] | -1,61 (-0,55) | NO |
+| 014g = 007d collar | 2008-09 | 0,52 (0,53) | 0,46 | -20% | 2,96 | 10,3% | 10,0% | +0,3 [-7,5, +8,9] | -0,26 (-0,95) | NO |
+| 014h = 007e put+VRP | 2007-02 | 0,49 (0,49) | 0,46 | -28% | 2,18 | 8,9% | 9,4% | -0,5 [-8,6, +12,5] | -2,08 (-0,55) | NO |
+
+La esperanza tras costes es positiva en las 8. Pasa el criterio de skew: 014a, b, d, e y g.
+
+- **Veredicto: 0 de 8 pasan.** Ninguna tiene IC de ΔCAGR@DD por encima de 0, como predecía el pre-registro. Las cuatro con ΔCAGR puntual positivo son 014b (+3,1), 014d (+2,9), 014c (+0,9) y 014g (+0,3). En las cuatro, el IC va de unos -5 a +9 puntos.
+- **014a, el caso "pocos aciertos grandes" de fran:** acierta el 42% de las 214 operaciones y gana 2,8 veces lo que pierde, con una esperanza por operación positiva (+0,49% del capital). Aun así, apalancado al drawdown de SPY rinde 2,6 puntos menos al año. El perfil es correcto (2008 +16,5%, 2022 +13%) pero no basta: pierde en 2009, 2016, 2018 y 2020, y su MaxDD (-33% de 2018 a 2020 con 12% de volatilidad) es demasiado grande para lo que rinde. Su skew mensual es ~0, no positivo: con 10 ETFs y frecuencia mensual no aparece la convexidad de los CTA.
+- **014b y 014d son lo más prometedor hasta ahora, pero no son evidencia.** Combinar SPY con trend sube el Sharpe de 0,50 a 0,60, porque el trend gana justo cuando SPY cae. SMA200 apalancado 2,6× rinde 13,0% frente al 10,0% de SPY con el mismo -55%. Las dos tienen un IC de ±7 puntos: con 17-30 años y 2-3 bajistas, el MaxDD es una sola observación. Además, L* se eligió a posteriori; en el bootstrap, L* va de 1,0 a 2,6 en 014d.
+- **Las reevaluaciones confirman [007]:** vender puts (014f, 014h) tiene skew muy negativo y, a igual drawdown, rinde menos que SPY. El collar (014g) empata. La defensiva (014e) toca el tope de 3× y aun así rinde menos.
+- **Lección para la rama agresiva:** apalancar una estrategia con poco drawdown no fabrica rentabilidad si el Sharpe no es mayor. Las que mejoran a igual drawdown son las que **suben el Sharpe de la cartera** al combinarse con renta variable (014b) o al salir en bajistas largas (014d). Esto confirma lo que se explicó a fran sobre el Sharpe como "motor": el tamaño es una decisión aparte.
+- **Siguiente paso:** el problema es de potencia estadística, no de parámetros. Ajustar umbrales sería data mining. La única forma honesta de avanzar con 014b y 014d es **más historia independiente**: mercado de EE. UU. desde 1926 (Ken French, retorno total diario), un periodo que este proyecto no ha usado nunca. Va en [015] con pre-registro.
