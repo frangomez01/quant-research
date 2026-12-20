@@ -440,3 +440,13 @@ Escrito antes de programarlo. **1 prueba → N = 39.**
 - **Benchmark:** cesta equiponderada de los 4 ETFs con rebalanceo mensual, en el mismo periodo (2004-02 → 2023-12, tras 200 sesiones de EEM). El CAGR@DD se mide contra el MaxDD de esa cesta, no contra el de SPY.
 - **Criterios:** los de [014]; DSR con N = 39.
 - **Predicción:** ΔCAGR@DD puntual > 0 y skew > cesta, pero IC que incluye 0. Si el IC fuera > 0, sería la primera prueba de que el SMA200 generaliza fuera de SPY en la era operable.
+
+### [018] SMA200 en otros índices — RESULTADO — 2026-12-20
+Salida: `reports/e018_sma200_other_indices.json`. Periodo 2004-01 → 2023-12.
+| | Sharpe | ΔSharpe [IC95%] | DSR N=39 | MaxDD 1× | L* | CAGR a L* (cesta) | ΔCAGR@DD [IC95%] | Skew mensual (cesta) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| SMA200 en QQQ, IWM, EFA y EEM | 0,44 (0,42) | +0,03 [-0,28, +0,34] | 0,42 | -20% (cesta -58%) | 3,0 (tope) | 8,0% (8,5%) | -0,5 [-8,2, +10,1] | +0,46 (-0,51) | NO |
+
+- **Por activo, Sharpe de SMA200 frente a buy & hold:** QQQ 0,59 frente a 0,64; IWM 0,17 frente a 0,37; EFA 0,47 frente a 0,28; EEM 0,27 frente a 0,29. Solo mejora en EFA. El drawdown baja a la mitad en los cuatro.
+- **Predicción:** fallada en el signo puntual (esperaba ΔCAGR > 0), acertada en el skew y en el IC.
+- **Conclusión:** el SMA200 **no generaliza** a otros índices en la era operable. Reduce el drawdown y vuelve el skew positivo en todos, pero no sube el Sharpe. Apalancado a igual drawdown rinde lo mismo o menos. Junto con [015], lo más probable es que **el SMA200 sea una herramienta de riesgo y no un edge**: la ventaja grande de 1927-1993 venía en buena parte de la autocorrelación de un índice no operable. El paper de [016] sigue en marcha como prueba de ejecución; no hay que esperar de él más rentabilidad que de SPY.
