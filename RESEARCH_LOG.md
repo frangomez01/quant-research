@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 35 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015])
+**Contador global de pruebas (N):** 38 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -418,3 +418,16 @@ Pre-registro en `a0a45b8`. Datos: French `F-F_Research_Data_Factors_daily` (CRSP
 - **Protecciones:** solo localhost, solo puertos paper y cuentas DU (si no, se desconecta); solo SPY, solo MOC, nunca en corto y nunca por encima de 2,2× NetLiq. No se usa nunca con cuenta real.
 - **Qué mide y qué no:** con 5-7 cambios al año, 3-6 meses no dicen nada del edge. Lo que se mide: (1) el deslizamiento entre el cierre y el precio MOC ejecutado; (2) las comisiones; (3) el coste de margen real frente al RF + 1,5% supuesto; (4) que la señal en vivo coincide con la del backtest el mismo día. Se revisa cada mes con `data/paper/sma200_journal.csv` y `sma200_fills.csv`.
 - **Requisitos:** IB Gateway paper abierto de 21:30 a 22:45 (hora de Madrid) los días de mercado, "Read-Only API" desactivado en Gateway, y saldo virtual en la cuenta paper.
+
+### [017] Primas por aversión al apalancamiento y venta de volatilidad como satélite — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de programar y de descargar SVXY/VIX3M. **3 pruebas sin parrilla → N = 38.** Mismo criterio que [014]: CAGR@DD frente a SPY, con IC > 0, skew > SPY y esperanza > 0. Se informan también el ΔSharpe pareado y el DSR con N = 38. Holdout sellado. Las estrategias que lleva el hilo de replicación de redes (IBS, Turnaround Tuesday, breakout de USD/JPY y momentum a 12 meses) no se duplican aquí.
+- **Hipótesis A, aversión al apalancamiento** (Frazzini y Pedersen 2014; Asness, Frazzini y Pedersen 2012): muchos inversores no pueden o no quieren apalancarse. Para buscar más retorno compran activos de beta alta y dejan los de beta y volatilidad bajas con más Sharpe. Quien sí puede apalancarse cobra esa diferencia. Encaja con el criterio CAGR@DD, que apalanca por construcción.
+  - **017a, paridad de riesgo:** SPY, TLT, GLD y DBC (acciones, bonos largos, oro y materias primas), con peso ∝ 1/vol de 60 días, normalizados a suma 1 y rebalanceo mensual. Periodo 2006-05 → 2023-12. **Riesgo declarado:** 2006-2021 es un mercado alcista de bonos, lo que favorece la estrategia; 2022 la castiga.
+  - **017b, sectores defensivos:** cesta equiponderada de XLP, XLU y XLV (consumo básico, utilities y salud), con rebalanceo mensual. Periodo 1999-01 → 2023-12. Es la versión con sectores del low-beta.
+- **Hipótesis B, prima de la estructura temporal del VIX** (Simon y Campasano 2014): quien compra cobertura paga para que los futuros del VIX converjan a la baja cuando hay contango. Es una prima con skew muy negativo, por eso va como satélite pequeño.
+  - **017c:** 85% SPY + 15% SVXY cuando VIX < VIX3M al cierre de t (contango), con ejecución en t+1; si no hay contango, ese 15% pasa a T-bills. Rebalanceo cuando cambia la señal y el primer día de cada mes. Se usa SVXY tal como cotizó: -1× hasta feb-2018 y -0,5× después. Periodo 2011-10 → 2023-12, que incluye el 5-feb-2018. Datos: precios ajustados de SVXY (IBKR/Yahoo) y VIX3M de Cboe, descargados en el PC de fran. Costes: 5 pb por lado en SVXY.
+- **Predicciones:**
+  - 017a: ΔCAGR@DD puntual > 0 e IC que incluye 0. 2022 se lleva buena parte de la ventaja.
+  - 017b: IC que incluye 0, con skew > SPY.
+  - 017c: ΔCAGR puntual ≈ 0 o negativo, **skew < SPY** (falla el criterio 2), y febrero de 2018 y marzo de 2020 como peores episodios.
+  - **0 de 3 pasan.**
