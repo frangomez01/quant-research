@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 49 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 2 de deriva nocturna en [031])
+**Contador global de pruebas (N):** 51 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 2 de momentum intradía en [030], 2 de deriva nocturna en [031])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -643,3 +643,15 @@ Pre-registro en `0bc36c3`. Datos del almacén de replicación (`361b2d533350`). 
 - **El efecto bruto existe, pero se está apagando.** En SPY, el retorno anualizado noche/día fue de +22%/-0,5% en los 90 y de +4,4%/-5,2% en los 2000. En los 2010 pasó a +8,6%/+4,5%, y en los 2020 la noche rinde menos que el día (+5,4%/+6,2%). En 2016-2023, incluso sin costes, el Sharpe nocturno (0,55) queda por debajo de B&H (0,68). Encaja con que el efecto se publicara (Cliff et al. 2008) y se hayan lanzado ETF que lo explotan.
 - **Lo que deja:** la descomposición sirve para entender [019a]. El IBS después de 2016 depende de capturar la noche siguiente a la entrada, y esa noche ya no rinde más que el día de media. Lo que gana el IBS es la noche condicionada a un cierre débil, no la noche en general.
 - **Conclusión:** descartada como estrategia independiente. No se prueban variantes (solo días de cierre débil, futuros, otros índices): sería volver al IBS con otro nombre.
+
+### [030] Momentum intradía del mercado en SPY — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de tener los datos intradía (la descarga de IBKR está en marcha en el PC de fran). **2 pruebas → N = 51.** Holdout 2024+ sellado: la descarga termina el 2023-12-31.
+- **Hipótesis económica:** el retorno desde el cierre anterior hasta la primera media hora predice el de la última media hora (Gao, Han, Li y Zhou 2018, JFE). Explicaciones: cobertura gamma de los dealers de opciones y rebalanceo de ETF apalancados al cierre, que compran tras días alcistas y venden tras bajistas (Baltussen, Da, Lammers y Martens 2021, JFE), y operadores que esperan al final del día para informarse. Encaja con [019a]: lo que funciona en EE. UU. parece ligado a los flujos de fin de sesión.
+- **Datos:** barras de 30 minutos de SPY (TRADES, solo horario regular) de IBKR, desde donde empiecen hasta 2023-12-31. r1 = cierre de la barra de las 9:30 (precio de las 10:00) / cierre de la sesión anterior − 1; r13 = cierre de la sesión / apertura de la barra de las 15:30 − 1. Días con sesión corta (cierre a las 13:00), excluidos.
+- **Reglas:**
+  - **030a:** a las 15:30, largo si r1 > 0 y corto si r1 < 0; se cierra al cierre (MOC). Es la regla del paper.
+  - **030b:** solo el lado largo (r1 > 0), para quien no puede ponerse corto.
+- **Costes:** 1,5 pb por lado como base (la entrada cruza un spread de 1 centavo, ~0,2 pb; la salida va a la subasta de cierre; comisión y tasas ~0,4 pb; más un colchón por impacto). Repetición con ×2 y ×3.
+- **Criterio:** igual que [031]. En el periodo completo, DSR ≥ 0,95 con N = 51 **e** IC95% de ΔSharpe frente a B&H de SPY > 0, **y** Sharpe > B&H en la mitad pre-publicación (hasta 2013) y en la posterior (2014-2023) por separado, **y** retorno medio > 0 con costes ×2. La exposición es de 30 minutos al día: el Sharpe es la comparación justa; la CAGR será pequeña sin apalancamiento.
+- **Se informa además:** el R² de la regresión r13 ~ r1 por subperiodo, y el resultado condicionado a días de volatilidad alta (tercil superior del rango del día anterior), que es donde el paper y Baltussen et al. encuentran el efecto. Esto último es diagnóstico, no cuenta como prueba.
+- **Predicción:** en bruto, Sharpe positivo y mayor en la mitad pre-publicación. Neto, el retorno medio por operación (unos 2-3 pb en el paper) queda cerca de 0 con 3 pb de ida y vuelta. **0 de 2 pasan.** Si alguna pasa, primero se buscará look-ahead en la alineación de barras (la de las 9:30 tiene que estar cerrada antes de usarla, y el cierre de la sesión no puede entrar en r1).
