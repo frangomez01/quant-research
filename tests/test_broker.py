@@ -191,3 +191,48 @@ def test_intraday_chunks_resume_and_stop_on_empty(tmp_path):
     assert len(calls) == n                     # reanuda sin volver a pedir
     df = load_chunks("X", tmp_path)
     assert len(df) == 12 and df.index.is_monotonic_increasing
+
+
+def test_intraday_permission_error_saves_nothing(tmp_path):
+    import pandas as pd
+    import pytest
+
+    from qr.broker.history import Pacer
+    from qr.broker.intraday import DataPermissionError, fetch_chunks
+
+    class Ev(list):
+        def __iadd__(self, f):
+            self.append(f)
+            return self
+
+    class FakeIB:
+        errorEvent = Ev()
+
+        def reqHistoricalData(self, *a, **kw):
+            for f in self.errorEvent:
+                f(1, 162, "Historical Market Data Service error message:The required market data packages are not subscribed")
+            return []
+
+        def sleep(self, s):
+            pass
+
+    with pytest.raises(DataPermissionError):
+        fetch_chunks(FakeIB(), None, "FX", "BID", "1 hour", pd.Timestamp("2020-01-01"),
+                     pd.Timestamp("2024-01-01", tz="UTC"), pacer=Pacer(gap=0, sleep=lambda s: None),
+                     out_dir=tmp_path, log=lambda m: None)
+    assert not list((tmp_path / "FX").glob("*.parquet"))
+
+
+def test_dukascopy_decode_roundtrip():
+    import lzma
+    import struct
+
+    import pandas as pd
+
+    from qr.data.dukascopy import decode
+
+    recs = [(0, 150000, 150100, 149900, 150200, 1.0), (3600, 150100, 150050, 150000, 150150, 2.0)]
+    raw = lzma.compress(b"".join(struct.pack(">5if", *r) for r in recs), format=lzma.FORMAT_ALONE)
+    df = decode(raw, pd.Timestamp("2020-02-01"), "USDJPY")
+    assert df["open"].tolist() == [150.0, 150.1] and df["high"].tolist() == [150.2, 150.15]
+    assert df["time"].iloc[1] == pd.Timestamp("2020-02-01 01:00", tz="UTC")

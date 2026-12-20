@@ -15,6 +15,11 @@ from qr.data.store import DATA_DIR
 from .history import Pacer
 
 INTRADAY_DIR = DATA_DIR / "raw" / "ibkr" / "intraday"
+NO_PERMISSION = ("not subscribed", "no market data permissions", "market data permission")
+
+
+class DataPermissionError(RuntimeError):
+    """IBKR no da datos por falta de suscripción: no se guarda nada y se para."""
 
 
 def bars_to_frame(bars: list) -> pd.DataFrame:
@@ -35,16 +40,26 @@ def fetch_chunks(ib, contract, name: str, what: str, bar_size: str, start: pd.Ti
     pacer = pacer or Pacer(sleep=ib.sleep)
     t, empty = pd.Timestamp(end).tz_convert("UTC") if pd.Timestamp(end).tzinfo else pd.Timestamp(end, tz="UTC"), 0
     start = pd.Timestamp(start, tz="UTC") if pd.Timestamp(start).tzinfo is None else pd.Timestamp(start)
+    errors: list[str] = []
+
+    def on_error(req_id, code, msg, *args):
+        errors.append(f"{code} {msg}")
+
+    if hasattr(ib, "errorEvent"):
+        ib.errorEvent += on_error
     while t > start:
         path = folder / f"{t:%Y%m%d}.parquet"
         if path.exists():
             empty = 0 if len(pd.read_parquet(path)) else empty + 1
         else:
             pacer.wait()
+            errors.clear()
             bars = ib.reqHistoricalData(contract, endDateTime=t.strftime("%Y%m%d-%H:%M:%S"), durationStr=duration,
                                         barSizeSetting=bar_size, whatToShow=what, useRTH=use_rth, formatDate=2,
                                         timeout=180)
             df = bars_to_frame(bars or [])
+            if df.empty and any(k in e.lower() for e in errors for k in NO_PERMISSION):
+                raise DataPermissionError(f"{name}: {errors[-1]}")
             df.to_parquet(path, index=False)
             empty = 0 if len(df) else empty + 1
             log(f"{name} {t:%Y-%m-%d}: {len(df)} barras")

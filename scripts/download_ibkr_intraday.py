@@ -12,7 +12,7 @@ import sys
 import pandas as pd
 from ib_async import Forex, Stock
 
-from qr.broker.intraday import INTRADAY_DIR, fetch_chunks
+from qr.broker.intraday import INTRADAY_DIR, DataPermissionError, fetch_chunks
 from qr.broker.paper import PaperIB
 
 JOBS = [
@@ -49,7 +49,11 @@ def main() -> int:
             continue
         (c,) = ib.qualifyContracts(make())
         log(f"inicio {name}")
-        fetch_chunks(ib, c, name, what, size, pd.Timestamp(a.start), end, use_rth=rth, log=log)
+        try:
+            fetch_chunks(ib, c, name, what, size, pd.Timestamp(a.start), end, use_rth=rth, log=log)
+        except DataPermissionError as e:
+            log(f"sin permiso de datos, se salta: {e}")
+            continue
         log(f"fin {name}")
     ib.disconnect()
     return 0
