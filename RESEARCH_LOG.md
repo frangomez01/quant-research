@@ -173,6 +173,60 @@ Escrito y commiteado antes de programar y ejecutar. **1 sola configuración, sin
 - **Discrepancia a tener en cuenta:** las instrucciones describen como "estado actual" el pipeline anterior (SMA+ADX y selector en Dow/cripto, RSI+Bollinger, momentum XS). Este repo empezó de cero ([000]) y solo contiene SMA/SMA+ADX ([004]). La fase 0 incluye por tanto portar y reevaluar RSI+Bollinger, momentum XS y el selector, con pre-registro.
 - **Siguiente paso:** fase 0, tarea 1: informe estándar por estrategia (`qr.reports`).
 
+### [007] Opciones con riesgo definido: 5 fichas y backtest proxy con índices Cboe — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar los índices y de ejecutar nada. **5 configuraciones, sin parrilla → N = 13 + 5 = 18.**
+- **Fase:** adelanta parte de la fase 4 (VRP) a petición de fran, en paralelo a la fase 0. Fichas en `ideas/options/`; código en `qr.data.cboe` y `qr.studies.e007_options_proxy`.
+- **Contaminación declarada:** las reglas copian índices Cboe cuyo histórico ya está publicado y comentado (PUT, BXMD, CNDR, CLL). No es un test fuera de muestra de una idea nueva: es medir, con nuestros costes y nuestro benchmark, algo que la literatura ya vio. El holdout 2024+ sigue sellado y es lo único limpio.
+- **Hipótesis común:** la volatilidad implícita del S&P 500 supera de media a la realizada (VRP ≈ 4 puntos, 1990-2018). Vender opciones con riesgo definido cobra esa prima a cambio de cola izquierda.
+- **Fichas y proxies:**
+  | id | Regla (SPY, roll el 3er viernes, vencimiento mensual siguiente) | Proxy | Patas/mes | Nocional SPX/índice |
+  |---|---|---|---|---|
+  | 007a | Put spread vendido, corta -0,20Δ, larga -0,05Δ | PUT (ATM sin ala: proxy imperfecto) | 1 | 1 |
+  | 007b | Covered call 30Δ | BXMD | 1 | 1 |
+  | 007c | Iron condor 20Δ/5Δ | CNDR (precio a mid, 10× pérdida máx. en T-bills) | 4 | 1,7 |
+  | 007d | Collar put 95% trimestral + call 110% mensual | CLL | 1 (+1 trimestral) | 1 |
+  | 007e | 007a solo si VIX/100 > vol realizada SPY 21d al cierre previo al roll | PUT + VIX | 1 | 1 |
+- **Diseño:** índices Cboe diarios → retornos con costes → mensuales (fin de mes), desde que hay SPY (1993-02) hasta 2023-12. Benchmark: SPY buy & hold, retorno total, mismos meses. Sin parámetros ajustados: no hay walk-forward; todo el periodo es evaluación.
+- **Costes (los índices son brutos y algunos a mid):** 2 transacciones (abrir y cerrar) × patas × c × nocional relativo, el día del roll. c = 1 pb del nocional (base, ~2× semispread + comisión de una opción mensual líquida de SPY) y 3 pb (estrés). El veredicto de la puerta usa el estrés.
+- **Criterios:**
+  - Primario (alpha), igual que siempre: DSR ≥ 0,95 con N = 18 e IC95% bootstrap de ΔSharpe vs B&H > 0 (costes base).
+  - **Puerta a paper** (costes estrés), las tres a la vez: ΔSharpe puntual ≥ 0; MaxDD ≤ 0,8 × MaxDD de B&H; CVaR 5% mensual ≤ el de B&H.
+  - 007e además contra 007a en los mismos meses: si el IC de ΔSharpe incluye 0, el filtro no se adopta.
+  - Se informa también (sin ser criterio): MaxDD a igual vol que B&H, peor mes, meses hasta recuperar, episodios 2008, 2018, 2020 y 2022.
+- **Predicciones:** primario NO PASA en las 5. Puerta: 007a PASA; 007b NO PASA (drawdown casi de B&H); 007c NO PASA (Sharpe < B&H con costes); 007d NO PASA (ΔSharpe < 0); 007e no mejora a 007a.
+- **Qué NO puede decir este test:** el payoff exacto de los spreads con ala (no hay índice de put spread 20/5 con historia larga) ni nada de asignación anticipada o dividendos de SPY. Eso lo medirán las cadenas reales de IBKR.
+- **Después:** las que pasen la puerta van a paper en IBKR (fran autoriza órdenes solo en la cuenta paper), primer roll el 15-ene-2027. Antes, capturas diarias de cadena para medir el semispread real; si supera el supuesto de 1 pb, se repite el proxy con el coste medido (y se anota aquí). El paper (3-6 observaciones mensuales) valida ejecución y costes, no edge.
+- **Descartada sin probar:** calendar spreads, por falta de evidencia a nivel índice y de datos (ver `ideas/options/README.md`).
+
+### [007] Enmienda de datos (no es variante nueva; N sigue en 18) — 2026-12-20
+Escrita **después** de ver una primera ejecución con datos defectuosos y **antes** de la definitiva. Se declara para que quede constancia.
+- **Fallo 1:** `PUT_History.csv` de Cboe solo tiene 7 filas sueltas entre 1991 y 2006; es diario desde 2007-01-03. El estudio metía años enteros en un solo "mes" (enero 2001 +71,7%, skew mensual +6,85). El control por mediana de días entre datos no lo detectó.
+- **Fallo 2:** `CLL_History.csv` cae -19,8% el 2009-10-16 con SPY a -0,75% y no lo recupera: imposible para un collar sin apalancamiento. Se trata como salto de nivel (error o empalme de la serie). Aviso adicional sin corregir: 2020-03-02, CLL +12,4% vs SPY +4,3%.
+- **Regla añadida (`clean_level`), solo para índices de estrategia (el VIX no se toca):** se empieza tras el último hueco de más de 15 días naturales; un día cuyo retorno se aleja más de un 10% del intervalo [0, r_SPY] se anula (retorno 0); entre 5% y 10% solo se avisa. Justificación: con delta entre 0 y 1 y sin apalancamiento el retorno diario cae cerca de ese intervalo; un índice plano con SPY a -11% (put que protege, condor con delta ~0) es legítimo.
+- **Historia de la regla, por transparencia:** una primera versión (|r_índice − r_SPY| > 10%, hueco > 10 días, aplicada también al VIX) era errónea: destrozaba el VIX (007e sin operar ningún mes), anulaba días buenos de CNDR y CLL en 2008 y 2020, y cortaba CLL hasta 2013 por un hueco de 11 días. El umbral de 15 días se eligió después de ver eso (decisión a posteriori); 007d no pasa con ninguno de los dos.
+- **Consecuencia:** 007a y 007e solo tienen 2007-2023 (17 años, una crisis grande). La primera ejecución marcaba PASA en 007e: era un artefacto de los datos y no cuenta.
+
+### [007] Opciones con riesgo definido — RESULTADO — 2026-12-20
+Commit aa3ef47, ejecutado en el PC de fran. Datos Cboe descargados el 2026-12-20, cortados antes de 2024. Costes de estrés (3 pb por pata y transacción) salvo donde se indica.
+
+| id | Proxy | Desde | CAGR | Vol | Sharpe | Sharpe B&H | ΔSharpe IC95% | DSR | MaxDD | MaxDD B&H | Peor mes | CVaR5% mes (B&H) | Puerta |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 007a | PUT | 2007-01 | 5,4% | 11,3% | 0,43 | 0,58 | [-0,43, +0,07] | 0,47 | -33,0% | -50,8% | -17,7% | 8,7% (9,9%) | NO PASA |
+| 007b | BXMD | 1993-02 | 8,6% | 12,9% | 0,53 | 0,56 | [-0,16, +0,08] | 0,84 | -43,3% | -50,8% | -15,6% | 9,0% (9,6%) | NO PASA |
+| 007c | CNDR | 1993-02 | -0,9% | 7,0% | -0,44 | 0,56 | [-1,54, -0,49] | 0,00 | -57,3% | -50,8% | -8,8% | 6,1% (9,6%) | NO PASA |
+| 007d | CLL | 2008-09 | 6,5% | 11,3% | 0,54 | 0,68 | [-0,44, +0,12] | 0,60 | -17,1% | -35,7% | -9,2% | 6,5% (10,0%) | NO PASA |
+| 007e | PUT+VIX | 2007-02 | 6,4% | 10,1% | 0,56 | 0,58 | [-0,59, +0,67] | 0,64 | -26,4% | -50,8% | -19,5% | 7,6% (9,9%) | NO PASA |
+
+- **Costes base (1 pb):** Sharpe 0,47 / 0,56 / 0,04 / 0,60 / 0,60. Primario (DSR ≥ 0,95, N=18): **0/5 pasan**.
+- **Puerta a paper: 0/5.** 007a, 007d y 007e cumplen drawdown y CVaR pero tienen menos Sharpe que B&H; 007b no cumple ni el drawdown (0,85 × B&H); 007c pierde dinero (coste de estrés 4,9% anual y Sharpe 0,04 incluso con coste base).
+- **007e vs 007a** (mismos meses): ΔSharpe +0,14, IC95% [-0,29, +0,74]. El filtro de VRP no se adopta. En feb-mar 2020 perdió más que SPY (-25,5% vs -19,4%): el filtro no protege de un crash que empieza dentro del mes.
+- **Predicciones:** acertadas en el primario (0/5) y en 007b, 007c, 007d y 007e. **Fallada en 007a**: esperaba que pasara la puerta y tiene ΔSharpe -0,15. Con la muestra limpia (2007-2023) el put writing rinde por debajo de B&H en Sharpe, como ya decía la ficha de Cboe desde 2007 (0,50 vs 0,59).
+- **Lectura:** en este periodo, vender opciones del S&P **reduce el riesgo** (menos drawdown y menos CVaR en 007a, 007d y 007e) pero **no mejora el retorno por unidad de riesgo**. La VRP existe, pero lo que cobra un vendedor sistemático mensual, después de costes y de las pérdidas de 2008 y 2020, no supera a tener SPY. Mismo patrón que [004] y [005]: herramientas de riesgo, no alpha. Al igualar la volatilidad con la de B&H, el MaxDD de 007a es -44% y el de 007e -40%: la reducción de drawdown viene sobre todo de tener menos exposición.
+- **Límites:** PUT es un put vendido con colateral, no el spread 20Δ/5Δ: la versión con riesgo definido sigue sin probar. PUT solo es útil desde 2007 (17 años, 2 crisis grandes). CLL tiene un salto anulado (2009-10-16) y un +12,4% sospechoso que se ha dejado (2020-03-02, favorece a 007d). El umbral de hueco de 15 días se eligió a posteriori.
+- **Decisión según el pre-registro:** ninguna pasa a paper como estrategia. No se retoca ninguna para que pase: una variante nueva iría con ficha nueva y N sube.
+- **Siguiente paso:** seguir capturando cadenas de SPY a diario con IBKR. Eso sirve para medir los costes reales y para empezar un histórico propio con el que, dentro de 12 meses o más, probar el put spread de verdad en vez de con PUT.
+- **Decisión de fran (2026-12-20):** no hay paper con estas estrategias. Se capturan cadenas de SPY a diario (solo lectura) para medir costes y acumular histórico propio; el put spread 20Δ/5Δ se probará con esas cadenas cuando haya ≥ 12 meses, con ficha nueva.
+
 ### [008] Conexión IBKR paper adelantada desde la fase 6 — 2026-12-20
 - **Fase:** infraestructura (sin prueba; no suma a N).
 - **Motivo:** el histórico de opciones es caro; cuanto antes se capturen cadenas propias, antes hay datos para la fase 2.
