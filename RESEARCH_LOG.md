@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 48 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -692,3 +692,31 @@ Escrito y commiteado antes de descargar el VIX y el S&P 500 o de calcular nada. 
   - **Criterio:** R²_OS de Campbell-Thompson > 0 **y** p < 0,05 en el test de Clark-West (HAC). Diagnósticos sin efecto en el veredicto: β in-sample 1990-2023 con t HAC; horizonte de 1 mes; 2000-2011 frente a 2012-2023.
   - **Contaminación declarada:** BTZ (2009) usó 1990-2007, que solapa con esta muestra; la literatura posterior encontró la relación más débil fuera de muestra. No he mirado ningún dato de este periodo para esta prueba.
   - **Predicción B:** R²_OS entre −1% y +3%, Clark-West p > 0,05. **NO PASA.**
+
+### [026] Prima de riesgo de volatilidad del S&P 500 — RESULTADO — 2026-12-20
+Pre-registro en `fa24e29`. Código: `src/qr/studies/e026_vrp.py`, `scripts/e026_vrp.py` (descarga ^VIX, ^GSPC e ^IRX de Yahoo en `data/raw/vrp/`). Tests: `tests/test_e026.py` (realizada futura y pasada, sin look-ahead en la previsión, HAC y Clark-West con señal y sin ella). Salida: `reports/e026_vrp.json`, `reports/figures/e026_*.png`. 406 meses, 1990-01 → 2023-10 (el último con sus 21 sesiones antes del holdout).
+
+**Parte A (descriptiva)**
+
+| Predicción | Resultado | Veredicto |
+|---|---|---|
+| A1. VIX − RV medio entre +3 y +5 puntos; positivo en el 80-90% de los meses | +4,1 puntos (mediana +4,7); positivo en el 84,5% | Cumplida |
+| A2. Skew de VRP_var < −3; peor mes oct-2008 o feb/mar-2020 con RV − VIX > 30 | Skew −8,9 (curtosis 107). Peor mes: feb-2020, VIX 40,1 y realizada posterior 94,5 (**−54 puntos**); después sep-2008 (−43) y ago-2008 (−34) | Cumplida |
+| A3. Short de varianza: Sharpe > 1 sin costes; peor mes > 15 × la mediana; con 1 punto de coste, Sharpe < mitad | Sharpe 1,60 → 1,02 con coste (−36%, no la mitad). Peor mes (ago-2008) = 12,6 × la ganancia mediana (17,4 con coste). Gana en el 84% de los meses | 1 de 3 |
+| A4. ≥ 5 de los 10 peores meses empiezan con VIX < mediana (18,0) | 2 de 10 (3 de 10 ordenando por pérdida relativa, diagnóstico posterior) | **Falla** |
+
+- **Por cuartiles de VIX:** la prima media sube con el nivel (2,9 → 4,2 → 4,4 → 5,0 puntos) y la cola empeora más deprisa (percentil 5: −2,8 → −1,4 → −7,5 → −9,4). El porcentaje de meses positivos es casi igual (81-87%). Vender vol cuando el VIX está alto cobra más, pero con más riesgo de cola, no menos.
+- **A4, lo que enseña:** me equivoqué con la idea de que las pérdidas "no avisan". Las grandes (2008, 2011, 2020) empiezan con el VIX ya en 20-40, no en calma; las de VIX bajo (jul-2015, ene-2018) son más pequeñas. En la práctica es igual de peligroso: el VIX alto también es cuando la prima parece más atractiva.
+- **Unidades:** el short de varianza se mide como P&L/K. No es una curva de capital: con nocional igual al capital, agosto de 2008 se lleva tres veces el nocional. Las versiones con capital y colateral son los índices de [007] (PUT: Sharpe 0,43 frente a 0,58 de B&H, MaxDD −33%).
+
+**Parte B (prueba, N = 48): VRP ex-ante → retorno del S&P 500 a 3 meses**
+
+| | β (t HAC) in-sample 1990-2023 | R² IS | R²_OS 2000-2023 | Clark-West t (p) | R²_OS 2000-2011 / 2012-2023 |
+|---|---|---|---|---|---|
+| 3 meses (prueba) | 2,99 (0,75) | 1,8% | **−15,4%** | 0,88 (0,19) | +15,6% / −84% |
+| 1 mes (diagnóstico) | 1,16 (0,49) | 0,8% | −16,7% | −0,06 (0,52) | +9,4% / −57% |
+
+- **NO PASA.** Se cumple el veredicto predicho, pero el R²_OS cae muy por debajo del rango que esperaba (−1% a +3%).
+- **Por qué:** un solo mes decide el resultado. En marzo de 2020 la realizada de 21 sesiones fue tan alta que el predictor (VIX²/12 − RV) se hundió y el modelo pronosticó otro desplome justo antes del rebote de abril-junio. Sin ese mes (diagnóstico **posterior**, no cambia nada) el R²_OS sería +9,3%. Un predictor cuyo veredicto depende de una observación no es operable. BTZ usaron realizada intradía de 5 minutos, que en las crisis es menos extrema que la de cierres diarios; la versión intradía no se puede reproducir con los datos del proyecto. In-sample, la relación ni siquiera es significativa (t = 0,75).
+- **Conclusión de la fase 4:** la prima existe y es grande (4 puntos de vol, 85% de los meses), pero su distribución es la de vender un seguro: skew de −9 y meses de −30 a −54 puntos. Con [007] (vender opciones con colateral no supera a SPY en Sharpe tras costes) y esta prueba (la prima tampoco sirve como señal de timing), **nada de la fase 4 va a paper**. Lo que sí queda: la VRP es una herramienta de riesgo y de dimensionamiento (el short de vol solo tiene sentido con riesgo definido y pequeño), y la fase 2 dejó lista la medida con cadenas reales para cuando haya histórico de IBKR.
+- **Siguiente paso:** cerrar la fase 0 (informe estándar de validación por estrategia), que sigue abierta, o pasar a la fase 5 (13F como filtro del momentum). N = 48.
