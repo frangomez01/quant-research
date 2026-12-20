@@ -205,3 +205,23 @@ Escrita **después** de ver una primera ejecución con datos defectuosos y **ant
 - **Regla añadida (`clean_level`), solo para índices de estrategia (el VIX no se toca):** se empieza tras el último hueco de más de 15 días naturales; un día cuyo retorno se aleja más de un 10% del intervalo [0, r_SPY] se anula (retorno 0); entre 5% y 10% solo se avisa. Justificación: con delta entre 0 y 1 y sin apalancamiento el retorno diario cae cerca de ese intervalo; un índice plano con SPY a -11% (put que protege, condor con delta ~0) es legítimo.
 - **Historia de la regla, por transparencia:** una primera versión (|r_índice − r_SPY| > 10%, hueco > 10 días, aplicada también al VIX) era errónea: destrozaba el VIX (007e sin operar ningún mes), anulaba días buenos de CNDR y CLL en 2008 y 2020, y cortaba CLL hasta 2013 por un hueco de 11 días. El umbral de 15 días se eligió después de ver eso (decisión a posteriori); 007d no pasa con ninguno de los dos.
 - **Consecuencia:** 007a y 007e solo tienen 2007-2023 (17 años, una crisis grande). La primera ejecución marcaba PASA en 007e: era un artefacto de los datos y no cuenta.
+
+### [007] Opciones con riesgo definido — RESULTADO — 2026-12-20
+Commit aa3ef47, ejecutado en el PC de fran. Datos Cboe descargados el 2026-12-20, cortados antes de 2024. Costes de estrés (3 pb por pata y transacción) salvo donde se indica.
+
+| id | Proxy | Desde | CAGR | Vol | Sharpe | Sharpe B&H | ΔSharpe IC95% | DSR | MaxDD | MaxDD B&H | Peor mes | CVaR5% mes (B&H) | Puerta |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 007a | PUT | 2007-01 | 5,4% | 11,3% | 0,43 | 0,58 | [-0,43, +0,07] | 0,47 | -33,0% | -50,8% | -17,7% | 8,7% (9,9%) | NO PASA |
+| 007b | BXMD | 1993-02 | 8,6% | 12,9% | 0,53 | 0,56 | [-0,16, +0,08] | 0,84 | -43,3% | -50,8% | -15,6% | 9,0% (9,6%) | NO PASA |
+| 007c | CNDR | 1993-02 | -0,9% | 7,0% | -0,44 | 0,56 | [-1,54, -0,49] | 0,00 | -57,3% | -50,8% | -8,8% | 6,1% (9,6%) | NO PASA |
+| 007d | CLL | 2008-09 | 6,5% | 11,3% | 0,54 | 0,68 | [-0,44, +0,12] | 0,60 | -17,1% | -35,7% | -9,2% | 6,5% (10,0%) | NO PASA |
+| 007e | PUT+VIX | 2007-02 | 6,4% | 10,1% | 0,56 | 0,58 | [-0,59, +0,67] | 0,64 | -26,4% | -50,8% | -19,5% | 7,6% (9,9%) | NO PASA |
+
+- **Costes base (1 pb):** Sharpe 0,47 / 0,56 / 0,04 / 0,60 / 0,60. Primario (DSR ≥ 0,95, N=18): **0/5 pasan**.
+- **Puerta a paper: 0/5.** 007a, 007d y 007e cumplen drawdown y CVaR pero tienen menos Sharpe que B&H; 007b no cumple ni el drawdown (0,85 × B&H); 007c pierde dinero (coste de estrés 4,9% anual y Sharpe 0,04 incluso con coste base).
+- **007e vs 007a** (mismos meses): ΔSharpe +0,14, IC95% [-0,29, +0,74]. El filtro de VRP no se adopta. En feb-mar 2020 perdió más que SPY (-25,5% vs -19,4%): el filtro no protege de un crash que empieza dentro del mes.
+- **Predicciones:** acertadas en el primario (0/5) y en 007b, 007c, 007d y 007e. **Fallada en 007a**: esperaba que pasara la puerta y tiene ΔSharpe -0,15. Con la muestra limpia (2007-2023) el put writing rinde por debajo de B&H en Sharpe, como ya decía la ficha de Cboe desde 2007 (0,50 vs 0,59).
+- **Lectura:** en este periodo, vender opciones del S&P **reduce el riesgo** (menos drawdown y menos CVaR en 007a, 007d y 007e) pero **no mejora el retorno por unidad de riesgo**. La VRP existe, pero lo que cobra un vendedor sistemático mensual, después de costes y de las pérdidas de 2008 y 2020, no supera a tener SPY. Mismo patrón que [004] y [005]: herramientas de riesgo, no alpha. Al igualar la volatilidad con la de B&H, el MaxDD de 007a es -44% y el de 007e -40%: la reducción de drawdown viene sobre todo de tener menos exposición.
+- **Límites:** PUT es un put vendido con colateral, no el spread 20Δ/5Δ: la versión con riesgo definido sigue sin probar. PUT solo es útil desde 2007 (17 años, 2 crisis grandes). CLL tiene un salto anulado (2009-10-16) y un +12,4% sospechoso que se ha dejado (2020-03-02, favorece a 007d). El umbral de hueco de 15 días se eligió a posteriori.
+- **Decisión según el pre-registro:** ninguna pasa a paper como estrategia. No se retoca ninguna para que pase: una variante nueva iría con ficha nueva y N sube.
+- **Siguiente paso:** seguir capturando cadenas de SPY a diario con IBKR. Eso sirve para medir los costes reales y para empezar un histórico propio con el que, dentro de 12 meses o más, probar el put spread de verdad en vez de con PUT.
