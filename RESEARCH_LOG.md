@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 33 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014])
+**Contador global de pruebas (N):** 35 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -372,3 +372,14 @@ La esperanza tras costes es positiva en las 8. Pasa el criterio de skew: 014a, b
 - **Las reevaluaciones confirman [007]:** vender puts (014f, 014h) tiene skew muy negativo y, a igual drawdown, rinde menos que SPY. El collar (014g) empata. La defensiva (014e) toca el tope de 3× y aun así rinde menos.
 - **Lección para la rama agresiva:** apalancar una estrategia con poco drawdown no fabrica rentabilidad si el Sharpe no es mayor. Las que mejoran a igual drawdown son las que **suben el Sharpe de la cartera** al combinarse con renta variable (014b) o al salir en bajistas largas (014d). Esto confirma lo que se explicó a fran sobre el Sharpe como "motor": el tamaño es una decisión aparte.
 - **Siguiente paso:** el problema es de potencia estadística, no de parámetros. Ajustar umbrales sería data mining. La única forma honesta de avanzar con 014b y 014d es **más historia independiente**: mercado de EE. UU. desde 1926 (Ken French, retorno total diario), un periodo que este proyecto no ha usado nunca. Va en [015] con pre-registro.
+
+### [015] Timing del mercado de EE. UU. 1926-1993 con CAGR a igual drawdown — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar los datos. **2 pruebas → N = 35.**
+- **Motivo:** en [014], 014d (SMA200) dio ΔCAGR@DD +2,9 puntos con un IC de ±7,7. Con 30 años no se distingue de cero. Este proyecto no ha usado nunca 1926-1993: 67 años con 1929-32, 1937, 1973-74 y 1987, una muestra independiente de la de [014] y con mucha más potencia. No se cambia nada de la regla.
+- **Datos:** Ken French, `F-F_Research_Data_Factors_daily` (factor de mercado CRSP ponderado por capitalización, retorno total con dividendos; Mkt = Mkt-RF + RF). Descarga en el PC de fran. Se usa desde el inicio (1926-07) hasta 1993-12-31, para no solapar con la muestra de SPY de [014].
+- **Contaminación declarada:** Faber (2007) y la literatura de timing con SMA200 usan estos años. El efecto está publicado: no es fuera de muestra para el mundo, solo para este proyecto. Lo que se contrasta es si la regla, con nuestros costes y nuestro criterio, aguanta en 67 años, no si se ha descubierto algo.
+- **Pruebas:**
+  - **015a** = 014d sin cambios: largo en el mercado si el índice de retorno total cierra por encima de su media de 200 sesiones; si no, RF. Señal al cierre de t, ejecución en t+1, 3 pb por cambio.
+  - **015b** = vol targeting de [004] 4a con lookback 20 y objetivo 15%, peso min(1; 0,15/vol realizada) y rebalanceo semanal, que se había fijado en [004] como parte de la parrilla. Moreira y Muir (2017): la hipótesis es que la volatilidad alta no se paga con más retorno, así que reducir ahí exposición baja el drawdown por unidad de riesgo.
+- **Apalancamiento, métrica y criterios:** idénticos a [014]: financiación RF + 1,5%, L* ≤ 3, CAGR@DD contra el mercado buy & hold en el mismo periodo, IC95% por bootstrap estacionario (bloque 20, 1000 réplicas), skew mensual > mercado y esperanza > 0. Se informa también el ΔSharpe pareado con su IC y el DSR con N = 35.
+- **Predicciones:** 015a: ΔCAGR@DD puntual > 0 y skew > mercado, pero **IC que incluye 0** (el SMA200 sufre en los rebotes en V: 1932-33, 1938, 1975, 1987). 015b: ΔCAGR@DD puntual > 0, IC que incluye 0. Si alguna pasa, se busca primero el sesgo; los candidatos son el coste de financiación (en los años 30 el RF era casi 0) y el apalancamiento elegido a posteriori.
