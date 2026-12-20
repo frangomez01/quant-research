@@ -9,7 +9,7 @@ Fuente: instrucciones del proyecto del 2026-12-20 (opciones + posicionamiento). 
 | 0 | Validación | `qr.validation` | Informe estándar por estrategia; reevaluar las estrategias previas | **En curso** (ver abajo) |
 | 1 | Black-Scholes como EDP | `qr.options.pricing` | `pricing.py` con tests vs analítico + notebook de convergencia | Pendiente |
 | 2 | Volatilidad implícita | `qr.options.iv` | `iv.py` + superficie de SPY/QQQ | Pendiente |
-| 3 | COT en el selector de régimen | `qr.positioning.cot` | Selector con y sin COT, OOS | Pendiente |
+| 3 | COT en el selector de régimen | `qr.positioning.cot` | Selector con y sin COT, OOS | **Cerrada**: no aporta ([013]) |
 | 4 | Prima de riesgo de volatilidad | `qr.options.vrp` | Distribución de retornos, peor mes, DD (PUT, BXM) | Pendiente |
 | 5 | 13F como filtro de universo | `qr.positioning.f13` | Momentum XS con y sin filtro 13F, OOS | Pendiente |
 | 6 | Paper trading IBKR | `qr.broker` | Informe mensual backtest vs ejecución | Pendiente |

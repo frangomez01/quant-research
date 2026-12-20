@@ -243,3 +243,35 @@ Escrito y commiteado antes de cruzar el COT con ningún retorno. Código: `qr.po
 - **Criterios:** el COT **aporta** si el IC95% de ΔSharpe (con COT − sin COT) es > 0. Alpha y puerta a paper, como en [009]-[012].
 - **Predicción:** el COT no aporta de forma demostrable y ninguno de los dos pasa el criterio alpha. Riesgo de la variante: en tendencias largas los especuladores están comprados casi siempre, así que el filtro puede quitar los mejores tramos.
 - **Limitación:** no se prueba en cripto, donde el selector fallaba más, porque el COT de bitcoin empieza en 2017-12 y no deja 3 años de ventana con muestra suficiente.
+
+### [013] COT en el selector de régimen — RESULTADO — 2026-12-20
+Datos de precios `58c48b003d28`, pre-registro en el commit `bb3b11b`. Salidas: `reports/e013_cot.json`, `e013_cot_prediccion.csv`, `e013_cot_diagnostico.json`.
+
+**A. Poder predictivo: 0 de 12 contrastes pasan.**
+| | Retorno en exceso tras extremo alto | tras extremo bajo | p | p Holm | Episodios alto / bajo |
+|---|---|---|---|---|---|
+| SPY, comerciales, 4 sem. | +1,7% | +0,0% | 0,020 | 0,23 | 15 / 18 |
+| SPY, comerciales, 8 sem. | +2,4% | -0,0% | 0,045 | 0,50 | 15 / 18 |
+| SPY, no comerciales, 4 sem. | +0,3% | +1,5% | 0,046 | 0,50 | 24 / 18 |
+| SPY, no comerciales, 8 sem. | +0,3% | +2,5% | 0,060 | 0,54 | 24 / 18 |
+| GLD y USO, 8 contrastes | | | 0,56-0,89 | 1,00 | 7-16 |
+
+- En oro y petróleo no hay nada: p altos y signos que cambian entre mitades de la muestra.
+- En SPY hay un **indicio** con el signo de la hipótesis contraria, estable en las dos mitades, que no sobrevive a la corrección. Los cuatro contrastes de SPY son casi el mismo (comerciales y no comerciales son imágenes especulares), así que no son cuatro confirmaciones. No es evidencia; si se retoma, ficha nueva con una sola especificación.
+
+**B. Selector con y sin COT (2006-07 → 2023-12, N=25).**
+| | Sharpe | ΔSharpe vs EW [IC95%] | DSR | MaxDD | CAGR | Exposición | Alpha | Puerta |
+|---|---|---|---|---|---|---|---|---|
+| Sin COT | 0,39 | +0,18 [-0,29, +0,62] | 0,36 | -13% | 3,9% | 29% | NO | PASA |
+| Con COT | 0,44 | +0,22 [-0,26, +0,68] | 0,43 | -13% | 4,0% | 23% | NO | PASA |
+| EW (SPY, GLD, USO) | 0,21 | | | -49% | 3,4% | 100% | | |
+
+- **El COT no aporta de forma demostrable:** ΔSharpe +0,05, IC95% [-0,10, +0,20].
+- **La puerta a paper se pasa por un benchmark flojo, no por la señal.** Diagnóstico hecho después de ver el resultado:
+  - USO cayó hasta un -98% (Sharpe -0,17): cualquier regla que esté casi siempre fuera gana a una cesta que lo mantiene.
+  - Sin USO, el selector pierde: Sharpe 0,35 (sin COT) y 0,34 (con COT) frente a 0,62 de la cesta SPY+GLD.
+  - Por activo pierde en SPY (0,43 frente a 0,52) y en GLD (0,13 frente a 0,38); solo gana en USO. El COT empeora el selector en SPY (0,43 → 0,31).
+  - Frente a sus propias posiciones desplazadas al azar, p = 0,09 sin COT y 0,07 con COT.
+- **Predicciones:** acertadas en A, en la aportación del COT y en el criterio alpha. No se previó que pasaran la puerta. El fallo es de diseño: se eligió un benchmark con un activo que pierde por construcción.
+- **Recomendación:** no llevar el selector a paper pese a cumplir la letra de la puerta. Para próximas fichas, la puerta debe exigir también batir a la cesta sin su peor activo. No se cambia de forma retroactiva.
+- **Conclusión de la fase 3:** el COT, usado con su fecha de publicación y con estos umbrales, no corrige el selector. Fase cerrada. Con esto queda también reevaluado el selector de régimen (fase 0), con regla reconstruida y sobre ETFs, no sobre acciones del Dow ni cripto.

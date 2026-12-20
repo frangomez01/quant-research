@@ -14,7 +14,7 @@ from qr.data.store import ROOT, load_ohlc
 from qr.positioning.cot import load_cot
 from qr.strategies.base import periodic_rebalance
 from qr.strategies.regime import regime_selector
-from qr.studies.e009_etf_batch import _pair, monthly_cvar
+from qr.studies.e009_etf_batch import _pair, monthly_cvar, shifted_null
 from qr.validation import validate
 from qr.validation.bootstrap import bootstrap_sharpe_diff
 from qr.validation.report import to_jsonable
@@ -142,3 +142,28 @@ def run(reports_dir: Path = ROOT / "reports", n_boot: int = 2000) -> int:
         print("\nCOT - sin COT:", out["cot_aporta"])
         print(out["largos_abarrotados_pct_dias"], out["exposicion_por_activo"])
     return 0
+
+
+def diagnostics(n_boot: int = 2000) -> dict:
+    """Posteriores al resultado: ¿de dónde sale la ventaja frente al benchmark? No cambian el veredicto."""
+    runs, _, px = selector_runs()
+    rf, crowd, out = load_rf(), crowded_longs(), {}
+    for k in ("sin_cot", "con_cot"):
+        out[f"p_desplazamiento_{k}"] = shifted_null(runs[k], px)
+    s0 = runs["bench"].returns.index[0]
+
+    def versus(strategy, bench) -> dict:
+        d = bootstrap_sharpe_diff(strategy.returns - strategy.rf, bench.returns - bench.rf, n_boot)
+        return {**_pair(strategy, bench), "dif": d["diff"], "ic": [d["ci_low"], d["ci_high"]]}
+
+    for a in ASSETS:
+        p, ohlc, c = px[[a]], load_ohlc([a]), cost_vector([a])
+        b = run_backtest(p, periodic_rebalance(freq="M")(p), c, rf).slice(s0)
+        for k, cr in (("sin_cot", None), ("con_cot", crowd)):
+            out[f"{a}_{k}"] = versus(run_backtest(p, regime_selector(ohlc, crowded=cr)(p), c, rf).slice(s0), b)
+    two = ["SPY", "GLD"]
+    p, c = px[two], cost_vector(two)
+    b = run_backtest(p, periodic_rebalance(freq="M")(p), c, rf).slice(s0)
+    for k, cr in (("sin_cot", None), ("con_cot", crowd)):
+        out[f"sin_USO_{k}"] = versus(run_backtest(p, regime_selector(load_ohlc(two), crowded=cr)(p), c, rf).slice(s0), b)
+    return out
