@@ -87,7 +87,7 @@ def trade_stats(res: BacktestResult, prices: pd.DataFrame) -> dict:
         pnl.extend(g[s.to_numpy() != 0].tolist())
     p = np.array(pnl)
     win, loss = p[p > 0], p[p < 0]
-    return {"n": int(len(p)), "acierto": float(len(win) / len(p)),
+    return {"n": len(p), "acierto": float(len(win) / len(p)),
             "ganancia_media": float(win.mean()), "perdida_media": float(loss.mean()),
             "ratio_ganancia_perdida": float(win.mean() / -loss.mean()),
             "esperanza_por_operacion": float(p.mean())}

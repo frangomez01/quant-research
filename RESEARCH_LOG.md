@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 39 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 4 de replicación en [016])
+**Contador global de pruebas (N):** 43 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 de replicación en [019])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -411,6 +411,60 @@ Pre-registro en `a0a45b8`. Datos: French `F-F_Research_Data_Factors_daily` (CRSP
 - **Conclusión:** 015a pasa el criterio pre-registrado, pero **no se considera edge demostrado**. Una parte grande de la ventaja de 1927-1993 se explica por la autocorrelación de un índice que no se podía operar, y en el periodo operable la ventaja no es significativa. Lo que sí queda probado con 97 años de datos es la parte de riesgo: la regla evita la mayor parte de las bajistas largas (1929-32: -0,8% frente a -44% en el peor año), con skew positivo. Es la mejor candidata del proyecto para la rama agresiva, **con un edge esperado pequeño**: el de 1994-2023, no el de 1927-1993.
 - **Según el pre-registro de [014]/[015], pasa a paper** con L = min(2, ⌊L*⌋) = 2: SPY 2× por encima de la SMA200 y T-bills por debajo. La decisión la toma fran (ver hilo).
 
+### [016] Paper: SPY 2× con filtro SMA200 — PROTOCOLO — 2026-12-20
+- **Decisión de fran (2026-12-20):** llevar 014d/015a a paper con L = 2, como marcaba el pre-registro. No es una variante nueva: N sigue en 35.
+- **Regla:** al cierre de cada sesión se compara el cierre ajustado de SPY del día anterior con su SMA200. Si está por encima, posición objetivo de 2× NetLiq en SPY; si no, 0 (la caja rinde lo que pague IBKR). La orden es MOC, enviada entre 15:30 y 15:45 ET. Código: `qr.paper.sma200`, `scripts/paper_sma200.py`, `scripts/schedule_paper_sma200.ps1`.
+- **Diferencia con el backtest:** el backtest reajusta 2× cada día; en paper solo se reajusta si el apalancamiento sale de [1,9, 2,1].
+- **Protecciones:** solo localhost, solo puertos paper y cuentas DU (si no, se desconecta); solo SPY, solo MOC, nunca en corto y nunca por encima de 2,2× NetLiq. No se usa nunca con cuenta real.
+- **Qué mide y qué no:** con 5-7 cambios al año, 3-6 meses no dicen nada del edge. Lo que se mide: (1) el deslizamiento entre el cierre y el precio MOC ejecutado; (2) las comisiones; (3) el coste de margen real frente al RF + 1,5% supuesto; (4) que la señal en vivo coincide con la del backtest el mismo día. Se revisa cada mes con `data/paper/sma200_journal.csv` y `sma200_fills.csv`.
+- **Divisa:** la cuenta paper tiene la base en EUR (1.000.000). Para que se parezca al backtest (préstamo de 1× en USD, sin riesgo EUR/USD), el saldo se convierte una vez a USD con `scripts/paper_fx_to_usd.py`. `netliq()` convierte a USD con el ExchangeRate de IBKR. Las cifras del diario están en USD; el P&L de la cuenta en EUR incluye el tipo de cambio y no se compara con el backtest.
+- **Requisitos:** IB Gateway paper abierto de 21:30 a 22:45 (hora de Madrid) los días de mercado, "Read-Only API" desactivado en Gateway, y saldo virtual en la cuenta paper.
+
+### [017] Primas por aversión al apalancamiento y venta de volatilidad como satélite — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de programar y de descargar SVXY/VIX3M. **3 pruebas sin parrilla → N = 38.** Mismo criterio que [014]: CAGR@DD frente a SPY, con IC > 0, skew > SPY y esperanza > 0. Se informan también el ΔSharpe pareado y el DSR con N = 38. Holdout sellado. Las estrategias que lleva el hilo de replicación de redes (IBS, Turnaround Tuesday, breakout de USD/JPY y momentum a 12 meses) no se duplican aquí.
+- **Hipótesis A, aversión al apalancamiento** (Frazzini y Pedersen 2014; Asness, Frazzini y Pedersen 2012): muchos inversores no pueden o no quieren apalancarse. Para buscar más retorno compran activos de beta alta y dejan los de beta y volatilidad bajas con más Sharpe. Quien sí puede apalancarse cobra esa diferencia. Encaja con el criterio CAGR@DD, que apalanca por construcción.
+  - **017a, paridad de riesgo:** SPY, TLT, GLD y DBC (acciones, bonos largos, oro y materias primas), con peso ∝ 1/vol de 60 días, normalizados a suma 1 y rebalanceo mensual. Periodo 2006-05 → 2023-12. **Riesgo declarado:** 2006-2021 es un mercado alcista de bonos, lo que favorece la estrategia; 2022 la castiga.
+  - **017b, sectores defensivos:** cesta equiponderada de XLP, XLU y XLV (consumo básico, utilities y salud), con rebalanceo mensual. Periodo 1999-01 → 2023-12. Es la versión con sectores del low-beta.
+- **Hipótesis B, prima de la estructura temporal del VIX** (Simon y Campasano 2014): quien compra cobertura paga para que los futuros del VIX converjan a la baja cuando hay contango. Es una prima con skew muy negativo, por eso va como satélite pequeño.
+  - **017c:** 85% SPY + 15% SVXY cuando VIX < VIX3M al cierre de t (contango), con ejecución en t+1; si no hay contango, ese 15% pasa a T-bills. Rebalanceo cuando cambia la señal y el primer día de cada mes. Se usa SVXY tal como cotizó: -1× hasta feb-2018 y -0,5× después. Periodo 2011-10 → 2023-12, que incluye el 5-feb-2018. Datos: precios ajustados de SVXY (IBKR/Yahoo) y VIX3M de Cboe, descargados en el PC de fran. Costes: 5 pb por lado en SVXY.
+- **Predicciones:**
+  - 017a: ΔCAGR@DD puntual > 0 e IC que incluye 0. 2022 se lleva buena parte de la ventaja.
+  - 017b: IC que incluye 0, con skew > SPY.
+  - 017c: ΔCAGR puntual ≈ 0 o negativo, **skew < SPY** (falla el criterio 2), y febrero de 2018 y marzo de 2020 como peores episodios.
+  - **0 de 3 pasan.**
+
+### [018] SMA200 en otros índices de renta variable (robustez de 014d/015a) — PRE-REGISTRO — 2026-12-20
+Escrito antes de programarlo. **1 prueba → N = 39.**
+- **Motivo:** el holdout de SPY está contaminado para el SMA200 ([015]) y la ventaja en SPY 1994-2023 no es significativa. Si el efecto existe (las bajistas largas ocurren por debajo de la media de 200 sesiones), tiene que aparecer también en índices que no se han usado con esta regla. Si no aparece, el paper de [016] queda como prueba de ejecución y nada más.
+- **Regla:** sin cambios respecto a 014d, aplicada por separado a QQQ, IWM, EFA y EEM. Cada ETF va al 25% si su cierre ajustado está por encima de su SMA200; si no, esa parte va a T-bills. Señal en t y ejecución en t+1, con costes `costs.py`. Rebalanceo al 25% el primer día de cada mes y cuando cambia una señal.
+- **Benchmark:** cesta equiponderada de los 4 ETFs con rebalanceo mensual, en el mismo periodo (2004-02 → 2023-12, tras 200 sesiones de EEM). El CAGR@DD se mide contra el MaxDD de esa cesta, no contra el de SPY.
+- **Criterios:** los de [014]; DSR con N = 39.
+- **Predicción:** ΔCAGR@DD puntual > 0 y skew > cesta, pero IC que incluye 0. Si el IC fuera > 0, sería la primera prueba de que el SMA200 generaliza fuera de SPY en la era operable.
+
+### [018] SMA200 en otros índices — RESULTADO — 2026-12-20
+Salida: `reports/e018_sma200_other_indices.json`. Periodo 2004-01 → 2023-12.
+| | Sharpe | ΔSharpe [IC95%] | DSR N=39 | MaxDD 1× | L* | CAGR a L* (cesta) | ΔCAGR@DD [IC95%] | Skew mensual (cesta) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| SMA200 en QQQ, IWM, EFA y EEM | 0,44 (0,42) | +0,03 [-0,28, +0,34] | 0,42 | -20% (cesta -58%) | 3,0 (tope) | 8,0% (8,5%) | -0,5 [-8,2, +10,1] | +0,46 (-0,51) | NO |
+
+- **Por activo, Sharpe de SMA200 frente a buy & hold:** QQQ 0,59 frente a 0,64; IWM 0,17 frente a 0,37; EFA 0,47 frente a 0,28; EEM 0,27 frente a 0,29. Solo mejora en EFA. El drawdown baja a la mitad en los cuatro.
+- **Predicción:** fallada en el signo puntual (esperaba ΔCAGR > 0), acertada en el skew y en el IC.
+- **Conclusión:** el SMA200 **no generaliza** a otros índices en la era operable. Reduce el drawdown y vuelve el skew positivo en todos, pero no sube el Sharpe. Apalancado a igual drawdown rinde lo mismo o menos. Junto con [015], lo más probable es que **el SMA200 sea una herramienta de riesgo y no un edge**: la ventaja grande de 1927-1993 venía en buena parte de la autocorrelación de un índice no operable. El paper de [016] sigue en marcha como prueba de ejecución; no hay que esperar de él más rentabilidad que de SPY.
+
+### [017] Resultado — 2026-12-20
+Datos de SVXY (Yahoo) y VIX3M (Cboe) descargados en el PC de fran el 2026-12-20, cortados antes de 2024. 017c se ejecutó en el PC con un parche equivalente a la corrección de `load_svxy_vix` (alinear VIX y VIX3M por fechas comunes) y de la salida JSON. Las dos correcciones están ya en el repo y se repetirá la ejecución con ese código.
+
+| | Periodo | Sharpe (SPY) | ΔSharpe [IC95%] | DSR N=38 | L* | ΔCAGR@DD [IC95%] | Skew mensual (SPY) | Pasa |
+|---|---|---|---|---|---|---|---|---|
+| 017a paridad de riesgo | 2006-06 → 2023 | 0,60 (0,51) | +0,09 [-0,32, +0,50] | 0,64 | 3,0 (tope) | +1,6 [-9,0, +11,0] | -0,21 (-0,58) | NO |
+| 017b sectores defensivos | 1999-01 → 2023 | 0,44 (0,38) | +0,06 [-0,16, +0,27] | 0,51 | 1,51 | +1,2 [-4,0, +6,7] | -0,63 (-0,46) | NO |
+| 017c SPY + satélite VIX | 2011-10 → 2023 | 0,87 (0,83) | | 0,80 | | +4,0 [-3,9, +8,1] | -0,39 (-0,36) | NO |
+
+- **Predicciones:** acertadas en el veredicto (0 de 3), en el IC de 017a y 017b y en el skew de 017c. Falladas en el skew de 017b (peor que SPY) y en el ΔCAGR puntual de 017c (+4,0, cuando esperaba ≈ 0).
+- **017c depende de un día.** La señal pasó a *backwardation* el 2018-02-02, así que la estrategia salió de SVXY al cierre del 5 de febrero, justo antes de que cayera un -83% el día 6. Aun así, ese día 5 perdió un -8,4% y cerró 2018 en -14,4%, frente al -4,6% de SPY. Con un día más de retraso en la señal, el resultado habría sido muy distinto. Además, SVXY es -0,5× desde 2018: lo anterior no representa el producto actual. **Se descarta.**
+- **017a:** necesita el tope de 3× y la ventaja viene del mercado alcista de bonos. Es lo que avisaba el pre-registro.
+- **Conclusión:** ninguna de las primas por aversión al apalancamiento ni la venta de volatilidad pasa con estos datos. N = 39 tras [018].
+
 ### [019] Replicación crítica de 4 estrategias publicadas en redes (reel de italian_founder) — PRE-REGISTRO — 2026-12-20
 *Nota administrativa: se commiteó como [016] (019a-d = 016a-d) y se renumeró a [019] para no chocar con las entradas [016]-[018] de la rama de la cartera agresiva, escritas en paralelo. N pasa de 39 a 43 por las 4 pruebas de [017]-[018]; el texto del pre-registro no cambia en nada más.*
 Escrito y commiteado antes de descargar datos y de ejecutar nada. **4 pruebas principales (019a-d) → N = 43.** Las parrillas de sensibilidad, los otros mercados y los costes ×2/×3 son diagnósticos de robustez: no cambian el veredicto salvo como se indica abajo, y el DSR se informa también con N = 43 + nº de celdas probadas (cota pesimista). Holdout 2024+ sellado.
@@ -454,8 +508,8 @@ Pre-registro en `d47d283`. Datos: Yahoo descargado en la nube con `scripts/downl
 
 | | Anunciado WR / PF / años | Reproducido 2016-23 | Previo (hasta 2015) | Sharpe estr. (B&H) previo | 2016-23 | Completo | Exposición | ΔSharpe completo [IC95%] | DSR N=43 | Veredicto |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 019a IBS SPY | 62% / 1,40 / 10 de 11 | 62% / 1,52 / 7 de 8 | 63% / 1,39 | 0,50 (0,41) | 0,65 (0,68) | 0,54 (0,48) | 25% | +0,06 [-0,33, +0,42] | 0,80 | seguir investigando |
-| 019d Momentum NDX | 61% / 1,64 / 8 de 11 | 68% / 1,98 / 5 de 8 | 60% / 1,83 | 0,55 (0,47) | 0,73 (0,80) | 0,59 (0,53) | 79% | +0,06 [-0,13, +0,25] | 0,93 | seguir investigando |
+| 019a IBS SPY | 62% / 1,40 / 10 de 11 | 62% / 1,52 / 7 de 8 | 63% / 1,39 | 0,50 (0,41) | 0,65 (0,68) | 0,54 (0,48) | 25% | +0,06 [-0,33, +0,42] | 0,79 | seguir investigando |
+| 019d Momentum NDX | 61% / 1,64 / 8 de 11 | 68% / 1,98 / 5 de 8 | 60% / 1,83 | 0,55 (0,47) | 0,73 (0,80) | 0,59 (0,53) | 79% | +0,06 [-0,13, +0,25] | 0,92 | seguir investigando |
 
 - **019a IBS: reproduce** (win rate y PF dentro de la tolerancia). La regla funciona como dicen en número de aciertos, pero no demuestra ventaja: Sharpe 0,54 frente a 0,48 de SPY en 31 años, con un IC de ΔSharpe que va de -0,33 a +0,42. Frente a B&H a igual exposición (25%), gana 3 puntos de CAGR (8% frente a 5%) con más drawdown (-21% frente a -15%). Falla 4 criterios: DSR, IC, Sharpe 2016-23 por debajo de B&H (0,65 frente a 0,68) y solo el 65% de la parrilla bate a B&H (umbral 2/3). El mapa de la parrilla es suave, sin un pico aislado en 0,20/0,50: mejora con entradas más extremas (0,10) y salidas más tardías (0,6-0,7) y empeora con salida en 0,4. No hay señal de sobreajuste al parámetro publicado, pero tampoco se eligen parámetros nuevos con lo visto aquí.
   - **Muy sensible a costes:** ganancia media de 0,17% por operación. Con 5 pb por lado, PF 1,42; con ×2, 1,16; con ×3, 0,95. En SPY con orden MOC en IBKR el coste real se acerca más a 1 pb por lado, así que ×1 es conservador. Con 3 pb, el Sharpe de 2016-23 sería 0,78 frente a 0,68, por encima de B&H. El veredicto no cambia: el criterio estaba fijado.

@@ -5,7 +5,6 @@ Se corta en 1993-12-31 para no solapar con la muestra de SPY usada en [014].
 """
 from __future__ import annotations
 
-import io
 import json
 import zipfile
 from pathlib import Path

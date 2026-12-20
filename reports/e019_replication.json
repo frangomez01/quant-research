@@ -1,5 +1,5 @@
 {
-  "016d": {
+  "019d": {
     "announced": {
       "name": "Momentum absoluto 12 m (Nasdaq 100)",
       "win_rate": 0.61,
@@ -225,7 +225,7 @@
     },
     "grid_share_beats_bh": 0.8571428571428571,
     "grid_cells": 7,
-    "dsr_pessimistic": 0.918149978888545,
+    "dsr_pessimistic": 0.9132155548611096,
     "other_markets": {
       "S&P 500 (SPY)": {
         "previo": {
@@ -541,7 +541,7 @@
       "merged": 0.924976722781073
     },
     "verdict": "seguir investigando",
-    "verdict_reason": "falla: DSR 0.93 ≥ 0,95; IC95% ΔSharpe > 0 (inf. -0.13); Sharpe > B&H 2016-23 (0.73 vs 0.80)",
+    "verdict_reason": "falla: DSR 0.92 ≥ 0,95; IC95% ΔSharpe > 0 (inf. -0.13); Sharpe > B&H 2016-23 (0.73 vs 0.80)",
     "instrument": "QQQ desde 1999-03-10 (retorno total); ^NDX (solo precio) antes. Señal: cierre de ^NDX.",
     "periods": {
       "previo": {
@@ -625,7 +625,7 @@
         "bh_profitable_years": "32/39",
         "bh_exp_cagr": 0.12564838429873593,
         "bh_exp_max_dd": -0.7349724784096116,
-        "dsr": 0.9274416158798142,
+        "dsr": 0.9220228606889997,
         "review_n_trades": 363,
         "review_win_rate": 0.6170798898071626,
         "review_profit_factor": 1.8456809573355892,
@@ -674,7 +674,7 @@
       "2023": 0.29745695738337985
     }
   },
-  "016a": {
+  "019a": {
     "announced": {
       "name": "IBS < 0,20 (S&P 500)",
       "win_rate": 0.62,
@@ -900,7 +900,7 @@
     },
     "grid_share_beats_bh": 0.65,
     "grid_cells": 20,
-    "dsr_pessimistic": 0.7505504626963319,
+    "dsr_pessimistic": 0.7424606107640164,
     "other_markets": {
       "Nasdaq 100 (QQQ)": {
         "previo": {
@@ -1289,7 +1289,7 @@
       }
     },
     "verdict": "seguir investigando",
-    "verdict_reason": "falla: DSR 0.80 ≥ 0,95; IC95% ΔSharpe > 0 (inf. -0.33); Sharpe > B&H 2016-23 (0.65 vs 0.68); parrilla 65% ≥ 2/3",
+    "verdict_reason": "falla: DSR 0.79 ≥ 0,95; IC95% ΔSharpe > 0 (inf. -0.33); Sharpe > B&H 2016-23 (0.65 vs 0.68); parrilla 65% ≥ 2/3",
     "instrument": "SPY (retorno total) desde 1993-01-29; las 15:55 se aproximan con el cierre (+2 pb por lado).",
     "periods": {
       "previo": {
@@ -1365,7 +1365,7 @@
         "bh_profitable_years": "25/31",
         "bh_exp_cagr": 0.04572131361292664,
         "bh_exp_max_dd": -0.1533900207249953,
-        "dsr": 0.799790313172412
+        "dsr": 0.788491181222562
       }
     },
     "by_year": {

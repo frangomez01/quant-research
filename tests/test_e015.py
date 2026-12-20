@@ -1,7 +1,12 @@
 import numpy as np
 import pandas as pd
 
-from qr.studies.e015_us_market_1926 import parse_french_daily, sma_signal, timing_returns, vol_target_signal
+from qr.studies.e015_us_market_1926 import (
+    parse_french_daily,
+    sma_signal,
+    timing_returns,
+    vol_target_signal,
+)
 
 
 def test_parse_french():
@@ -22,7 +27,6 @@ def test_signals_causal():
     rng = np.random.default_rng(0)
     ix = pd.bdate_range("2000-01-03", periods=400)
     mkt = pd.Series(rng.normal(0, 0.01, 400), index=ix)
-    lvl = (1 + mkt).cumprod()
     for f in (lambda m: sma_signal((1 + m).cumprod()), vol_target_signal):
         full = f(mkt)
         cut = f(mkt.iloc[:300])
