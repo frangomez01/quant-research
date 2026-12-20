@@ -22,7 +22,7 @@ if __name__ == "__main__":
         print({k: round(v) for k, v in cash.items()}, "-> vender EUR", eur)
         if eur > 0 and "--enviar" in sys.argv:
             c = t.ib.qualifyContracts(Forex("EURUSD"))[0]
-            tr = t.ib.placeOrder(c, MarketOrder("SELL", eur, account=t.account, orderRef="qr-fx"))
+            tr = t.ib.placeOrder(c, MarketOrder("SELL", eur, account=t.account, orderRef="qr-fx", tif="DAY"))
             t.ib.sleep(5)
             print("estado:", tr.orderStatus.status)
     finally:
