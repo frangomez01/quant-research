@@ -452,13 +452,13 @@ Salida: `reports/e018_sma200_other_indices.json`. Periodo 2004-01 → 2023-12.
 - **Conclusión:** el SMA200 **no generaliza** a otros índices en la era operable. Reduce el drawdown y vuelve el skew positivo en todos, pero no sube el Sharpe. Apalancado a igual drawdown rinde lo mismo o menos. Junto con [015], lo más probable es que **el SMA200 sea una herramienta de riesgo y no un edge**: la ventaja grande de 1927-1993 venía en buena parte de la autocorrelación de un índice no operable. El paper de [016] sigue en marcha como prueba de ejecución; no hay que esperar de él más rentabilidad que de SPY.
 
 ### [017] Resultado — 2026-12-20
-Datos de SVXY (Yahoo) y VIX3M (Cboe) descargados en el PC de fran el 2026-12-20, cortados antes de 2024. 017c se ejecutó en el PC con un parche equivalente a la corrección de `load_svxy_vix` (alinear VIX y VIX3M por fechas comunes) y de la salida JSON. Las dos correcciones están ya en el repo y se repetirá la ejecución con ese código.
+Datos de SVXY (Yahoo) y VIX3M (Cboe) descargados en el PC de fran el 2026-12-20, cortados antes de 2024. 017c se ejecutó en el PC con un parche equivalente a la corrección de `load_svxy_vix` (alinear VIX y VIX3M por fechas comunes) y de la salida JSON. Repetido en la nube con el código del repo (commit 59dd01f) y mismos datos: cifras idénticas.
 
 | | Periodo | Sharpe (SPY) | ΔSharpe [IC95%] | DSR N=38 | L* | ΔCAGR@DD [IC95%] | Skew mensual (SPY) | Pasa |
 |---|---|---|---|---|---|---|---|---|
 | 017a paridad de riesgo | 2006-06 → 2023 | 0,60 (0,51) | +0,09 [-0,32, +0,50] | 0,64 | 3,0 (tope) | +1,6 [-9,0, +11,0] | -0,21 (-0,58) | NO |
 | 017b sectores defensivos | 1999-01 → 2023 | 0,44 (0,38) | +0,06 [-0,16, +0,27] | 0,51 | 1,51 | +1,2 [-4,0, +6,7] | -0,63 (-0,46) | NO |
-| 017c SPY + satélite VIX | 2011-10 → 2023 | 0,87 (0,83) | | 0,80 | | +4,0 [-3,9, +8,1] | -0,39 (-0,36) | NO |
+| 017c SPY + satélite VIX | 2011-10 → 2023 | 0,87 (0,83) | +0,04 [-0,15, +0,20] | 0,80 | 1,10 | +4,0 [-3,9, +8,1] | -0,39 (-0,36) | NO |
 
 - **Predicciones:** acertadas en el veredicto (0 de 3), en el IC de 017a y 017b y en el skew de 017c. Falladas en el skew de 017b (peor que SPY) y en el ΔCAGR puntual de 017c (+4,0, cuando esperaba ≈ 0).
 - **017c depende de un día.** La señal pasó a *backwardation* el 2018-02-02, así que la estrategia salió de SVXY al cierre del 5 de febrero, justo antes de que cayera un -83% el día 6. Aun así, ese día 5 perdió un -8,4% y cerró 2018 en -14,4%, frente al -4,6% de SPY. Con un día más de retraso en la señal, el resultado habría sido muy distinto. Además, SVXY es -0,5× desde 2018: lo anterior no representa el producto actual. **Se descarta.**
@@ -475,3 +475,26 @@ Escrito antes de descargar los datos. **1 prueba → N = 44** (cuenta las 4 de [
 - **Contaminación:** el periodo de Moskowitz y Grinblatt (1963-1995) solapa con 1963-1993. Se informan aparte 1927-1962, que es limpio, y 1963-1993.
 - **Criterio (alpha):** DSR ≥ 0,95 con N = 44 e IC95% del ΔSharpe pareado > 0, con bootstrap estacionario mensual (bloque 6, 2000 réplicas). Se informan también el MaxDD y el skew.
 - **Predicción:** ΔSharpe puntual > 0 en las dos mitades. IC > 0 en el periodo completo, pero DSR < 0,95, así que **no pasa**. Aunque pasara, en 2003-2023 ([011]) el efecto no aparece: sería un caso de decaimiento, no una estrategia operable hoy.
+
+### [020] Momentum de industrias 1927-1993 — RESULTADO — 2026-12-20
+Datos: French `12_Industry_Portfolios` (CRSP 202610), con el bloque mensual ponderado por capitalización, y RF del fichero de factores mensual. Pre-registro en `2b2e736`. Salida: `reports/e020_industry_momentum.json`.
+
+| | Sharpe (cesta EW) | ΔSharpe [IC95%] | CAGR (cesta) | MaxDD (cesta) | Skew (cesta) |
+|---|---|---|---|---|---|
+| 1927-07 → 1993 | 0,53 (0,43) | +0,10 [+0,02, +0,18] | 13,0% (10,8%) | -77% (-83%) | -0,20 (+0,49) |
+| 1927-1962 (limpio) | 0,58 (0,47) | +0,12 [+0,02, +0,21] | 12,5% (9,9%) | -77% (-83%) | -0,13 (+0,65) |
+| 1963-1993 (periodo del artículo) | 0,47 (0,39) | +0,07 [-0,05, +0,19] | 13,5% (11,8%) | -40% (-45%) | -0,39 (-0,34) |
+
+DSR (N = 44) = 0,979. Rotación de 5,2 veces al año. **PASA el criterio alpha.**
+- **Predicción fallada:** esperaba DSR < 0,95.
+- **Búsqueda de sesgos:**
+  - Sin supervivencia: CRSP incluye las empresas que desaparecieron.
+  - Sin look-ahead: el peso de t solo usa retornos hasta t-2, y hay un test que lo comprueba.
+  - Se salta el último mes, así que la autocorrelación por precios rancios de [015] apenas influye: la señal tiene un mes de margen.
+  - El coste es irrelevante (0,5% al año con 10 pb).
+- **Diagnóstico posterior (no cambia el veredicto):** 1994-2023 con los mismos datos de French da ΔSharpe +0,12 [-0,05, +0,28]. Es la misma magnitud en los tres tramos, unas +0,1 de Sharpe, estable durante 97 años. Es el resultado más consistente del proyecto.
+- **El problema es la implementación.** En [011], con los 9 SPDR sectoriales en 2003-2023, la ventaja fue -0,01. Con las 12 industrias de French en el mismo periodo, +0,13. Puede deberse a:
+  - el universo (French incluye Money, Telcm, BusEq y Other con otra composición);
+  - el ritmo de operación ([011] usó datos diarios y walk-forward);
+  - el azar: con 20 años, un IC de ±0,18 cubre las dos cifras.
+- **Conclusión:** hay evidencia de un efecto pequeño (unas +0,1 de Sharpe, 1-2 puntos de CAGR al año) que se repite en 97 años y que **todavía no se ha demostrado operable con ETFs**. Siguiente paso honesto: ficha nueva [021] que replique exactamente la regla de [020] (top 3 de 12-1, mensual, sin walk-forward) con los SPDR sectoriales que existen hoy. Se evaluará en 1999-2023, sabiendo que ese periodo ya se vio en [011] y que cuenta en N.
