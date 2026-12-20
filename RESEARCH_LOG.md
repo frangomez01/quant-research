@@ -615,3 +615,21 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
   4. Binomial CRR: error O(1/N) que oscila con la paridad de N; Monte Carlo O(1/√M).
   5. Put americana (S=36, K=40, r=6%, σ=20%, T=1; referencia de Longstaff-Schwartz 2001 por EDP: 4,478): PSOR y binomial coinciden con la referencia a < 0,01 $; call americana sin dividendos = europea.
 - **Criterio de cierre:** tests en verde contra la solución analítica y las 5 predicciones contrastadas en el notebook `notebooks/e024_bs_convergence.ipynb`.
+
+### [024] Black-Scholes como EDP — RESULTADO — 2026-12-20
+Pre-registro en `34634d3`. Código: `src/qr/options/pricing.py`, `src/qr/studies/e024_bs_pde.py`, `scripts/e024_bs_pde.py`. Tests: `tests/test_pricing.py` (33). Notebook: `notebooks/e024_bs_convergence.ipynb`. Salida: `reports/e024_bs_pde.json` y `reports/figures/e024_*.png`. Caso base: call S = K = 100, r = 5%, σ = 20%, T = 1 (analítica 10,450584).
+
+| Predicción | Resultado | Veredicto |
+|---|---|---|
+| 1. Explícito O(Δt + Δx²), estable si λ ≲ 1 | Orden 2,00 con λ = 0,4. Error 1e-3 con λ = 1,00 y 3e13 con λ = 1,05: el límite es exactamente 1 | Cumplida |
+| 2. Implícito orden ≈ 1 con Δt ∝ Δx | 0,76 → 0,99 al refinar | Cumplida |
+| 3. CN oscila en la gamma con Δt grande; Rannacher lo arregla | λ = 320: CN da gamma negativa en 8 nodos y error máximo 4,9 (gamma real 0,04); con 2 pasos Rannacher, 2e-5. Orden del precio 2,00 en ambos | Cumplida |
+| 4. Binomial O(1/n) oscilante; MC O(1/√M) | CRR ±0,02 con n ≈ 100, alterna con la paridad. EE de MC de 0,47 a 0,015 de 1e3 a 1e6 caminos; los 12 errores dentro de ±2 EE | Cumplida |
+| 5. Put americana LS = 4,478 a < 0,01 | Penalización, PSOR y binomial n = 10.000 coinciden en 4,4867 (diferencia 0,0087) | Cumplida en el número, **equivocada en la referencia** |
+
+- **Hallazgo no previsto, el más útil:** si el strike no cae en un nodo y el payoff se evalúa en los nodos, la convergencia no es monótona (con K = 105, órdenes observados de +5,9, -1,4 y -0,1). El error a veces es pequeño por casualidad, lo que impide estimarlo. Inicializar con la media del payoff en cada celda (Pooley, Vetzal y Forsyth 2003) recupera el orden 2 monótono; es el valor por defecto (`smooth_payoff=True`).
+- **Error del pre-registro:** el 4,478 de Longstaff-Schwartz (2001, tabla 1) es para ejercicio 50 veces al año (bermudana). Una bermudana de 50 fechas por árbol da 4,4779 y lo reproduce; la americana continua vale 4,4867. Lo apunto porque el margen de 0,01 lo daba por bueno por casualidad.
+- **Americana:** prima de ejercicio anticipado 0,64 $ (17% sobre la europea, 3,844). La penalización converge en 1-3 iteraciones por paso; PSOR da lo mismo (< 1e-6), pero en Python puro es más lento. Call sin dividendos: americana = europea exacta; con q = 8%, la americana vale más.
+- **¿Es fiable?** Sí, como herramienta numérica: está verificada contra la solución cerrada y contra dos métodos independientes (árbol y MC), y los órdenes observados coinciden con la teoría. Límites: volatilidad y tipos constantes, dividendo continuo (no discreto) y contorno Dirichlet a 5σ√T.
+- **Receta para la fase 2:** europeas (SPX) con la fórmula cerrada; americanas sobre ETF (SPY) con CN + 2 pasos de Rannacher + payoff suavizado + penalización, unos 400×400 nodos (error ~2e-4 $).
+- **Siguiente paso:** fase 2, `options/iv.py`: IV por Brent con bid y ask por separado, sobre las cadenas de SPY de [008c].
