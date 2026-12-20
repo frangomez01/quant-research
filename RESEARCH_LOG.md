@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 39 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018])
+**Contador global de pruebas (N):** 44 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -464,3 +464,14 @@ Datos de SVXY (Yahoo) y VIX3M (Cboe) descargados en el PC de fran el 2026-12-20,
 - **017c depende de un día.** La señal pasó a *backwardation* el 2018-02-02, así que la estrategia salió de SVXY al cierre del 5 de febrero, justo antes de que cayera un -83% el día 6. Aun así, ese día 5 perdió un -8,4% y cerró 2018 en -14,4%, frente al -4,6% de SPY. Con un día más de retraso en la señal, el resultado habría sido muy distinto. Además, SVXY es -0,5× desde 2018: lo anterior no representa el producto actual. **Se descarta.**
 - **017a:** necesita el tope de 3× y la ventaja viene del mercado alcista de bonos. Es lo que avisaba el pre-registro.
 - **Conclusión:** ninguna de las primas por aversión al apalancamiento ni la venta de volatilidad pasa con estos datos. N = 39 tras [018].
+
+### [020] Momentum de industrias 1927-1993 (robustez de [011]) — PRE-REGISTRO — 2026-12-20
+Escrito antes de descargar los datos. **1 prueba → N = 44** (cuenta las 4 de [019], en el PR 4).
+- **Motivo:** en [011] el momentum de sectores (2003-2023) empató con la cesta. Con 20 años no se distingue una ventaja pequeña de cero. Probar la misma regla en 1927-1993, un periodo que el proyecto no ha usado, dice si el efecto existió alguna vez con potencia suficiente. Si existió y desapareció, es decaimiento; si nunca existió, se descarta la familia.
+- **Hipótesis económica** (Moskowitz y Grinblatt 1999): la información sectorial se difunde despacio y los inversores infrarreaccionan, así que las industrias ganadoras de los últimos 12 meses siguen ganando unos meses más.
+- **Datos:** Ken French, `12_Industry_Portfolios` mensual, ponderado por capitalización y con retorno total. RF del fichero de factores mensual. Periodo 1927-07 → 1993-12.
+- **Regla:** el primer día de cada mes, comprar las 3 industrias con mayor retorno de t-12 a t-2. Se salta el último mes por la reversión a un mes y por los precios rancios. Pesos 1/3. Coste 10 pb por lado sobre la rotación, conservador para la época, aunque es irrelevante con esta rotación.
+- **Benchmark:** las 12 industrias equiponderadas con rebalanceo mensual.
+- **Contaminación:** el periodo de Moskowitz y Grinblatt (1963-1995) solapa con 1963-1993. Se informan aparte 1927-1962, que es limpio, y 1963-1993.
+- **Criterio (alpha):** DSR ≥ 0,95 con N = 44 e IC95% del ΔSharpe pareado > 0, con bootstrap estacionario mensual (bloque 6, 2000 réplicas). Se informan también el MaxDD y el skew.
+- **Predicción:** ΔSharpe puntual > 0 en las dos mitades. IC > 0 en el periodo completo, pero DSR < 0,95, así que **no pasa**. Aunque pasara, en 2003-2023 ([011]) el efecto no aparece: sería un caso de decaimiento, no una estrategia operable hoy.
