@@ -1,0 +1,194 @@
+"""[019] Motor por operaciones, IBS y momentum absoluto sobre datos sintéticos."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from qr.replication.data import bars_from_long, splice
+from qr.replication.report import period_report, reproduces, verdict
+from qr.replication.trades import (TRADE_COLUMNS, exposure_matched, trade_returns, trade_stats,
+                                   trades_to_daily, year_stats)
+from qr.strategies.abs_momentum import abs_momentum_trades, month_end_signal
+from qr.strategies.ibs import ibs, ibs_trades
+
+
+def bars(close, open_=None, high=None, low=None, start="2020-01-01"):
+    c = np.asarray(close, float)
+    o = c if open_ is None else np.asarray(open_, float)
+    h = np.maximum(c, o) if high is None else np.asarray(high, float)
+    lo = np.minimum(c, o) if low is None else np.asarray(low, float)
+    idx = pd.bdate_range(start, periods=len(c))
+    return pd.DataFrame({"open": o, "high": h, "low": lo, "close": c,
+                         "aopen": o, "ahigh": h, "alow": lo, "aclose": c}, index=idx)
+
+
+def T(rows):
+    return pd.DataFrame(rows, columns=TRADE_COLUMNS)
+
+
+# ---------------------------------------------------------------- motor
+def test_daily_returns_compound_to_trade_return():
+    b = bars([100, 101, 99, 103, 104])
+    d = b.index
+    tr = T([(d[1], 101.0, d[3], 103.0, 1, True)])
+    out = trades_to_daily(tr, b["aclose"])
+    assert (1 + out["ret"]).prod() - 1 == pytest.approx(103 / 101 - 1)
+    assert out.loc[d[1], "ret"] == 0 and not out.loc[d[1], "held"]
+    assert out["held"].sum() == 2
+
+
+def test_intraday_entry_and_same_day_exit():
+    b = bars([100, 100, 100])
+    d = b.index
+    out = trades_to_daily(T([(d[1], 98.0, d[1], 100.0, 1, False)]), b["aclose"])
+    assert out.loc[d[1], "ret"] == pytest.approx(100 / 98 - 1)
+    assert out.loc[d[1], "held"]
+
+
+def test_short_side_and_costs():
+    b = bars([100, 100, 90])
+    d = b.index
+    tr = T([(d[0], 100.0, d[2], 90.0, -1, True)])
+    out = trades_to_daily(tr, b["aclose"], cost_bps=10)
+    assert out.loc[d[2], "gross"] == pytest.approx(0.10)
+    assert out["cost"].sum() == pytest.approx(0.001)   # el coste de entrada cae en d[0], que se recorta
+    assert trade_returns(tr, 10).iloc[0] == pytest.approx(0.10 - 0.002)
+
+
+def test_rf_only_when_flat_and_financing_when_overnight():
+    b = bars([100, 100, 100, 100])
+    d = b.index
+    rf = pd.Series(0.001, index=d)
+    out = trades_to_daily(T([(d[1], 100.0, d[2], 100.0, 1, True)]), b["aclose"], rf_daily=rf,
+                          financing_annual=0.365)
+    assert out.loc[d[1], "ret"] == pytest.approx(0.001)      # noche d0→d1 sin posición
+    assert out.loc[d[2], "ret"] == pytest.approx(-0.001)     # noche d1→d2 con posición: sin rf, paga 1 día
+    assert out.loc[d[3], "ret"] == pytest.approx(0.001)
+
+
+def test_overlap_and_out_of_calendar_rejected():
+    b = bars([100] * 5)
+    d = b.index
+    with pytest.raises(ValueError):
+        trades_to_daily(T([(d[0], 1.0, d[3], 1.0, 1, True), (d[2], 1.0, d[4], 1.0, 1, True)]), b["aclose"])
+    with pytest.raises(ValueError):
+        trades_to_daily(T([(pd.Timestamp("1999-01-01"), 1.0, d[1], 1.0, 1, True)]), b["aclose"])
+
+
+def test_trade_stats_win_rate_pf_and_concentration():
+    d = pd.bdate_range("2020-01-01", periods=20)
+    rows = [(d[2 * i], 100.0, d[2 * i + 1], p, 1, True) for i, p in enumerate([110, 105, 95, 90, 102, 101])]
+    s = trade_stats(T(rows))
+    assert s["n_trades"] == 6 and s["win_rate"] == pytest.approx(4 / 6)
+    assert s["profit_factor"] == pytest.approx((0.10 + 0.05 + 0.02 + 0.01) / 0.15)
+    assert s["top5_share_of_profit"] == pytest.approx((0.10 + 0.05 + 0.02 + 0.01 - 0.05) / 0.03)
+
+
+def test_year_stats_and_exposure_matched():
+    idx = pd.bdate_range("2020-12-30", periods=4)
+    r = pd.Series([0.1, 0.0, -0.05, 0.0], index=idx)
+    y = year_stats(r)
+    assert y["years"] == 2 and y["profitable_years"] == 1
+    m = exposure_matched(pd.Series([0.1, -0.1], index=idx[:2]), 0.25, pd.Series(0.01, index=idx[:2]))
+    assert m.tolist() == pytest.approx([0.0325, -0.0175])
+
+
+# ---------------------------------------------------------------- IBS
+def test_ibs_value_and_flat_bar():
+    b = bars([10, 15], high=[20, 15], low=[10, 15])
+    v = ibs(b)
+    assert v.iloc[0] == 0.0 and np.isnan(v.iloc[1])
+
+
+def test_ibs_entry_exit_rules():
+    # IBS por día: 0.1 (entra), 0.1 (sigue), 0.6 (sale), 0.4, 0.15 (entra), 0.55 (sale)
+    lo, hi = np.full(6, 90.0), np.full(6, 110.0)
+    ib = np.array([0.1, 0.1, 0.6, 0.4, 0.15, 0.55])
+    c = lo + ib * (hi - lo)
+    tr = ibs_trades(bars(c, high=hi, low=lo))
+    d = pd.bdate_range("2020-01-01", periods=6)
+    assert list(tr["entry_date"]) == [d[0], d[4]] and list(tr["exit_date"]) == [d[2], d[5]]
+    assert tr["entry_at_close"].all()
+
+
+def test_ibs_exit_not_checked_on_entry_day_and_next_open_has_no_lookahead():
+    lo, hi = np.full(4, 90.0), np.full(4, 110.0)
+    c = lo + np.array([0.1, 0.9, 0.3, 0.3]) * 20
+    o = np.array([100.0, 101.0, 102.0, 103.0])
+    b = bars(c, open_=o, high=hi, low=lo)
+    t1 = ibs_trades(b)
+    assert t1["exit_date"].iloc[0] == b.index[1]
+    t2 = ibs_trades(b, execution="next_open")
+    assert t2["entry_date"].iloc[0] == b.index[1] and t2["entry_px"].iloc[0] == 101.0
+    assert t2["exit_date"].iloc[0] == b.index[2] and t2["exit_px"].iloc[0] == 102.0
+    assert not t2["entry_at_close"].any()
+
+
+def test_ibs_changing_future_does_not_change_past_trades():
+    rng = np.random.default_rng(0)
+    c = 100 * np.cumprod(1 + rng.normal(0, 0.01, 300))
+    b = bars(c, high=c * 1.01, low=c * (0.985 + 0.01 * rng.random(300)))
+    t_full = ibs_trades(b)
+    b2 = b.copy(); b2.iloc[200:] *= 1.3
+    t_cut = ibs_trades(b2)
+    done = t_full[t_full["exit_date"] < b.index[200]]
+    pd.testing.assert_frame_equal(done.reset_index(drop=True), t_cut.iloc[:len(done)].reset_index(drop=True))
+
+
+# ---------------------------------------------------------------- momentum
+def _monthly_bars():
+    idx = pd.bdate_range("2019-01-01", "2021-06-30")
+    m = np.arange(len(idx))
+    c = np.where(idx < "2020-03-01", 100 + 0.1 * m, 100 + 0.1 * m - 60.0)   # caída fuerte en marzo de 2020
+    o = c - 0.05
+    return pd.DataFrame({"open": o, "high": c, "low": o, "close": c, "aopen": o, "ahigh": c,
+                         "alow": o, "aclose": c}, index=idx)
+
+
+def test_month_end_signal_uses_12_months_back():
+    b = _monthly_bars()
+    s = month_end_signal(b["close"], 12)
+    assert s.index[0] == pd.Timestamp("2020-01-31")   # el primer fin de mes con 12 meses de historia
+    assert s.loc["2020-02-28"].item() and not s.loc["2020-03-31"].item()
+
+
+def test_abs_momentum_executes_next_open_and_merges():
+    b = _monthly_bars()
+    tr = abs_momentum_trades(b, lookback=12)
+    first = tr.iloc[0]
+    assert first["entry_date"] == pd.Timestamp("2020-02-03")
+    assert first["entry_px"] == b.loc["2020-02-03", "aopen"]
+    assert first["exit_date"] == pd.Timestamp("2020-04-01")      # señal off el 31-mar, sale en la apertura siguiente
+    pm = abs_momentum_trades(b, lookback=12, per_month=True)
+    assert len(pm) > len(tr)
+    # casi la misma P&L sin costes: el día de cambio de mes suma (no compone) el tramo de cierre y el de reapertura.
+    # Por eso la P&L se calcula siempre con las operaciones unidas y la versión mensual solo da estadísticas.
+    r1 = (1 + trades_to_daily(tr, b["aclose"])["ret"]).prod()
+    r2 = (1 + trades_to_daily(pm, b["aclose"])["ret"]).prod()
+    assert r1 == pytest.approx(r2, rel=1e-3)
+
+
+# ---------------------------------------------------------------- datos e informe
+def test_bars_from_long_adjusts_and_splices():
+    long = pd.DataFrame({"date": pd.bdate_range("2020-01-01", periods=3), "ticker": "X",
+                         "open": [10, 11, 12.0], "high": [11, 12, 13.0], "low": [9, 10, 11.0],
+                         "close": [10, 11, 12.0], "adj_close": [5, 5.5, 6.0], "volume": 1})
+    b = bars_from_long(long, "X")
+    assert b["aopen"].tolist() == pytest.approx([5, 5.5, 6])
+    early = b.copy(); early[["aopen", "ahigh", "alow", "aclose"]] *= 10
+    late = b.iloc[1:]
+    s = splice(early, late)
+    assert s["aclose"].tolist() == pytest.approx([5, 5.5, 6])
+
+
+def test_period_report_and_verdict_shape():
+    rng = np.random.default_rng(1)
+    c = 100 * np.cumprod(1 + rng.normal(0.0003, 0.01, 800))
+    b = bars(c, high=c * (1 + 0.01 * rng.random(800)), low=c * (1 - 0.01 * rng.random(800)), start="2014-01-01")
+    tr = ibs_trades(b)
+    rf = pd.Series(0.0, index=b.index)
+    r = period_report(tr, b, rf, 3.0, None, "2015-12-31", n_trials=39, n_boot=50)
+    assert 0 < r["strategy"]["exposure"] < 1
+    assert r["buy_hold_same_exposure"]["sharpe"] == pytest.approx(r["buy_hold"]["sharpe"], rel=1e-6)
+    v, why = verdict(r, r, r, 1.1, 0.8)
+    assert v in {"descartar", "seguir investigando", "candidata a paper trading"} and why
+    assert reproduces({"win_rate": 0.62, "profit_factor": 1.4}, {"win_rate": 0.60, "profit_factor": 1.5})
