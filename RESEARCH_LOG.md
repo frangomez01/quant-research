@@ -633,3 +633,18 @@ Pre-registro en `34634d3`. Código: `src/qr/options/pricing.py`, `src/qr/studies
 - **¿Es fiable?** Sí, como herramienta numérica: está verificada contra la solución cerrada y contra dos métodos independientes (árbol y MC), y los órdenes observados coinciden con la teoría. Límites: volatilidad y tipos constantes, dividendo continuo (no discreto) y contorno Dirichlet a 5σ√T.
 - **Receta para la fase 2:** europeas (SPX) con la fórmula cerrada; americanas sobre ETF (SPY) con CN + 2 pasos de Rannacher + payoff suavizado + penalización, unos 400×400 nodos (error ~2e-4 $).
 - **Siguiente paso:** fase 2, `options/iv.py`: IV por Brent con bid y ask por separado, sobre las cadenas de SPY de [008c].
+
+### [025] Fase 2: volatilidad implícita, smile y superficie de SPY/QQQ — PRE-REGISTRO — 2026-12-20
+- **Fase:** 2 del roadmap v2. Infraestructura y estudio descriptivo, no es una estrategia: **N no cambia (47)**.
+- **Para qué:** la IV es la variable de estado de todo lo que viene con opciones (VRP en fase 4, spreads de riesgo definido en paper). Hay que saber calcularla bien, con bid y ask por separado, y saber cuánto ruido tiene antes de usarla como señal.
+- **Qué se implementa (`src/qr/options/iv.py`):** IV europea vectorizada (Newton con salvaguarda de bisección dentro de las cotas de no arbitraje; NaN fuera de ellas); IV americana exacta (Brent sobre la EDP de [024]) y por "desamericanización" (se resta la prima de ejercicio anticipado calculada con la EDP y se invierte BS); normalización de cadenas de Yahoo y de IBKR ([008c]) a un mismo esquema; filtros de calidad; banda de IV bid/ask por strike; comprobación de arbitraje estático (mariposas y calendarios) **ejecutable a bid/ask**.
+- **Datos:** foto de las cadenas de SPY y QQQ de Yahoo del cierre del viernes 2026-12-18 (fin de semana: son las últimas cotizaciones, no un mercado vivo), guardada en `data/raw/options/yahoo/`. r = letra a 13 semanas (^IRX); q = dividendos de los últimos 12 meses / precio. Cuando haya capturas de IBKR, el mismo código las procesa.
+- **Contaminación declarada:** al comprobar que Yahoo responde vi 5 IVs de Yahoo de calls de SPY (strikes 728-732, ~13%) y el número de vencimientos. No he visto el VIX ni ninguna IV calculada por mí.
+- **Predicciones:**
+  1. Ida y vuelta: la IV recupera σ con error < 1e-8 en una rejilla de strikes y plazos; los precios fuera de las cotas de no arbitraje dan NaN.
+  2. Skew negativo en SPY: en todos los vencimientos entre 1 semana y 1 año, la IV de la put OTM a k = ln(K/F) = -0,10 es mayor que la ATM, y la ATM mayor que la de la call a k = +0,05. La pendiente en k es más fuerte a corto plazo.
+  3. La IV ATM de SPY a ~30 días está a menos de 2 puntos del VIX del mismo cierre.
+  4. Ancho de la banda bid/ask en IV: < 1 punto ATM en vencimientos de 2 semanas a 3 meses; > 3 puntos en las alas lejanas (|k| > 0,2) de vencimientos < 2 semanas.
+  5. Ejercicio anticipado: en opciones OTM de SPY la prima es < 1% del precio y la desamericanización mueve la IV < 0,1 puntos; en puts ITM profundas, más. Por eso la superficie se construye solo con OTM.
+  6. Arbitraje estático ejecutable a bid/ask: 0 mariposas y 0 calendarios. Con el centro de la banda (que no se puede operar) aparecen algunas.
+  7. QQQ: IV ATM 30 días entre 3 y 8 puntos por encima de la de SPY.
