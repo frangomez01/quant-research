@@ -21,6 +21,28 @@ RTH = 390
 TOL = pd.Timedelta(minutes=2)
 
 
+def active_contract(contracts: dict[str, pd.DataFrame]) -> pd.Series:
+    """Vencimiento activo por sesión: el de mayor volumen en la sesión ANTERIOR, sin volver atrás.
+
+    La primera sesión no tiene anterior y se descarta.
+    """
+    v = pd.DataFrame({k: d["volume"].groupby(session_of(d.index)).sum() for k, d in sorted(contracts.items())})
+    best = v.fillna(0).idxmax(axis=1).shift(1).dropna()
+    return best.astype(int).cummax().astype(str)
+
+
+def join_active(contracts: dict[str, pd.DataFrame], active: pd.Series) -> pd.DataFrame:
+    """Une las sesiones de cada contrato activo sin ajustar precios (nada cruza de sesión a sesión).
+
+    Quita las velas de volumen 0: IBKR rellena con ellas los minutos sin operaciones.
+    """
+    parts = []
+    for k, d in contracts.items():
+        d = d[d["volume"] > 0]
+        parts.append(d[active.reindex(session_of(d.index)).to_numpy() == k])
+    return pd.concat(parts).sort_index()
+
+
 def rth_counts(df: pd.DataFrame) -> pd.Series:
     """Velas por sesión entre las 9:30 y las 15:59 ET."""
     ny = df.index.tz_convert(NY)

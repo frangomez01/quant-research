@@ -633,3 +633,7 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Coincidencia de señales (definición previa):** dos señales coinciden si tienen el mismo sentido y sus velas (perforación en la SMT, inversión en el IFVG) distan 2 minutos o menos. Se informa además de la coincidencia exacta.
 - **Variantes:** 4 de ablación (A completa, B sin SMT, C sin IFVG, D sin bias) y rejilla de 27 (pivote 3/5/8 x FVG 0/0,25/0,5 x objetivo 1,5/2/3R), que comparte la base con A: **30 pruebas** para el DSR. N global sube al ejecutar la fase 3, no ahora.
 - **Criterio de descarte (fijado por fran):** se descarta si el IC 95% de la expectativa neta incluye 0, si no supera el percentil 95 del control aleatorio (1.000 simulaciones), si un solo año aporta más de la mitad del beneficio, o si es negativa en el holdout. Con menos de 200 operaciones nunca es "validada": "no concluyente", salvo que el IC 95% entero quede por debajo de 0, que es "descartada". No se relajan reglas para tener más operaciones.
+- **Enmienda de datos (2026-12-21, antes de pasar el detector por datos de IBKR):**
+  1. IBKR rellena los minutos sin operaciones de los futuros con velas planas de volumen 0. Se eliminan, porque falsearían pivotes, FVG y ejecuciones.
+  2. *Contrato activo:* en cada sesión, el vencimiento de NQ con más volumen en la sesión anterior, sin volver nunca atrás; ES usa el mismo vencimiento. Precios sin ajustar: nada cruza de una sesión a otra.
+  3. Los CFD solo tienen MIDPOINT: su volumen no informa y no se filtra. Se informa del porcentaje de velas planas.
