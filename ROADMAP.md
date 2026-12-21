@@ -6,13 +6,13 @@ Fuente: instrucciones del proyecto del 2026-12-20 (opciones + posicionamiento). 
 
 | # | Fase | Código | Entregable | Estado |
 |---|------|--------|-----------|--------|
-| 0 | Validación | `qr.validation` | Informe estándar por estrategia; reevaluar las estrategias previas | **En curso** (ver abajo) |
-| 1 | Black-Scholes como EDP | `qr.options.pricing` | `pricing.py` con tests vs analítico + notebook de convergencia | Pendiente |
-| 2 | Volatilidad implícita | `qr.options.iv` | `iv.py` + superficie de SPY/QQQ | Pendiente |
+| 0 | Validación | `qr.validation`, `qr.reports` | Informe estándar por estrategia; reevaluar las estrategias previas | **Cerrada** ([027]): `qr.reports`, 0/9 pasan; ADX y selector sin efecto demostrable |
+| 1 | Black-Scholes como EDP | `qr.options.pricing` | `pricing.py` con tests vs analítico + notebook de convergencia | **Cerrada** ([024]): 33 tests, notebook `notebooks/e024_bs_convergence.ipynb` |
+| 2 | Volatilidad implícita | `qr.options.iv` | `iv.py` + superficie de SPY/QQQ | **Cerrada** ([025]): IV bid/ask, forward implícito, réplica del VIX |
 | 3 | COT en el selector de régimen | `qr.positioning.cot` | Selector con y sin COT, OOS | **Cerrada**: no aporta ([013]) |
-| 4 | Prima de riesgo de volatilidad | `qr.options.vrp` | Distribución de retornos, peor mes, DD (PUT, BXM) | Pendiente |
-| 5 | 13F como filtro de universo | `qr.positioning.f13` | Momentum XS con y sin filtro 13F, OOS | Pendiente |
-| 6 | Paper trading IBKR | `qr.broker` | Informe mensual backtest vs ejecución | Pendiente |
+| 4 | Prima de riesgo de volatilidad | `qr.studies.e026_vrp` | Distribución de retornos, peor mes, DD (PUT, BXM) | **Cerrada** ([007] + [026]): VRP 4 pts, skew −9; nada a paper |
+| 5 | 13F como filtro de universo | `qr.positioning.f13` | Momentum XS con y sin filtro 13F, OOS | **Cerrada** ([028]): no pasa; ΔSharpe +0,26 [−0,03, 0,53], explicado por "valores con ≥2 fondos", no por las compras |
+| 6 | Paper trading IBKR | `qr.broker` | Informe mensual backtest vs ejecución | **En curso** ([029]): solo SMA200 2× ([016]) en paper; `scripts/paper_report.py` mensual; primera revisión con enero de 2027 |
 | 7 | Decisión de capital real | — | Solo tras 3-6 meses de paper coherente | Pendiente |
 
 ## Ya hecho (roadmap v1, cerrado)

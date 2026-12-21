@@ -1,0 +1,168 @@
+{
+ "id": "034b",
+ "nombre": "Media de precio > SMA(10, 20, 50, 100, 200) — BTC",
+ "hipotesis": "sin flujos de caja que anclen el valor, los inversores aprenden del propio precio y la información se incorpora despacio; las entradas de minoristas y las liquidaciones alargan los movimientos.",
+ "desde": "2014-01-01",
+ "hasta": "2023-12-31",
+ "anos": 10.01,
+ "n_trials": 71,
+ "tabla": {
+  "completo": {
+   "estrategia": {
+    "sharpe": 1.2318273051293462,
+    "cagr": 0.6033689817490708,
+    "vol": 0.45720170219809536,
+    "max_dd": -0.597344468453641,
+    "max_dd_dias": 1023,
+    "calmar": 1.0100854927325695,
+    "peor_mes": -0.20182512362198513,
+    "cvar5_mensual": 0.1531940440167596,
+    "skew_mensual": 1.5615525169224864
+   },
+   "benchmark": {
+    "sharpe": 0.9101521608797141,
+    "cagr": 0.5001905451746005,
+    "vol": 0.7149981290951127,
+    "max_dd": -0.8378314303412511,
+    "max_dd_dias": 1081,
+    "calmar": 0.5970061841328529,
+    "peor_mes": -0.3926466839555819,
+    "cvar5_mensual": 0.34677890740407524,
+    "skew_mensual": 0.502561950309031
+   }
+  },
+  "IS": {
+   "estrategia": {
+    "sharpe": 1.797088906238046,
+    "cagr": 1.184664667288049,
+    "vol": 0.50311406400648,
+    "max_dd": -0.4294311526873882,
+    "max_dd_dias": 703,
+    "calmar": 2.758683574478459,
+    "peor_mes": -0.1352282724915126,
+    "cvar5_mensual": 0.12421500490234545,
+    "skew_mensual": 1.475372033455537
+   },
+   "benchmark": {
+    "sharpe": 1.3664308872233313,
+    "cagr": 1.0889946505304602,
+    "vol": 0.7335337681525876,
+    "max_dd": -0.8079329351944192,
+    "max_dd_dias": 1081,
+    "calmar": 1.3478775317760834,
+    "peor_mes": -0.32223973730464606,
+    "cvar5_mensual": 0.27510563426124074,
+    "skew_mensual": 0.6658526584482738
+   }
+  },
+  "OOS": {
+   "estrategia": {
+    "sharpe": 0.7929985378964353,
+    "cagr": 0.3045042537282727,
+    "vol": 0.4235570019048809,
+    "max_dd": -0.5431007798913152,
+    "max_dd_dias": 1023,
+    "calmar": 0.5606772536566966,
+    "peor_mes": -0.20182512362198513,
+    "cvar5_mensual": 0.1625976480994119,
+    "skew_mensual": 1.558621886850653
+   },
+   "benchmark": {
+    "sharpe": 0.5928475411282385,
+    "cagr": 0.20299534127793817,
+    "vol": 0.7022816698550083,
+    "max_dd": -0.8137774480107749,
+    "max_dd_dias": 1045,
+    "calmar": 0.24944822663020072,
+    "peor_mes": -0.3926466839555819,
+    "cvar5_mensual": 0.3611936374149237,
+    "skew_mensual": 0.35691337616173524
+   }
+  }
+ },
+ "exposicion_neta": 0.5446022604560353,
+ "rotacion_anual": 25.313627105146338,
+ "coste_anual": 0.06328406776286585,
+ "dsr": 0.9353101792111073,
+ "psr_vs_0": 0.9999640635746431,
+ "min_track_record_anos": 1.7198280193824556,
+ "bootstrap_sharpe": {
+  "sharpe": 1.2318273051293462,
+  "ci_low": 0.5272824181902515,
+  "ci_high": 1.944609046781949,
+  "p_le_0": 0.001,
+  "n_boot": 2000,
+  "mean_block": 20.0
+ },
+ "delta_sharpe": {
+  "diff": 0.32167514424963217,
+  "ci_low": -0.04733702860208374,
+  "ci_high": 0.6607664562481932,
+  "p_le_0": 0.0435,
+  "n_boot": 2000
+ },
+ "bootstrap_max_dd": {
+  "max_dd_median": -0.5518450578478321,
+  "max_dd_worst": -0.7798753939008106,
+  "max_dd_best": -0.38625701610711316
+ },
+ "delta_max_dd": {
+  "diff_median": 0.24330324281632987,
+  "ci_low": 0.07241568001235439,
+  "ci_high": 0.41949857150474706,
+  "p_le_0": 0.0035
+ },
+ "veredicto": "NO PASA: DSR 0.94 < 0.95 con N=71; IC 95% de ΔSharpe vs benchmark incluye 0 [-0.05, 0.66]",
+ "notas": [
+  "Datos: PriceUSD de Coin Metrics (CC BY-NC 4.0).",
+  "OJO: aquí 'IS' (2014-2017) es lo NO visto antes en el proyecto y 'OOS' (2018-2023) lo ya visto en [027]."
+ ],
+ "estres": {
+  "mult": 3.0,
+  "sharpe": 0.953145556294036,
+  "coste_anual": 0.18985220328859753
+ },
+ "p_desplazamiento": 0.012993503248375811,
+ "anual": {
+  "2014": {
+   "estrategia": -0.17293182928716133,
+   "benchmark": -0.5604702154151744
+  },
+  "2015": {
+   "estrategia": 0.4198322621058488,
+   "benchmark": 0.33996784309131245
+  },
+  "2016": {
+   "estrategia": 0.9147555099660583,
+   "benchmark": 1.2551131455534423
+  },
+  "2017": {
+   "estrategia": 9.152600216368173,
+   "benchmark": 13.367289042890029
+  },
+  "2018": {
+   "estrategia": -0.4269256860092968,
+   "benchmark": -0.7351431191077172
+  },
+  "2019": {
+   "estrategia": 0.615993567657096,
+   "benchmark": 0.9438585298047697
+  },
+  "2020": {
+   "estrategia": 2.142229304643214,
+   "benchmark": 3.049263531777794
+  },
+  "2021": {
+   "estrategia": 0.43645512791415064,
+   "benchmark": 0.5972036712689164
+  },
+  "2022": {
+   "estrategia": -0.3757576325929448,
+   "benchmark": -0.6435298030911754
+  },
+  "2023": {
+   "estrategia": 0.8899727221070042,
+   "benchmark": 1.5548657912920256
+  }
+ }
+}
