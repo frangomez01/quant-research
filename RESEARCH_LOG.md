@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 58 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028])
+**Contador global de pruebas (N):** 72 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028], 4 en [030]-[031] del PR 6, 2 en [032] del PR 7, 7 en [034], 1 en [035])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -819,3 +819,24 @@ Sin prueba estadística: N sigue en 58.
 - **Informe mensual (entregable de la fase):** `qr.paper.report` + `scripts/paper_report.py AAAA-MM`, que se ejecuta en el PC. Compara (1) la señal del diario con la del backtest calculada con Yahoo, (2) el deslizamiento de cada MOC frente al cierre oficial en pb, (3) las comisiones y (4) la variación del NetLiq frente al modelo del backtest (2× SPY con financiación RF + 1,5 %). Salida en `reports/paper/sma200_AAAA-MM.md`. Tests en `tests/test_paper_report.py` (la regla del backtest coincide con la de `qr.paper.sma200`).
 - **Qué no mide:** el edge. Con 5-7 cambios de señal al año, 3-6 meses de paper solo validan la ejecución. La fase 7 exige al menos 3-6 meses coherentes; la primera revisión es con enero de 2027 (a principios de febrero).
 - **Cola de investigación** (cada una con pre-registro propio, N sube): momentum con ≥2 dueños institucionales ([028] post hoc) en datos no vistos; IBS en QQQ ([019a], DSR 0,79).
+
+### [035] IBS en QQQ con señal a las 15:45 y ejecución al cierre (MOC) — PRE-REGISTRO — 2026-12-21
+Escrito y commiteado antes de descargar ninguna barra de 5 minutos de QQQ. **1 prueba → N = 72** (64 tras [032], más 7 de [034] en paralelo, más esta). [033] y [034] están en otras ramas.
+- **Fase:** replicación, continuación de [019a].
+- **Hipótesis económica:** los cierres cerca del mínimo del día reflejan venta forzada al final de la sesión (rebalanceo de ETF, cobertura de opciones). Quien compra en la subasta de cierre aporta liquidez y cobra la reversión de los días siguientes (Pagonidis 2013). Pierde quien tiene que vender hoy.
+- **Qué falta por saber:** [019a] calculaba la señal con el mismo cierre en el que operaba, y eso no se puede ejecutar. Aquí la señal es anterior a la orden.
+- **Contaminación declarada:** QQQ 1999-2023 con datos diarios ya se vio en [019a] (Sharpe 0,73 frente a 0,40 de B&H), y se elige QQQ porque salió bien allí. Por tanto, **hasta 2023 no hay nada fuera de muestra**: esta etapa solo puede tumbar la estrategia. La única prueba limpia es el holdout 2024+.
+- **Regla (sin parámetros nuevos):** a las 15:45 ET (12:45 en medias sesiones), IBS = (P − L)/(H − L) con el máximo y el mínimo de la sesión regular hasta esa hora y P el cierre de la barra de 15:40-15:45. Sin posición e IBS < 0,20 → compra MOC, 100% del capital. Con posición e IBS > 0,50 en una sesión posterior → vende MOC. Sin stop. El efectivo rinde rf.
+- **Por qué las 15:45:** Nasdaq deja de admitir MOC a las 15:55 e impide cancelarlas desde las 15:50, e IBKR las transmite a Nasdaq a las 15:50. Con la señal a las 15:45 quedan 5 minutos.
+- **Datos:** señal, barras de 5 min RTH de IBKR (TRADES). Ejecución y retorno, cierre oficial y ajustado de Yahoo.
+- **Calidad (fijada ya):** una sesión vale si tiene ≥ 95% de las barras, la última es la del cierre y su precio difiere < 0,5% del cierre de Yahoo. Si no vale, ese día no hay señal y se mantiene la posición. El estudio empieza el 1 de enero siguiente al último año con < 95% de sesiones válidas o con una diferencia mediana ≥ 5 pb.
+- **Costes:** 3 pb por lado (los del proyecto; una MOC en IBKR debería costar menos). Repetición con ×2 y ×3.
+- **Etapa 1 (hasta 2023-12-29). Pasa si cumple todo:**
+  1. DSR ≥ 0,95 con N = 72.
+  2. IC95% bootstrap de ΔSharpe frente a B&H de QQQ > 0.
+  3. PF > 1 con costes ×2.
+  4. Sharpe > B&H antes de 2016 y en 2016-23, por separado.
+  5. p < 0,05 frente a las mismas posiciones desplazadas en el tiempo.
+- **Etapa 2 (holdout 2024-01 → 2026-11), solo si pasa la etapa 1 y una sola vez:** Sharpe neto > 0 y ≥ B&H, y PF > 1 con costes ×2. Con 3 años el error estándar del Sharpe es ~0,6, así que confirmaría poco; sirve para descartar. Si la etapa 1 falla, ni se descarga ni se abre.
+- **Diagnósticos (no cambian el veredicto):** señal a las 15:30, 15:50, 15:55 y con el cierre (con look-ahead) para medir cuánto se pierde por no conocer el cierre; vecinos 0,15-0,25 × 0,4-0,6; alfa frente a B&H con t de Newey-West.
+- **Predicción:** la señal a las 15:45 coincide con la del cierre en ~80% de las entradas y pierde 0,05-0,20 de Sharpe. Sharpe 0,6-0,8. Pasa PF y desplazamiento. **No pasa el IC de ΔSharpe** (con 25% de exposición y ~20 años el intervalo mide ±0,4) y el DSR queda cerca del umbral. Probabilidad de pasar la etapa 1: ~10%.
