@@ -35,18 +35,40 @@ def load_holdings() -> tuple[pd.DataFrame, pd.DataFrame]:
     return h, acts
 
 
-def download_prices(tickers: list[str]) -> dict:
+def download_prices(tickers: list[str], retries: int = 2) -> dict:
+    """Precios Yahoo hasta 2023 (nada del holdout). Reintenta los tickers que Yahoo no devolvió
+    (falla a ratos con tickers válidos) y descarta los que tienen errores de calidad."""
+    import time
+
+    from qr.data.quality import check_prices
     from qr.data.sources import fetch_riskfree, fetch_yahoo
 
-    parts = []
-    for i in range(0, len(tickers), 200):
-        try:
-            parts.append(fetch_yahoo(tickers[i : i + 200], start="2012-01-01"))
-        except RuntimeError:
-            continue
-    raw = pd.concat(parts, ignore_index=True)
+    def fetch(tks: list[str], size: int) -> list[pd.DataFrame]:
+        parts = []
+        for i in range(0, len(tks), size):
+            try:
+                parts.append(fetch_yahoo(tks[i : i + size], start="2012-01-01", end="2024-01-01"))
+            except RuntimeError:
+                pass
+            time.sleep(1.0)
+        return parts
+
+    parts = fetch(tickers, 200)
+    for _ in range(retries):
+        got = set(pd.concat(parts)["ticker"]) if parts else set()
+        miss = sorted(set(tickers) - got)
+        if not miss:
+            break
+        time.sleep(20)
+        parts += fetch(miss, 25)
+    raw = pd.concat(parts, ignore_index=True).drop_duplicates(["ticker", "date"])
+    bad = sorted({i.ticker for i in check_prices(raw) if i.severity == "error"})
+    raw = raw[~raw["ticker"].isin(bad)]
     man = build_store(raw, STORE)
-    build_rf_store(fetch_riskfree("2012-01-01"), STORE)
+    build_rf_store(fetch_riskfree("2012-01-01", "2024-01-01"), STORE)
+    man["descartados_calidad"] = bad
+    man["sin_datos_yahoo"] = sorted(set(tickers) - set(raw["ticker"]) - set(bad))
+    (STORE / "download_extra.json").write_text(json.dumps({k: man[k] for k in ("descartados_calidad", "sin_datos_yahoo")}, indent=1))
     return man
 
 
@@ -95,6 +117,23 @@ def run(n_boot: int = 2000) -> dict:
     rep_b = standard_report(ReportInput("028-base", "Momentum 12-1 top 20 sin filtro", "rama de control",
                                         runs["base"], runs["ew"], N_TRIALS), REPORTS / "base", n_boot)
     diag = {k: bootstrap_sharpe_diff(ex(runs[k]), ex(runs["base"]), n_boot) for k in ("solo_altas", "senal_2")}
+    # post hoc (no cambian el veredicto): ¿es información de compras o solo "valores con dueños conocidos"?
+    H = f13.holders_panel(h, me).reindex(columns=U.columns, fill_value=0.0)
+    pop = run_backtest(pxr, f13.momentum_targets(pxf, U, H, TOP, min_signal=2.0), COST, rf).slice(start)
+    Ug = U.copy()
+    Ug.loc[:, Ug.columns == "GME"] = False
+    nog = {k: run_backtest(pxr, f13.momentum_targets(pxf, Ug, sg, TOP), COST, rf).slice(start) for k, sg in (("base", None), ("filtrada", S))}
+    m21 = (runs["base"].returns.index.year != 2021)
+    post_hoc = {
+        "popular_2_menos_base": bootstrap_sharpe_diff(ex(pop), ex(runs["base"]), n_boot),
+        "filtrada_menos_popular_2": bootstrap_sharpe_diff(ex(runs["filtrada"]), ex(pop), n_boot),
+        "sin_GME_filtrada_menos_base": bootstrap_sharpe_diff(ex(nog["filtrada"]), ex(nog["base"]), n_boot),
+        "sin_2021_filtrada_menos_base": bootstrap_sharpe_diff(ex(runs["filtrada"])[m21], ex(runs["base"])[m21], n_boot),
+        "popular_2_medio": float((H.loc[H.index >= start] >= 2).sum(axis=1).mean()),
+        "sharpe_popular_2": pop.summary()["sharpe"],
+    }
+    ann = pd.DataFrame({k: (1 + runs[k].returns).groupby(runs[k].returns.index.year).prod() - 1
+                        for k in ("base", "filtrada", "ew")})
     # retorno medio posterior de valores con señal frente al resto del universo
     fwd = {}
     for m in (1, 3, 6):
@@ -117,6 +156,8 @@ def run(n_boot: int = 2000) -> dict:
         "cagr": {k: r.summary()["cagr"] for k, r in runs.items()},
         "max_dd": {k: r.summary()["max_dd"] for k, r in runs.items()},
         "diagnosticos": diag,
+        "post_hoc": post_hoc,
+        "anual": ann.round(4).to_dict(orient="index"),
         "retorno_posterior": fwd,
         "base_vs_ew": rep_b["delta_sharpe"],
     }

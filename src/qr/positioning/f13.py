@@ -352,6 +352,20 @@ def signal_panel(holdings: pd.DataFrame, acts: pd.DataFrame, dates: pd.DatetimeI
     return S, U
 
 
+def holders_panel(holdings: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataFrame:
+    """Nº de fondos que tienen cada valor según su último 13F presentado ≤ t (sin información de compras)."""
+    filings = holdings[["fondo", "filing_date"]].drop_duplicates()
+    hold = holdings[holdings["shares"] > 0].set_index(["fondo", "filing_date"])
+    out = {}
+    for t in dates:
+        last = latest_filing_asof(filings, t)
+        key = pd.MultiIndex.from_arrays([last.index, last.values])
+        out[t] = hold[hold.index.isin(key)].groupby("ticker").size().astype(float)
+    H = pd.DataFrame(out).T.fillna(0.0)
+    H.index.name = "date"
+    return H
+
+
 def momentum_targets(prices: pd.DataFrame, universe: pd.DataFrame, signal: pd.DataFrame | None,
                      top: int = 20, lookback: int = 252, skip: int = 21, min_signal: float = 1.0) -> pd.DataFrame:
     """Pesos mensuales (primer día de negociación del mes, con datos ≤ ese día):

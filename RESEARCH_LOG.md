@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 57 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027])
+**Contador global de pruebas (N):** 58 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -793,3 +793,21 @@ Escritas tras la descarga y antes de descargar precios o correr el backtest. No 
 1. **Mismo fondo, dos CIK.** Appaloosa (Appaloosa Management LP, CIK 1006438, hasta 2016-02 → Appaloosa LP, CIK 1656456) y Ruane Cunniff (Inc, CIK 728014, hasta 2018-05 → L.P., CIK 1720792) cambiaron de entidad declarante. Se unen las dos series de cada fondo; si ambas presentan el mismo trimestre se queda la primera presentación. No es sustituir un fondo por otro. Resultado: 25 fondos × 42 trimestres (2013-Q2 a 2023-Q3), 1050 13F-HR, presentaciones del 2013-08-07 al 2023-11-14.
 2. **Altas falsas por cambio de CUSIP.** El mapeo CUSIP → ticker (OpenFIGI) solo cubre el 45 % de los CUSIP (≈75 % del peso), peor en los primeros años (53 % en 2013, 79 % en 2023). Si un valor pasa de un CUSIP sin ticker a otro con ticker, la regla lo contaba como alta. Corrección: las acciones se calculan con todas las posiciones y una alta cuyo emisor (CUSIP de 6 dígitos o nombre normalizado) ya estaba en el 13F anterior del fondo se descarta. Además, segundo pase de OpenFIGI sin filtro de bolsa para los CUSIP sin ticker.
 3. **Supervivencia, más fuerte de lo previsto.** Muchas posiciones grandes sin precio son empresas compradas o quebradas (Allergan, Sears, Time Warner, Level 3…). Yahoo no tiene sus precios, así que el universo de los primeros años está inclinado hacia las supervivientes. Afecta a las dos ramas, pero no se puede garantizar que se cancele en la diferencia: el resultado se leerá con esa reserva.
+
+### [028] Resultado — 2026-12-21 — **NO PASA**
+Datos: 25 fondos × 42 13F-HR (presentados 2013-08 a 2023-11), 80 996 posiciones; con ticker utilizable el 66 % (57 % del peso en 2013, 84 % en 2023). Precios Yahoo de 1697 tickers (108 sin datos: deslistados; 1 descartado por calidad). Universo punto en el tiempo: 654 valores de media, 259 con señal. Evaluación 2014-06 → 2023-12 (9,6 años), 3 pb por lado. Código `qr.studies.e028_13f_momentum`, informes `reports/e028/{filtrada,base}/report.md`, `reports/e028_13f_momentum.json`.
+
+| | Sharpe | CAGR | MaxDD |
+|---|---|---|---|
+| Base (momentum top 20 del universo) | 0,41 | 9,7 % | −43,6 % |
+| **Filtrada (solo con alta/aumento)** | **0,67** | **19,8 %** | −44,8 % |
+| B&H equiponderado del universo | 0,58 | 11,6 % | −40,7 % |
+
+- **Criterio:** ΔSharpe filtrada − base **+0,26**, IC95% **[−0,03, +0,53]** (P(Δ≤0) = 0,04) y DSR 0,40 con N = 58 → **NO PASA** (el IC toca 0 y el DSR está lejos). Con costes ×3 la filtrada mantiene Sharpe 0,65. Frente a B&H del universo, ΔSharpe +0,09 [−0,38, 0,49].
+- **Predicción** (−0,1 a +0,15, IC con 0): la estimación puntual salió más alta de lo previsto; el veredicto sí coincide.
+- **Diagnósticos pre-registrados:** solo altas +0,14 [−0,15, 0,45]; señal ≥ 2 fondos +0,25 [−0,11, 0,65]. Retorno posterior de valores con señal frente al resto del universo: +0,1 pp a 1 m, +0,2 pp a 3 m, +2,0 pp a 6 m (casi nada a 1-3 meses).
+- **Post hoc (no cambian el veredicto):**
+  - **La clave:** el momentum restringido a valores que tienen **al menos 2 de los 25 fondos** (sin mirar si compraron) da +0,35 [+0,12, +0,61] frente a la base (Sharpe 0,77), y la filtrada queda **−0,10** [−0,39, +0,15] frente a él. Lo que ayuda no es la información de las compras, sino quitar del universo los valores pequeños y raros que solo tiene un fondo (TGTX, SD, CC… dominan la base). La hipótesis económica de [028] (las altas revelan información) **no se sostiene**.
+  - GME (enero de 2021, Maverick lo aumentó) aporta 40 pp acumulados a la filtrada; sin GME el ΔSharpe sigue en +0,27 [+0,06, +0,50]. Sin 2021: +0,20 [−0,02, +0,44].
+- **Fiabilidad:** baja. (1) Supervivencia: el universo de 2013-2016 pierde un 40 % del peso (adquiridas y quebradas) y faltan 108 tickers deslistados. (2) Universo pequeño de fondos, muy concentrado en tecnología y crecimiento de 2019-2021. (3) 9,6 años: error estándar del Sharpe ≈ 0,32.
+- **Decisión:** el filtro 13F no pasa y no va a paper. Lo que sí deja es una hipótesis nueva y más simple: "momentum solo entre valores con varios dueños institucionales" (un filtro de calidad o liquidez, parecido a restringir a gran capitalización). Si se prueba, necesita pre-registro propio y datos que no sean estos 2014-2023 ya vistos: el holdout 2024+ o 13F en texto anteriores a 2013. Queda en cola, sin ejecutar.

@@ -11,7 +11,7 @@ Fuente: instrucciones del proyecto del 2026-12-20 (opciones + posicionamiento). 
 | 2 | Volatilidad implícita | `qr.options.iv` | `iv.py` + superficie de SPY/QQQ | **Cerrada** ([025]): IV bid/ask, forward implícito, réplica del VIX |
 | 3 | COT en el selector de régimen | `qr.positioning.cot` | Selector con y sin COT, OOS | **Cerrada**: no aporta ([013]) |
 | 4 | Prima de riesgo de volatilidad | `qr.studies.e026_vrp` | Distribución de retornos, peor mes, DD (PUT, BXM) | **Cerrada** ([007] + [026]): VRP 4 pts, skew −9; nada a paper |
-| 5 | 13F como filtro de universo | `qr.positioning.f13` | Momentum XS con y sin filtro 13F, OOS | Pendiente |
+| 5 | 13F como filtro de universo | `qr.positioning.f13` | Momentum XS con y sin filtro 13F, OOS | **Cerrada** ([028]): no pasa; ΔSharpe +0,26 [−0,03, 0,53], explicado por "valores con ≥2 fondos", no por las compras |
 | 6 | Paper trading IBKR | `qr.broker` | Informe mensual backtest vs ejecución | Pendiente |
 | 7 | Decisión de capital real | — | Solo tras 3-6 meses de paper coherente | Pendiente |
 
