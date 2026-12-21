@@ -70,7 +70,11 @@ if __name__ == "__main__":
     ev["shares_out"] = form4.shares_asof(ev, sh)
     ev["cap_form4"] = ev["shares_out"] * ev["price"]  # capitalización aproximada con el precio del Form 4
 
-    px_all = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(str(a.dir / "prices" / "*.parquet")))])
+    allf = a.dir / "e032_prices_all.parquet"
+    files = [allf] if allf.exists() else sorted(glob.glob(str(a.dir / "prices" / "*.parquet")))
+    px_all = pd.concat([pd.read_parquet(f) for f in files]).drop_duplicates(["date", "ticker"])
+    bad = px_all.loc[px_all["Adj Close"] <= 0, "ticker"].unique()  # ajustes de Yahoo rotos
+    px_all = px_all[~px_all["ticker"].isin(bad)]
     px_all["date"] = pd.to_datetime(px_all["date"])
     px_all = px_all[px_all["date"] <= END]
     groups = {t: g.set_index("date").sort_index() for t, g in px_all.groupby("ticker")}
@@ -122,6 +126,7 @@ if __name__ == "__main__":
     # cobertura (sesgo de supervivencia): eventos con cap aprox. (Form 4) > 300 M$
     big = ev["cap_form4"] > CAP_MIN
     cover = {
+        "tickers_excluded_bad_adj": [str(t) for t in bad],
         "events_2012_2023": int(len(ev)),
         "with_shares": int(ev["shares_out"].notna().sum()),
         "cap_form4_gt_300m": int(big.sum()),

@@ -52,7 +52,7 @@ class Px:
 
 def make_px(df: pd.DataFrame, splits: pd.Series | None) -> Px:
     df = df.dropna(subset=["Open", "High", "Low", "Close", "Adj Close"])
-    df = df[(df["Open"] > 0) & (df["Close"] > 0) & (df["Low"] > 0)]
+    df = df[(df["Open"] > 0) & (df["Close"] > 0) & (df["Low"] > 0) & (df["Adj Close"] > 0)]
     hs = abdi_ranaldo_half_spread(df["High"], df["Low"], df["Close"])
     return Px(df["Open"], df["High"], df["Low"], df["Close"], df["Adj Close"],
               unadjusted_close(df["Close"], splits), hs)
