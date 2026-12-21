@@ -19,6 +19,7 @@ if __name__ == "__main__":
     ap.add_argument("--batch", type=int, default=50)
     ap.add_argument("--tries", type=int, default=3)
     ap.add_argument("--sleep", type=float, default=4.0)
+    ap.add_argument("--wait", type=float, default=900.0)
     a = ap.parse_args()
     ev = pd.read_parquet(a.dir / "events_all.parquet")
     ev = ev[(ev["filing_date"] >= "2011-06-01") & (ev["filing_date"] < END)]
@@ -44,7 +45,7 @@ if __name__ == "__main__":
         got = set(long["ticker"].unique())
         if not got and len(tk) >= 20:  # lote entero vacío = límite de Yahoo, no tickers inexistentes
             print("límite de Yahoo: espero", flush=True)
-            time.sleep(120)
+            time.sleep(a.wait)
             continue
         if got:
             long.to_parquet(out / f"b{k0:05d}.parquet", index=False)
