@@ -194,11 +194,27 @@ def load_holdings(raw: Path = RAW) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # CUSIP → ticker (OpenFIGI, en el PC)
 # ---------------------------------------------------------------------------
-def map_cusips(cusips: list[str], raw: Path = RAW, api_key: str | None = None) -> pd.DataFrame:
-    """Mapea CUSIP a ticker de EE. UU. con OpenFIGI. Cachea en cusip_map.csv."""
+def map_cusips(cusips: list[str], raw: Path = RAW, api_key: str | None = None,
+               retry_unmapped: bool = True) -> pd.DataFrame:
+    """Mapea CUSIP a ticker con OpenFIGI (primero exchCode=US). Cachea en cusip_map.csv.
+
+    Con retry_unmapped, los CUSIP sin ticker en caché se vuelven a pedir sin filtro de bolsa
+    (recupera parte de los dados de baja o con cotización principal fuera de EE. UU.)."""
     path = raw / "cusip_map.csv"
     done = pd.read_csv(path, dtype=str) if path.exists() else pd.DataFrame(columns=["cusip", "ticker", "name", "sec_type"])
     todo = sorted(set(cusips) - set(done["cusip"]))
+    full = _figi_pass(todo, done, path, api_key, us_only=True)
+    if retry_unmapped:
+        miss = sorted(set(full.loc[full["ticker"].isna(), "cusip"]) & set(cusips))
+        if "pase" in full.columns:
+            miss = sorted(set(miss) - set(full.loc[full["pase"] == "global", "cusip"]))
+        if miss:
+            keep = full[~full["cusip"].isin(miss)]
+            full = _figi_pass(miss, keep, path, api_key, us_only=False)
+    return full
+
+
+def _figi_pass(todo: list[str], done: pd.DataFrame, path: Path, api_key: str | None, us_only: bool) -> pd.DataFrame:
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["X-OPENFIGI-APIKEY"] = api_key
@@ -207,7 +223,8 @@ def map_cusips(cusips: list[str], raw: Path = RAW, api_key: str | None = None) -
     out = []
     for i in range(0, len(todo), batch):
         chunk = todo[i : i + batch]
-        body = json.dumps([{"idType": "ID_CUSIP", "idValue": c, "exchCode": "US"} for c in chunk]).encode()
+        q = [{"idType": "ID_CUSIP", "idValue": c, **({"exchCode": "US"} if us_only else {})} for c in chunk]
+        body = json.dumps(q).encode()
         req = urllib.request.Request("https://api.openfigi.com/v3/mapping", data=body, headers=headers)
         for attempt in range(5):
             try:
@@ -219,8 +236,13 @@ def map_cusips(cusips: list[str], raw: Path = RAW, api_key: str | None = None) -
         else:
             continue
         for c, item in zip(chunk, res, strict=True):
-            d = (item.get("data") or [{}])[0]
-            out.append({"cusip": c, "ticker": d.get("ticker"), "name": d.get("name"), "sec_type": d.get("securityType")})
+            data = item.get("data") or [{}]
+            if not us_only:  # preferir la línea compuesta de EE. UU. si existe
+                us = [x for x in data if x.get("exchCode") == "US"]
+                data = us or [x for x in data if x.get("marketSector") == "Equity"] or data
+            d = data[0]
+            out.append({"cusip": c, "ticker": d.get("ticker"), "name": d.get("name"), "sec_type": d.get("securityType"),
+                        "pase": "us" if us_only else "global"})
         time.sleep(pause)
         if out and len(out) % 500 < batch:
             pd.concat([done, pd.DataFrame(out)]).to_csv(path, index=False)
@@ -235,25 +257,36 @@ def map_cusips(cusips: list[str], raw: Path = RAW, api_key: str | None = None) -
 def actions(holdings: pd.DataFrame, ratio: float = INCREASE_RATIO) -> pd.DataFrame:
     """Por fondo y 13F: alta (prev 0 → >0) o aumento (≥ ratio × prev) de cada valor.
 
-    El primer 13F de cada fondo no genera acciones (no hay con qué comparar).
+    El primer 13F de cada fondo no genera acciones (no hay con qué comparar). Recibe TODAS las
+    posiciones (también las sin ticker): una "alta" cuyo emisor (CUSIP de 6 dígitos o nombre)
+    ya estaba en el 13F anterior es un cambio de CUSIP o de mapeo, no una compra, y se descarta.
     """
-    h = holdings[holdings["shares"] > 0]
+    h = holdings[holdings["shares"] > 0].copy()
+    h["c6"] = h["cusip"].str[:6] if "cusip" in h.columns else h["ticker"]
+    h["nm"] = h["issuer"].fillna("").str.upper().str.replace(r"[^A-Z0-9]", "", regex=True).str[:10] \
+        if "issuer" in h.columns else h["c6"]
     out = []
     for fondo, g in h.groupby("fondo"):
         dates = sorted(g["filing_date"].unique())
-        prev = None
+        prev = prev_ids = None
         for d in dates:
-            cur = g[g["filing_date"] == d].set_index("ticker")["shares"]
+            gd = g[g["filing_date"] == d]
+            cur = gd.dropna(subset=["ticker"]).set_index("ticker")["shares"]
             cur = cur.groupby(level=0).sum()
             if prev is not None:
                 p = prev.reindex(cur.index).fillna(0.0)
                 new = cur.index[p == 0]
+                if prev_ids is not None:  # cambio de CUSIP/ticker del mismo emisor: no es alta
+                    ids = g[(g["filing_date"] == d) & g["ticker"].isin(new)].groupby("ticker")[["c6", "nm"]].first()
+                    seen = ids["c6"].isin(prev_ids[0]) | ids["nm"].isin(prev_ids[1])
+                    new = new.difference(ids.index[seen])
                 inc = cur.index[(p > 0) & (cur >= ratio * p)]
                 for t in new:
                     out.append({"fondo": fondo, "filing_date": d, "ticker": t, "accion": "alta"})
                 for t in inc:
                     out.append({"fondo": fondo, "filing_date": d, "ticker": t, "accion": "aumento"})
             prev = cur
+            prev_ids = (set(gd["c6"]), set(gd["nm"]) - {""})
     return pd.DataFrame(out, columns=["fondo", "filing_date", "ticker", "accion"])
 
 

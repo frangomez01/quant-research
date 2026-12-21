@@ -90,3 +90,16 @@ def test_dedupe_filings_keeps_first_per_quarter():
                       "filing_date": ["2018-05-15", "2018-05-15", "2018-08-14"]})
     d = dedupe_filings(f)
     assert len(d) == 2 and d.iloc[0]["cik"] == 1
+
+
+def test_actions_ignores_cusip_change_of_same_issuer():
+    h = pd.DataFrame({
+        "fondo": ["F"] * 4,
+        "filing_date": pd.to_datetime(["2020-02-14", "2020-02-14", "2020-05-15", "2020-05-15"]),
+        "cusip": ["111111AA1", "222222AA2", "111111BB9", "333333AA3"],
+        "issuer": ["OLDCO INC", "OTHER CORP", "OLDCO INC NEW", "NEWCO"],
+        "ticker": [None, "OTH", "OLD", "NEW"],
+        "shares": [100.0, 50.0, 100.0, 10.0],
+    })
+    a = actions(h)
+    assert set(a.loc[a["accion"] == "alta", "ticker"]) == {"NEW"}
