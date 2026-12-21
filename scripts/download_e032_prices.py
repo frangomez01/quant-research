@@ -56,3 +56,7 @@ if __name__ == "__main__":
         tries_f.write_text(json.dumps(tries))
         print(k, len(todo), len(got), flush=True)
         time.sleep(a.sleep)
+    # un solo fichero compacto para llevarlo a otra máquina
+    allp = pd.concat([pd.read_parquet(f) for f in sorted(out.glob("b*.parquet"))], ignore_index=True)
+    allp.to_parquet(a.dir / "e032_prices_all.parquet", index=False)
+    print(f"total: {allp['ticker'].nunique()} tickers con datos, {len(allp)} filas -> e032_prices_all.parquet")
