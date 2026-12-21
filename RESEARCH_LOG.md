@@ -603,3 +603,33 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [033] Replicación crítica de la estrategia intradía ICT "bias + SMT + IFVG" — PRE-REGISTRO — 2026-12-21
+- **Fase:** replicación (rama propia, enunciado de fran). Escrito con las reglas ya programadas, pero antes de ejecutar el detector sobre ningún dato real. IDs [024]-[032] están en los PR 5, 6 y 7, aún sin fusionar.
+- **Hipótesis económica (la que venden):** en la apertura americana los stops acumulados bajo un mínimo reciente se ejecutan de golpe; si el NQ perfora su mínimo y el ES no, la perforación es liquidez forzada y no información, y el precio revierte. El que pierde es quien salta por stop. El IFVG solo confirma que la venta se ha agotado.
+- **Escepticismo previo:** NQ y ES tienen correlación ~0,9 y ruido propio, así que habrá muchas "divergencias" sin contenido; el efecto, si existe, es público y rápido, y con stops de pocos puntos los costes pesan mucho en R. Probabilidad a priori de pasar: baja.
+- **Reglas:** las del enunciado de fran, sin cambios. Pivote 5, ventana SMT 5, FVG >= 0,25 ATR(14), inversión en 30 velas, límite válido 15 velas, 2R, 9:30-11:30 ET, 1 operación al día, cierre a las 15:55 ET. Opera NQ; ES solo confirma. Cortos: el mismo código sobre los precios cambiados de signo.
+- **Ambigüedades, resueltas por la opción más simple y ya congeladas:**
+  1. *Sesión:* de 18:00 a 17:00 ET. Pivotes, ATR, FVG y SMT se calculan con todas sus velas, incluidas las anteriores a las 9:30, y nada cruza de una sesión a otra. La franja 9:30-11:30 se aplica solo a la ejecución de la entrada.
+  2. *Velas comunes:* solo se usan los minutos presentes en NQ y en ES. "N velas" son N velas comunes.
+  3. *Pivote:* desigualdad estricta con las 5 velas de cada lado; un empate no es pivote. *Último pivote* es el último ya confirmado al empezar la vela que perfora. Cada pivote solo cuenta en su primera perforación.
+  4. *Perforar:* mínimo estrictamente inferior al del pivote; no hace falta cierre.
+  5. *Pivote equivalente de ES:* pivote del mismo tipo a 5 velas o menos del de NQ y confirmado antes de la perforación. Si hay varios, el más cercano; a igual distancia, el posterior. Si no hay, no hay SMT.
+  6. *ES no perfora:* ni desde su pivote hasta la perforación de NQ, ni en esa vela, ni en las 5 siguientes. La SMT se conoce al cierre de la 5ª.
+  7. *Mínimo de la SMT:* el menor mínimo de NQ entre la vela que perfora y la 5ª siguiente.
+  8. *ATR(14):* media simple del rango verdadero, con la tercera vela del FVG incluida.
+  9. *Ventana del FVG:* la tercera vela cae entre 30 velas antes del mínimo de la SMT y el propio mínimo. *Tramo bajista:* desde el máximo más alto entre el pivote y el mínimo; si empieza antes de esas 30 velas, la ventana se alarga hasta ahí.
+  10. *FVG ya invertido:* si alguna vela cerró más allá de su borde antes de conocerse la SMT, no cuenta. De los que quedan, el más reciente. Los FVG posteriores al mínimo no cuentan.
+  11. *Anulación:* si el precio toca el stop antes de la inversión, o fuera de franja antes de ejecutarse la orden, el setup muere.
+  12. *Orden:* válida 15 velas desde la siguiente a la inversión, a contar aunque caigan fuera de franja; solo se ejecuta en velas que empiezan entre las 9:30 y las 11:29. Precio de entrada: el límite, sin mejora por hueco.
+  13. *Objetivo:* también es una orden límite, así que exige superar el precio en 1 tick (mismo trato que la entrada). En la vela de entrada se comprueba el stop, pero no se concede el objetivo.
+  14. *Stop:* salta si se toca. Se ejecuta a su precio, o a la apertura si abre más allá, menos el slippage.
+  15. *Una al día:* cuenta la primera orden ejecutada a favor del bias. Las no ejecutadas no consumen el cupo.
+  16. *Bias:* cierres diarios de NQ=F de Yahoo; el último con fecha anterior a la sesión frente a la SMA20 que lo incluye. Igualdad o falta de historia: no se opera. NQ=F es un continuo sin ajustar: el salto de cada vencimiento contamina un poco la media 20 días. Se acepta por ser lo pedido.
+  17. *Cierre forzoso:* al cierre de la última vela que empieza antes de las 15:55 ET; en medias sesiones, la última disponible.
+  18. *Tick:* 0,25 puntos en todas las fuentes, CFD incluido.
+- **Costes:** los de MNQ, parametrizables: comisión más tasas por contrato y lado, y 1 tick de slippage en stops y salidas a mercado; repetición con x2. El importe exacto se fija al empezar la fase 1 con la tarifa vigente de IBKR.
+- **Datos:** Yahoo 1 min solo para desarrollo y para comparar. Para el veredicto, el máximo que dé IBKR. El último 20% cronológico es el holdout. En la fase 0 no se calcula ningún resultado de operación; la frecuencia de señales se cuenta solo en el 80% previo. La comparación CFD-Yahoo cae en fechas del holdout, pero solo mide coincidencia de señales.
+- **Coincidencia de señales (definición previa):** dos señales coinciden si tienen el mismo sentido y sus velas (perforación en la SMT, inversión en el IFVG) distan 2 minutos o menos. Se informa además de la coincidencia exacta.
+- **Variantes:** 4 de ablación (A completa, B sin SMT, C sin IFVG, D sin bias) y rejilla de 27 (pivote 3/5/8 x FVG 0/0,25/0,5 x objetivo 1,5/2/3R), que comparte la base con A: **30 pruebas** para el DSR. N global sube al ejecutar la fase 3, no ahora.
+- **Criterio de descarte (fijado por fran):** se descarta si el IC 95% de la expectativa neta incluye 0, si no supera el percentil 95 del control aleatorio (1.000 simulaciones), si un solo año aporta más de la mitad del beneficio, o si es negativa en el holdout. Con menos de 200 operaciones nunca es "validada": "no concluyente", salvo que el IC 95% entero quede por debajo de 0, que es "descartada". No se relajan reglas para tener más operaciones.
