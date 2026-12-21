@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 58 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028])
+**Contador global de pruebas (N):** 71 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028]; en otros PR: 2 en [031] y 2 en [030] (PR 6), 2 en [032] (PR 7); 7 en [034])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -819,3 +819,24 @@ Sin prueba estadística: N sigue en 58.
 - **Informe mensual (entregable de la fase):** `qr.paper.report` + `scripts/paper_report.py AAAA-MM`, que se ejecuta en el PC. Compara (1) la señal del diario con la del backtest calculada con Yahoo, (2) el deslizamiento de cada MOC frente al cierre oficial en pb, (3) las comisiones y (4) la variación del NetLiq frente al modelo del backtest (2× SPY con financiación RF + 1,5 %). Salida en `reports/paper/sma200_AAAA-MM.md`. Tests en `tests/test_paper_report.py` (la regla del backtest coincide con la de `qr.paper.sma200`).
 - **Qué no mide:** el edge. Con 5-7 cambios de señal al año, 3-6 meses de paper solo validan la ejecución. La fase 7 exige al menos 3-6 meses coherentes; la primera revisión es con enero de 2027 (a principios de febrero).
 - **Cola de investigación** (cada una con pre-registro propio, N sube): momentum con ≥2 dueños institucionales ([028] post hoc) en datos no vistos; IBS en QQQ ([019a], DSR 0,79).
+
+### [034] Tendencia en BTC desde 2014 — PRE-REGISTRO — 2026-12-21
+Escrito y commiteado antes de calcular ningún resultado. De los datos solo he mirado qué fechas hay. **7 pruebas → N = 71** (64 tras [032], contando los PR 6 y 7; [033] aún no ha ejecutado las suyas).
+- **De dónde sale:** en [027], SMA 20/50 en BTC+ETH dio ΔSharpe +0,23 y p = 0,03 frente a sus posiciones desplazadas, pero con 6 años (2018-2023) y un IC de ±0,65. Aquí se prueba solo BTC y con 10 años.
+- **Hipótesis económica:** BTC no tiene flujos de caja con los que anclar un valor, así que los inversores aprenden del propio precio y la información se incorpora despacio; las entradas de minoristas y la liquidación de posiciones apalancadas alargan los movimientos (Detzel et al. 2021, *Financial Management*, medias de 1 a 20 semanas en BTC). Al otro lado está quien compra caídas anclado al máximo anterior. **En contra:** el efecto está publicado, es trivial de operar y el mercado se ha institucionalizado, así que debería apagarse.
+- **Datos:** `PriceUSD` diario de Coin Metrics (repositorio público en GitHub, desde 2010-07-18, 7 días por semana, sin huecos). Licencia CC BY-NC 4.0: **no se sube al repo**, lo descarga el script. El fichero llega a 2026: se corta en 2023-12-31 al leerlo. Contraste: BTC-USD de Yahoo (desde 2014-09-17), repitiendo el estudio con él. rf: ^IRX.
+- **Evaluación:** 2014-01-01 → 2023-12-31, los mismos días para todo. Ejecución al cierre de t+1.
+- **Reglas (largo o caja, sin cortos ni apalancamiento):**
+  - **034a.** SMA 20/50, idéntica a [027]. 1 prueba.
+  - **034b.** Media de cinco señales "precio > SMA(n)", n = 10, 20, 50, 100 y 200 días: exposición de 0 a 1 en pasos de 0,2. Evita elegir n. 1 prueba.
+  - **034c.** Walk-forward: cada 1 de enero se elige, de esas cinco n, la de mejor Sharpe neto con todos los datos anteriores (desde 2011-03, ventana creciente) y se opera ese año. 10 tramos. 5 pruebas.
+  - Fuera a propósito: ADX y selector ([027]: no aportan nada demostrable), cortos, apalancamiento y otras cripto.
+- **Benchmark:** B&H de BTC. **Costes:** 25 pb por lado; estrés ×3 (75 pb).
+- **Contaminación declarada:**
+  - 2018-2023 ya se vio en [027] con BTC+ETH: no es una confirmación independiente. **Lo no visto en el proyecto es 2014-2017**, y se informa por separado (el corte del informe estándar está en 2018-01-01; "IS" es ahí lo no visto y "OOS" lo ya visto).
+  - Se sabe de antemano que BTC sube mucho y cae más de un 75% en 2014 y 2018. Empezar en 2014-01, cerca de un máximo, favorece a la tendencia. Por eso se informa también desde 2014-09-17 (Yahoo) y el tramo 2011-03 → 2013-12, donde el mercado era diminuto y dominado por Mt. Gox.
+  - BTC es el superviviente: elegirlo hoy infla el B&H y las reglas largas.
+- **Criterio principal (el de siempre):** DSR ≥ 0,95 con N = 71 e IC95% del ΔSharpe frente a B&H > 0. Con 10 años, el DSR exige un Sharpe de aproximadamente 1,3.
+- **Criterio secundario, "herramienta de riesgo"** (no es alpha ni autoriza a pasar a paper): (1) IC95% del ΔMaxDD > 0 frente a **BTC con exposición constante igual a la media de la regla**, rebalanceado cada mes; reducir el drawdown frente al 100% en BTC es trivial, basta con tener menos; (2) p < 0,05 frente a las posiciones desplazadas; (3) ΔSharpe > 0 en 2014-2017 y en 2018-2023. Tienen que cumplirse los tres.
+- **Holdout 2024+:** se abre una sola vez y solo para la regla que pase el criterio principal. Si no pasa ninguna, sigue sellado.
+- **Predicciones:** 0 de 3 pasan el principal. ΔSharpe puntual entre 0 y +0,4 en las tres, con IC que incluye 0. MaxDD de −50% a −65% frente a cerca de −85%. La 034c, peor que la 034b. La ventaja en 2018-2023, menor que en 2014-2017.
