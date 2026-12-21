@@ -64,7 +64,7 @@ def run() -> int:
         c = np.corrcoef(x["r1"], x["r13"])[0, 1]
         r2[p] = {"r2": float(c ** 2), "corr": float(c), "n": int(len(x))}
     res["r13_on_r1"] = r2
-    (REPORTS / "e030_intraday_momentum.json").write_text(json.dumps(to_jsonable(res), indent=2, ensure_ascii=False))
+    (REPORTS / "e030_intraday_momentum.json").write_text(json.dumps(to_jsonable(res), indent=2, ensure_ascii=False), encoding="utf-8")
     L = ["# [030] Momentum intradía en SPY", "", f"Barras de 30 min de IBKR desde {res['bars_from']}; costes base {BPS} pb por lado.", ""]
     for key in ("030a", "030b"):
         o = res[key]
@@ -80,7 +80,7 @@ def run() -> int:
                   f"{p} Sharpe {v['sharpe']:.2f}, {v['avg_trade_bps']:.2f} pb/op, {v['n_trades']} ops" for p, v in o["diag_high_vol"].items()) + ".",
               "- Criterios: " + "; ".join(f"{k} {'sí' if ok else 'NO'}" for k, ok in o["checks"].items()) + f". **{'PASA' if o['passes'] else 'NO PASA'}**.", ""]
     L.append("Regresión r13 ~ r1: " + "; ".join(f"{p} corr {v['corr']:+.3f}, R² {v['r2']:.3f} (n={v['n']})" for p, v in r2.items()) + ".")
-    (REPORTS / "e030_intraday_momentum.md").write_text("\n".join(L))
+    (REPORTS / "e030_intraday_momentum.md").write_text("\n".join(L), encoding="utf-8")
     for key in ("030a", "030b"):
         print(key, "PASA" if res[key]["passes"] else "NO PASA", res[key]["checks"])
     return 0

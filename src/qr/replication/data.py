@@ -30,7 +30,7 @@ def download(tickers: list[str] = TICKERS, start: str = "1985-01-01") -> dict:
     manifest = {"tickers": {t: [str(g["date"].min().date()), str(g["date"].max().date()), int(len(g))]
                             for t, g in px.groupby("ticker")},
                 "hash_pre_holdout": frame_hash(pre)}
-    (REPL_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (REPL_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 
 

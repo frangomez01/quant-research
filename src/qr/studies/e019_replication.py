@@ -187,15 +187,22 @@ def run_turnaround() -> dict:
 
 FX_COMMISSION_BPS = 0.35
 FX_SLIP_PIPS = 0.3
+FX_SPREAD_PIPS = 0.5        # solo si no hay velas ask (enmienda de [019])
+FX_BID_ONLY_START = "2010-01-01"
 PIP = {"USDJPY": 0.01, "EURUSD": 0.0001, "GBPUSD": 0.0001}
 
 
 def fx_hourly(pair: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     from qr.broker.intraday import INTRADAY_DIR, load_chunks
     pre = "DUKA_" if (INTRADAY_DIR / f"DUKA_{pair}_BID_1h").exists() else ""
-    bid, ask = load_chunks(f"{pre}{pair}_BID_1h"), load_chunks(f"{pre}{pair}_ASK_1h")
-    flat = (bid["high"] == bid["low"]) & (ask["high"] == ask["low"])      # horas sin ticks (Dukascopy)
-    bid, ask = bid[~flat.reindex(bid.index, fill_value=False)], ask[~flat.reindex(ask.index, fill_value=False)]
+    bid = load_chunks(f"{pre}{pair}_BID_1h")
+    try:
+        ask = load_chunks(f"{pre}{pair}_ASK_1h")
+    except FileNotFoundError:   # enmienda de [019]: solo bid desde 2010 y ask = bid + spread fijo
+        bid = bid[bid.index >= pd.Timestamp(FX_BID_ONLY_START, tz="UTC")]
+        ask = bid + FX_SPREAD_PIPS * PIP[pair]
+    flat = (bid["high"] == bid["low"]).reindex(bid.index, fill_value=False)      # horas sin ticks (Dukascopy)
+    bid, ask = bid[~flat], ask.reindex(bid.index)[~flat]
     idx = bid.index.intersection(ask.index)
     bid, ask = bid.loc[idx], ask.loc[idx]
     keep = idx < pd.Timestamp("2024-01-01", tz="UTC")
@@ -366,9 +373,9 @@ def run() -> int:
     slim = {k: {kk: vv for kk, vv in v.items() if kk != "periods"} | {"periods": {p: x["key"] for p, x in v["periods"].items()},
                                                                      "by_year": v["periods"]["completo"]["full"]["strategy"]["by_year"]}
             for k, v in results.items()}
-    (REPORTS / "e019_replication.json").write_text(json.dumps(to_jsonable(slim), indent=2, ensure_ascii=False))
+    (REPORTS / "e019_replication.json").write_text(json.dumps(to_jsonable(slim), indent=2, ensure_ascii=False), encoding="utf-8")
     figures(results)
-    (REPORTS / "replicacion_reel.md").write_text(markdown(results))
+    (REPORTS / "replicacion_reel.md").write_text(markdown(results), encoding="utf-8")
     for k, v in results.items():
         print(k, v["verdict"], "-", v["verdict_reason"])
     return 0

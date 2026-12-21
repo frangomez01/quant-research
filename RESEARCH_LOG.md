@@ -655,3 +655,23 @@ Escrito y commiteado antes de tener los datos intradía (la descarga de IBKR est
 - **Criterio:** igual que [031]. En el periodo completo, DSR ≥ 0,95 con N = 51 **e** IC95% de ΔSharpe frente a B&H de SPY > 0, **y** Sharpe > B&H en la mitad pre-publicación (hasta 2013) y en la posterior (2014-2023) por separado, **y** retorno medio > 0 con costes ×2. La exposición es de 30 minutos al día: el Sharpe es la comparación justa; la CAGR será pequeña sin apalancamiento.
 - **Se informa además:** el R² de la regresión r13 ~ r1 por subperiodo, y el resultado condicionado a días de volatilidad alta (tercil superior del rango del día anterior), que es donde el paper y Baltussen et al. encuentran el efecto. Esto último es diagnóstico, no cuenta como prueba.
 - **Predicción:** en bruto, Sharpe positivo y mayor en la mitad pre-publicación. Neto, el retorno medio por operación (unos 2-3 pb en el paper) queda cerca de 0 con 3 pb de ida y vuelta. **0 de 2 pasan.** Si alguna pasa, primero se buscará look-ahead en la alineación de barras (la de las 9:30 tiene que estar cerrada antes de usarla, y el cierre de la sesión no puede entrar en r1).
+
+### [030] Momentum intradía en SPY — RESULTADO — 2026-12-21
+Pre-registro en `4b10b74`. Datos: barras de 30 min de SPY de IBKR, de 2004-01-23 a 2023-12-29, descargadas en el PC de fran; SPY diario del almacén de replicación (`be7797772e2d` en el PC). Ejecutado en el PC; salidas en `reports/e030_intraday_momentum.{json,md}` (commit `7d8fef7`).
+
+| | Sharpe bruto 2004-13 (B&H) | 2014-23 (B&H) | Sharpe neto 1,5 pb completo (B&H) | pb por operación bruto 2004-13 / 2014-23 | ΔSharpe neto [IC95%] | DSR N=51 | Pasa |
+|---|---|---|---|---|---|---|---|
+| 030a largo/corto | 0,63 (0,36) | -0,03 (0,66) | -0,98 (0,50) | 1,6 / -0,1 | -1,48 [-2,40, -0,72] | 0,00 | NO |
+| 030b solo largos | 0,38 (0,36) | -0,27 (0,66) | -0,92 (0,50) | 1,3 / — | -1,42 [-2,29, -0,69] | 0,00 | NO |
+
+- **0 de 2, como predecía el pre-registro.** El efecto de Gao et al. aparece en bruto en la década en que se descubrió (2004-2013: correlación entre la primera y la última media hora de +0,14, R² 1,9%; Sharpe 0,63 sin costes), pero rinde 1,6 pb por operación. Con 3 pb de ida y vuelta queda negativo incluso entonces.
+- **Después de publicarse desaparece, incluso sin costes:** correlación +0,05, R² 0,3%, Sharpe -0,03 en 2014-2023. En los días de volatilidad alta, donde la literatura lo situaba, tampoco hay nada neto (Sharpe -0,11).
+- Junto con [031] y [019a], el patrón es claro: los efectos de calendario intradía de SPY que se publicaron (deriva nocturna, momentum intradía) se han arbitrado o son demasiado pequeños para los costes. El IBS sigue siendo lo único con algo de señal neta, y es el que menos rota.
+- Incidencia técnica: en Windows `write_text` usaba cp1252 y fallaba con "≥". Ahora los estudios escriben en UTF-8.
+
+### [019] Enmienda de datos para 019c (no es variante nueva; N no cambia) — 2026-12-21
+Escrita antes de tener ninguna barra de USD/JPY del periodo de estudio y antes de ejecutar 019c.
+- **Problema:** IBKR no da históricos de FX a la cuenta paper (error 162, falta la suscripción IDEALPRO). Dukascopy limita las descargas automáticas: con una petición cada 30 s, unos 12 meses por hora. Bid y ask desde 2003 serían más de 30 horas con el PC encendido.
+- **Cambio:** solo velas **bid** de Dukascopy desde **2010-01**. El ask se modela como bid + **0,5 pips** fijos (spread típico de USD/JPY en un ECN entre las 06:00 y las 21:00 de servidor; conservador desde 2015). El resto queda igual: 0,3 pips de deslizamiento por orden stop y 0,35 pb de comisión por lado. El periodo "previo" pasa a ser 2010-2015, en lugar de 2003-2015.
+- **Lo que se pierde:** el spread real variable (más ancho en noticias y en la apertura de Tokio, justo cuando se forma el rango) y 7 años de historia previa. Ambas cosas favorecen a la estrategia, y se tendrán en cuenta al interpretar: si sale PF ≈ 1 con 0,5 pips, con spread real sería peor.
+- Las velas sin ticks (máximo = mínimo) se descartan; un día sin sus 6 velas de rango no opera.

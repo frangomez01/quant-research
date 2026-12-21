@@ -75,8 +75,8 @@ def markdown(res: dict) -> str:
 
 def run() -> int:
     res = {"031a": study("SPY"), "031b": study("QQQ")}
-    (REPORTS / "e031_overnight.json").write_text(json.dumps(to_jsonable(res), indent=2, ensure_ascii=False))
-    (REPORTS / "e031_overnight.md").write_text(markdown(res))
+    (REPORTS / "e031_overnight.json").write_text(json.dumps(to_jsonable(res), indent=2, ensure_ascii=False), encoding="utf-8")
+    (REPORTS / "e031_overnight.md").write_text(markdown(res), encoding="utf-8")
     for k, r in res.items():
         print(k, "PASA" if r["passes"] else "NO PASA", r["checks"])
     return 0
