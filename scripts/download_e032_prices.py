@@ -13,6 +13,12 @@ import yfinance as yf
 
 END = "2024-01-01"
 
+
+def _limited() -> bool:
+    """Un lote vacío puede ser de deslistados; solo es límite si Yahoo tampoco da AAPL/SPY."""
+    probe = yf.download(["AAPL", "SPY"], period="5d", progress=False, threads=False)
+    return probe.empty
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path, default=Path("data/raw/form4"))
@@ -43,7 +49,7 @@ if __name__ == "__main__":
         long = df.stack(level=0, future_stack=True).rename_axis(["date", "ticker"]).reset_index()
         long = long.dropna(subset=["Close"])
         got = set(long["ticker"].unique())
-        if not got and len(tk) >= 20:  # lote entero vacío = límite de Yahoo, no tickers inexistentes
+        if not got and len(tk) >= 20 and _limited():  # vacío + la sonda también falla = límite de Yahoo
             print("límite de Yahoo: espero", flush=True)
             time.sleep(a.wait)
             continue
