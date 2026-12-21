@@ -16,7 +16,7 @@ from qr.data.store import DATA_DIR, frame_hash
 from qr.data.universe import HOLDOUT_START
 
 REPL_DIR = DATA_DIR / "raw" / "replication"
-TICKERS = ["SPY", "QQQ", "DIA", "^GSPC", "^NDX", "^DJI", "^GDAXI", "^STOXX50E"]
+TICKERS = ["SPY", "QQQ", "DIA", "^GSPC", "^NDX", "^DJI", "^GDAXI", "^STOXX50E", "YM=F", "ES=F", "NQ=F"]
 
 
 def download(tickers: list[str] = TICKERS, start: str = "1985-01-01") -> dict:
@@ -30,7 +30,7 @@ def download(tickers: list[str] = TICKERS, start: str = "1985-01-01") -> dict:
     manifest = {"tickers": {t: [str(g["date"].min().date()), str(g["date"].max().date()), int(len(g))]
                             for t, g in px.groupby("ticker")},
                 "hash_pre_holdout": frame_hash(pre)}
-    (REPL_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (REPL_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 
 

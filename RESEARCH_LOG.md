@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 51 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 2 de momentum intradía en [030], 2 de deriva nocturna en [031])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -603,3 +603,79 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [019] Replicación del reel: 019b (Turnaround Tuesday) — RESULTADO — 2026-12-20
+Pre-registro en `d47d283` (como [016]). Datos: futuros YM, ES y NQ de Yahoo (continuos), descargados en la nube; hash pre-holdout del almacén de replicación `361b2d533350` (incluye los tickers de 019a/019d, con cifras sin cambios). Futuros = retornos en exceso, así que el Sharpe no resta rf. Costes de 2 pb por lado.
+
+| | Anunciado WR / PF / años | Reproducido 2016-23 | Previo 2002-15 | Sharpe estr. (B&H) previo | 2016-23 | Completo | Exposición | ΔSharpe [IC95%] | DSR N=43 | Veredicto |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 019b YM | 58% / 1,52 / 9 de 11 | 60% / 1,65 / 7 de 8 | 54% / 1,34 | 0,45 (0,30) | 0,63 (0,63) | 0,52 (0,42) | 17% | +0,10 [-0,30, +0,47] | 0,58 | seguir investigando |
+
+- **Reproduce** (dentro de la tolerancia). Usar el futuro con la sesión del domingo por la noche es lo que permite ser fiel a "lunes desde las 01:05 servidor". En la sesión de contado de DIA, la misma regla da Sharpe 0,37 frente a 0,43.
+- **El "salto brusco" de la curva es real y explica casi toda la ventaja.** Las 5 mejores operaciones (39% del beneficio) son de marzo-abril de 2020, octubre de 2008 y octubre de 2022: semanas de pánico con rebote. 2020 aporta el 27% del log-retorno. En 2016-23 sin 2020, el Sharpe es 0,44 frente a 0,80 de B&H. En el periodo completo sin 2008 ni 2020, 0,43 frente a 0,63. Es una estrategia de **compra de pánicos**: en años normales rinde menos que B&H por unidad de riesgo y gana mucho en pocas semanas de crisis.
+- Robusta en lo demás: las 11 medias de 20 a 30 días baten a B&H (Sharpe 0,41-0,49 antes de 2016 y 0,63-0,72 después), aguanta costes ×3 (PF 1,27) y el escenario CFD apenas le afecta (mantiene una noche). Funciona algo en ES (0,45 frente a 0,36) y no en NQ (0,28 frente a 0,38) ni en el Euro Stoxx.
+- Frente a B&H a igual exposición (17%): CAGR 5% frente a 1%, MaxDD -19% frente a -12%.
+- **Predicción fallada:** esperaba que no reprodujera con datos diarios. Con el futuro, sí.
+- **Conclusión:** seguir investigando, pero no como estrategia independiente. Su valor económico sería de **cobertura convexa barata**: gana cuando se dispara la volatilidad y una caída fuerte el lunes se recupera el martes. Eso no aparece en el Sharpe medio. Si se retoma, la hipótesis a pre-registrar sería condicional a la volatilidad (por ejemplo, solo con VIX > percentil 80), no la regla tal cual.
+
+### [031] Deriva nocturna: invertido solo de cierre a apertura — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de calcular nada con esta regla. **2 pruebas → N = 49.** Holdout 2024+ sellado. ([030] queda reservado para el momentum intradía, que necesita barras de IBKR.) Idea sacada de la cola `replication/BACKLOG.md`.
+- **Hipótesis económica:** en EE. UU., casi todo el retorno de la renta variable llega entre el cierre y la apertura, y el tramo de apertura a cierre rinde cerca de 0 (Cliff, Cooper y Gulen 2008; Lou, Polk y Skouras 2019; Boyarchenko, Larsen y Whelan 2023). Explicaciones publicadas: los inversores institucionales operan de día y los particulares en la apertura (tira y afloja entre clientelas), y los dealers se descargan de inventario fuera de horario. Si es una prima por soportar el riesgo nocturno, estar solo de noche debería tener más Sharpe que B&H, con la mitad de volatilidad.
+- **Reglas:** comprar al cierre (orden MOC) y vender a la apertura siguiente (orden MOO), todos los días. Sin parámetros.
+  - **031a:** SPY, 1993-02 → 2023-12.
+  - **031b:** QQQ, 1999-03 → 2023-12.
+- **Costes:** 1,5 pb por lado como caso base. Las dos órdenes son de subasta, sin cruzar el spread: comisión de IBKR (~0,1 pb), tasas de la SEC/FINRA en la venta (~0,3 pb) y un colchón por impacto. Se repite con ×2 (3 pb, el estándar del proyecto para ETF) y ×3. Con unas 500 órdenes al año, los costes deciden: se dice ahora para que no se ajuste después.
+- **Precios:** apertura y cierre ajustados por dividendos y splits de Yahoo; el dividendo, que se descuenta en la apertura, queda dentro del tramo nocturno.
+- **Criterio (el alpha clásico del proyecto, más una exigencia de costes):** en el periodo completo, DSR ≥ 0,95 con N = 49 **e** IC95% de ΔSharpe frente a B&H > 0 (bootstrap estacionario pareado, bloque 20, 2000 réplicas), **y** Sharpe > B&H en 1993-2015 y en 2016-2023 por separado, **y** retorno medio neto > 0 con costes ×2.
+- **Se informa además:** retorno bruto de noche frente al de día (descomposición de B&H), por década; win rate y PF.
+- **Contaminación declarada:** el efecto es muy conocido y en este proyecto ya se vio de pasada en [019a], donde la ejecución en la apertura siguiente perdía la ventaja del IBS después de 2016. Eso apunta a que el tramo nocturno es el que rinde.
+- **Predicción:** bruto, Sharpe nocturno > B&H en las dos (sobre todo QQQ). Neto con 1,5 pb, la ventaja se reduce a la mitad o menos. Con costes ×2, retorno medio ≈ 0. **0 de 2 pasan**, sobre todo por costes y por el periodo 2016-2023.
+
+### [031] Deriva nocturna — RESULTADO — 2026-12-20
+Pre-registro en `0bc36c3`. Datos del almacén de replicación (`361b2d533350`). Salidas: `reports/e031_overnight.{json,md}`.
+
+| | Sharpe bruto (B&H) | Sharpe neto 1,5 pb (B&H) | pb por operación bruto / neto | ΔSharpe neto [IC95%] | DSR N=49 | Pasa |
+|---|---|---|---|---|---|---|
+| 031a SPY 1993-2023 | 0,70 (0,48) | -0,01 (0,48) | 3,9 / 0,9 | -0,49 [-0,78, -0,19] | 0,01 | NO |
+| 031b QQQ 1999-2023 | 0,80 (0,40) | 0,28 (0,40) | 5,3 / 2,3 | -0,12 [-0,48, +0,22] | 0,19 | NO |
+
+- **0 de 2 pasan, como predecía el pre-registro**, pero por más margen del previsto: no es que los costes reduzcan la ventaja a la mitad, es que se la comen entera. La noche media rinde 4-5 pb, y 3 pb de ida y vuelta se llevan casi todo. Con costes ×2 el retorno medio es negativo en los dos.
+- **El efecto bruto existe, pero se está apagando.** En SPY, el retorno anualizado noche/día fue de +22%/-0,5% en los 90 y de +4,4%/-5,2% en los 2000. En los 2010 pasó a +8,6%/+4,5%, y en los 2020 la noche rinde menos que el día (+5,4%/+6,2%). En 2016-2023, incluso sin costes, el Sharpe nocturno (0,55) queda por debajo de B&H (0,68). Encaja con que el efecto se publicara (Cliff et al. 2008) y se hayan lanzado ETF que lo explotan.
+- **Lo que deja:** la descomposición sirve para entender [019a]. El IBS después de 2016 depende de capturar la noche siguiente a la entrada, y esa noche ya no rinde más que el día de media. Lo que gana el IBS es la noche condicionada a un cierre débil, no la noche en general.
+- **Conclusión:** descartada como estrategia independiente. No se prueban variantes (solo días de cierre débil, futuros, otros índices): sería volver al IBS con otro nombre.
+
+### [030] Momentum intradía del mercado en SPY — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de tener los datos intradía (la descarga de IBKR está en marcha en el PC de fran). **2 pruebas → N = 51.** Holdout 2024+ sellado: la descarga termina el 2023-12-31.
+- **Hipótesis económica:** el retorno desde el cierre anterior hasta la primera media hora predice el de la última media hora (Gao, Han, Li y Zhou 2018, JFE). Explicaciones: cobertura gamma de los dealers de opciones y rebalanceo de ETF apalancados al cierre, que compran tras días alcistas y venden tras bajistas (Baltussen, Da, Lammers y Martens 2021, JFE), y operadores que esperan al final del día para informarse. Encaja con [019a]: lo que funciona en EE. UU. parece ligado a los flujos de fin de sesión.
+- **Datos:** barras de 30 minutos de SPY (TRADES, solo horario regular) de IBKR, desde donde empiecen hasta 2023-12-31. r1 = cierre de la barra de las 9:30 (precio de las 10:00) / cierre de la sesión anterior − 1; r13 = cierre de la sesión / apertura de la barra de las 15:30 − 1. Días con sesión corta (cierre a las 13:00), excluidos.
+- **Reglas:**
+  - **030a:** a las 15:30, largo si r1 > 0 y corto si r1 < 0; se cierra al cierre (MOC). Es la regla del paper.
+  - **030b:** solo el lado largo (r1 > 0), para quien no puede ponerse corto.
+- **Costes:** 1,5 pb por lado como base (la entrada cruza un spread de 1 centavo, ~0,2 pb; la salida va a la subasta de cierre; comisión y tasas ~0,4 pb; más un colchón por impacto). Repetición con ×2 y ×3.
+- **Criterio:** igual que [031]. En el periodo completo, DSR ≥ 0,95 con N = 51 **e** IC95% de ΔSharpe frente a B&H de SPY > 0, **y** Sharpe > B&H en la mitad pre-publicación (hasta 2013) y en la posterior (2014-2023) por separado, **y** retorno medio > 0 con costes ×2. La exposición es de 30 minutos al día: el Sharpe es la comparación justa; la CAGR será pequeña sin apalancamiento.
+- **Se informa además:** el R² de la regresión r13 ~ r1 por subperiodo, y el resultado condicionado a días de volatilidad alta (tercil superior del rango del día anterior), que es donde el paper y Baltussen et al. encuentran el efecto. Esto último es diagnóstico, no cuenta como prueba.
+- **Predicción:** en bruto, Sharpe positivo y mayor en la mitad pre-publicación. Neto, el retorno medio por operación (unos 2-3 pb en el paper) queda cerca de 0 con 3 pb de ida y vuelta. **0 de 2 pasan.** Si alguna pasa, primero se buscará look-ahead en la alineación de barras (la de las 9:30 tiene que estar cerrada antes de usarla, y el cierre de la sesión no puede entrar en r1).
+
+### [030] Momentum intradía en SPY — RESULTADO — 2026-12-21
+Pre-registro en `4b10b74`. Datos: barras de 30 min de SPY de IBKR, de 2004-01-23 a 2023-12-29, descargadas en el PC de fran; SPY diario del almacén de replicación (`be7797772e2d` en el PC). Ejecutado en el PC; salidas en `reports/e030_intraday_momentum.{json,md}` (commit `7d8fef7`).
+
+| | Sharpe bruto 2004-13 (B&H) | 2014-23 (B&H) | Sharpe neto 1,5 pb completo (B&H) | pb por operación bruto 2004-13 / 2014-23 | ΔSharpe neto [IC95%] | DSR N=51 | Pasa |
+|---|---|---|---|---|---|---|---|
+| 030a largo/corto | 0,63 (0,36) | -0,03 (0,66) | -0,98 (0,50) | 1,6 / -0,1 | -1,48 [-2,40, -0,72] | 0,00 | NO |
+| 030b solo largos | 0,38 (0,36) | -0,27 (0,66) | -0,92 (0,50) | 1,3 / — | -1,42 [-2,29, -0,69] | 0,00 | NO |
+
+- **0 de 2, como predecía el pre-registro.** El efecto de Gao et al. aparece en bruto en la década en que se descubrió (2004-2013: correlación entre la primera y la última media hora de +0,14, R² 1,9%; Sharpe 0,63 sin costes), pero rinde 1,6 pb por operación. Con 3 pb de ida y vuelta queda negativo incluso entonces.
+- **Después de publicarse desaparece, incluso sin costes:** correlación +0,05, R² 0,3%, Sharpe -0,03 en 2014-2023. En los días de volatilidad alta, donde la literatura lo situaba, tampoco hay nada neto (Sharpe -0,11).
+- Junto con [031] y [019a], el patrón es claro: los efectos de calendario intradía de SPY que se publicaron (deriva nocturna, momentum intradía) se han arbitrado o son demasiado pequeños para los costes. El IBS sigue siendo lo único con algo de señal neta, y es el que menos rota.
+- Incidencia técnica: en Windows `write_text` usaba cp1252 y fallaba con "≥". Ahora los estudios escriben en UTF-8.
+
+### [019] Enmienda de datos para 019c (no es variante nueva; N no cambia) — 2026-12-21
+Escrita antes de tener ninguna barra de USD/JPY del periodo de estudio y antes de ejecutar 019c.
+- **Problema:** IBKR no da históricos de FX a la cuenta paper (error 162, falta la suscripción IDEALPRO). Dukascopy limita las descargas automáticas: con una petición cada 30 s, unos 12 meses por hora. Bid y ask desde 2003 serían más de 30 horas con el PC encendido.
+- **Cambio:** solo velas **bid** de Dukascopy desde **2010-01**. El ask se modela como bid + **0,5 pips** fijos (spread típico de USD/JPY en un ECN entre las 06:00 y las 21:00 de servidor; conservador desde 2015). El resto queda igual: 0,3 pips de deslizamiento por orden stop y 0,35 pb de comisión por lado. El periodo "previo" pasa a ser 2010-2015, en lugar de 2003-2015.
+- **Lo que se pierde:** el spread real variable (más ancho en noticias y en la apertura de Tokio, justo cuando se forma el rango) y 7 años de historia previa. Ambas cosas favorecen a la estrategia, y se tendrán en cuenta al interpretar: si sale PF ≈ 1 con 0,5 pips, con spread real sería peor.
+- Las velas sin ticks (máximo = mínimo) se descartan; un día sin sus 6 velas de rango no opera.
+
+### [019] 019c sin datos por ahora — 2026-12-21
+- Dukascopy bloquea la descarga desde el PC de fran tras 4 meses (2010-01 a 2010-04), incluso con 30 s entre peticiones y reintentos de hasta 2 horas (HTTP 429). No se intenta saltar el límite.
+- **019c queda pendiente de datos**, sin resultado y sin haberlo ejecutado. Las 4 pruebas de [019] siguen contando en N. La vía prevista es la de IBKR (`scripts/download_ibkr_intraday.py --only usdjpy`, bid y ask reales, así que la enmienda del spread fijo dejaría de hacer falta) en cuanto la cuenta paper tenga los datos de FX (IDEALPRO). Prior sin mirar: PF ≈ 1 neto de costes, descartar.
