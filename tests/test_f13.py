@@ -2,7 +2,13 @@
 import numpy as np
 import pandas as pd
 
-from qr.positioning.f13 import actions, momentum_targets, parse_infotable, signal_panel
+from qr.positioning.f13 import (
+    actions,
+    dedupe_filings,
+    momentum_targets,
+    parse_infotable,
+    signal_panel,
+)
 
 XML = """<?xml version="1.0" encoding="UTF-8"?>
 <informationTable xmlns="http://www.sec.gov/edgar/document/thirteenf/informationtable">
@@ -76,3 +82,11 @@ def test_momentum_targets_filter_and_timing():
     assert set(row_f[row_f > 0].index) == {"CCC"} and row_f["CCC"] == 1.0
     # sin 13F conocidos antes de la fecha no hay posición
     assert base.loc[: U.index[0]].dropna(how="all").empty
+
+
+def test_dedupe_filings_keeps_first_per_quarter():
+    f = pd.DataFrame({"fondo": ["R", "R", "R"], "cik": [1, 2, 2],
+                      "report_date": ["2018-03-31", "2018-03-31", "2018-06-30"],
+                      "filing_date": ["2018-05-15", "2018-05-15", "2018-08-14"]})
+    d = dedupe_filings(f)
+    assert len(d) == 2 and d.iloc[0]["cik"] == 1

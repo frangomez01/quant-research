@@ -24,12 +24,15 @@ from qr.data.store import DATA_DIR
 
 RAW = DATA_DIR / "raw" / "13f"
 
-# (nombre pre-registrado, CIK candidato, subcadena que debe aparecer en el nombre de EDGAR)
+# (nombre pre-registrado, CIK, subcadena que debe aparecer en el nombre de EDGAR).
+# Un fondo puede tener varios CIK (entidad sucesora): Appaloosa Management LP → Appaloosa LP (2016),
+# Ruane, Cunniff & Goldfarb Inc → L.P. (2018). Los trimestres repetidos se deduplican en download_all.
 FUNDS: list[tuple[str, int, str]] = [
     ("Berkshire Hathaway", 1067983, "BERKSHIRE HATHAWAY"),
     ("Pershing Square", 1336528, "PERSHING SQUARE"),
     ("Baupost", 1061768, "BAUPOST"),
     ("Appaloosa", 1656456, "APPALOOSA"),
+    ("Appaloosa", 1006438, "APPALOOSA"),
     ("Greenlight", 1079114, "GREENLIGHT"),
     ("Third Point", 1040273, "THIRD POINT"),
     ("Lone Pine", 1061165, "LONE PINE"),
@@ -49,6 +52,7 @@ FUNDS: list[tuple[str, int, str]] = [
     ("Tweedy Browne", 732905, "TWEEDY"),
     ("First Eagle", 1325447, "FIRST EAGLE"),
     ("Ruane Cunniff", 728014, "RUANE"),
+    ("Ruane Cunniff", 1720792, "RUANE"),
     ("Davis Selected Advisers", 1036325, "DAVIS SELECTED"),
     ("Markel", 1096343, "MARKEL"),
 ]
@@ -135,10 +139,19 @@ def download_all(raw: Path = RAW, since: str = "2013-06-01", until: str = "2023-
             rows.append({"fondo": name, "cik": cik, "edgar_name": edgar_name, "accession": r.accessionNumber,
                          "filing_date": r.filingDate, "report_date": r.reportDate, "file": f"{cik}/{path.name}"})
         log.append({"fondo": name, "cik": cik, "estado": f"ok {len(f)} 13F-HR", "edgar_name": edgar_name})
-    filings = pd.DataFrame(rows)
+    filings = dedupe_filings(pd.DataFrame(rows))
     filings.to_csv(raw / "filings.csv", index=False)
     pd.DataFrame(log).to_csv(raw / "download_log.csv", index=False)
     return filings
+
+
+def dedupe_filings(filings: pd.DataFrame) -> pd.DataFrame:
+    """Un 13F por (fondo, trimestre): si dos CIK del mismo fondo presentan el mismo trimestre,
+    se queda la primera presentación (la información estaba disponible desde entonces)."""
+    if filings.empty:
+        return filings
+    f = filings.sort_values(["fondo", "report_date", "filing_date", "cik"])
+    return f.drop_duplicates(["fondo", "report_date"], keep="first").reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
