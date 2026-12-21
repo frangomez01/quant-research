@@ -151,7 +151,7 @@ def ticker_ok(h: pd.DataFrame) -> pd.Series:
     """Ticker utilizable: acción ordinaria/REIT/ADR, normalizado al formato de Yahoo (BRK/B → BRK-B)."""
     ok = h["ticker"].notna() & h["sec_type"].fillna("").str.contains("Common|REIT|ADR", case=False)
     t = h["ticker"].where(ok).str.replace("/", "-", regex=False).str.replace(" ", "-", regex=False)
-    return t.where(t.str.fullmatch(r"[A-Z][A-Z.\-]{0,6}", na=False))
+    return t.where(t.str.fullmatch(r"[A-Z]{1,5}([.\-][A-Z]{1,2})?", na=False))
 
 
 def export_public(h: pd.DataFrame, raw: Path = RAW) -> tuple[pd.DataFrame, pd.DataFrame]:
