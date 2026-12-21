@@ -9,3 +9,4 @@ data/holdout/*
 experiments/*
 !experiments/.gitkeep
 src/*.egg-info/
+data/e028/

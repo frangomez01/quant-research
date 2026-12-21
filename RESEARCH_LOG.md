@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 58 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -603,3 +603,219 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [024] Fase 1: Black-Scholes como EDP — PRE-REGISTRO NUMÉRICO — 2026-12-20
+- **Fase:** 1 del roadmap v2. Infraestructura numérica, no es una estrategia: **N no cambia (47)**.
+- **Para qué:** el pricing por EDP y las griegas son la base de la IV de fase 2 (cadenas de SPY que captura [008c]) y de cualquier spread con riesgo definido. Un pricer que no se ha verificado contra la solución analítica no sirve para calcular IV.
+- **Qué se implementa (`src/qr/options/pricing.py`):** BS analítico y griegas (con dividendo continuo q); EDP en x = ln S con esquema θ (explícito θ=0, implícito θ=1, Crank-Nicolson θ=½) y arranque Rannacher opcional; americana con PSOR sobre el problema de complementariedad lineal en cada paso; árbol binomial CRR (europea y americana); Monte Carlo con la solución exacta de la GBM y variables antitéticas.
+- **Predicciones (escritas antes de ejecutar el estudio de convergencia):**
+  1. Explícito: error O(Δt + Δx²); estable solo si σ²Δt/Δx² ≲ 1 (von Neumann). Con λ = 1,1 el error explota (> 1 $ en 1000 pasos).
+  2. Implícito: O(Δt + Δx²), incondicionalmente estable; con Δt = Δx el orden observado en Δx es ≈ 1.
+  3. Crank-Nicolson: O(Δt² + Δx²), pero con payoff no suave y Δt/Δx grande la gamma en el strike oscila (el factor de amplificación tiende a -1 en las altas frecuencias). Con 2-4 pasos implícitos al inicio (Rannacher) recupera el orden 2 limpio y desaparecen las oscilaciones.
+  4. Binomial CRR: error O(1/N) que oscila con la paridad de N; Monte Carlo O(1/√M).
+  5. Put americana (S=36, K=40, r=6%, σ=20%, T=1; referencia de Longstaff-Schwartz 2001 por EDP: 4,478): PSOR y binomial coinciden con la referencia a < 0,01 $; call americana sin dividendos = europea.
+- **Criterio de cierre:** tests en verde contra la solución analítica y las 5 predicciones contrastadas en el notebook `notebooks/e024_bs_convergence.ipynb`.
+
+### [024] Black-Scholes como EDP — RESULTADO — 2026-12-20
+Pre-registro en `34634d3`. Código: `src/qr/options/pricing.py`, `src/qr/studies/e024_bs_pde.py`, `scripts/e024_bs_pde.py`. Tests: `tests/test_pricing.py` (33). Notebook: `notebooks/e024_bs_convergence.ipynb`. Salida: `reports/e024_bs_pde.json` y `reports/figures/e024_*.png`. Caso base: call S = K = 100, r = 5%, σ = 20%, T = 1 (analítica 10,450584).
+
+| Predicción | Resultado | Veredicto |
+|---|---|---|
+| 1. Explícito O(Δt + Δx²), estable si λ ≲ 1 | Orden 2,00 con λ = 0,4. Error 1e-3 con λ = 1,00 y 3e13 con λ = 1,05: el límite es exactamente 1 | Cumplida |
+| 2. Implícito orden ≈ 1 con Δt ∝ Δx | 0,76 → 0,99 al refinar | Cumplida |
+| 3. CN oscila en la gamma con Δt grande; Rannacher lo arregla | λ = 320: CN da gamma negativa en 8 nodos y error máximo 4,9 (gamma real 0,04); con 2 pasos Rannacher, 2e-5. Orden del precio 2,00 en ambos | Cumplida |
+| 4. Binomial O(1/n) oscilante; MC O(1/√M) | CRR ±0,02 con n ≈ 100, alterna con la paridad. EE de MC de 0,47 a 0,015 de 1e3 a 1e6 caminos; los 12 errores dentro de ±2 EE | Cumplida |
+| 5. Put americana LS = 4,478 a < 0,01 | Penalización, PSOR y binomial n = 10.000 coinciden en 4,4867 (diferencia 0,0087) | Cumplida en el número, **equivocada en la referencia** |
+
+- **Hallazgo no previsto, el más útil:** si el strike no cae en un nodo y el payoff se evalúa en los nodos, la convergencia no es monótona (con K = 105, órdenes observados de +5,9, -1,4 y -0,1). El error a veces es pequeño por casualidad, lo que impide estimarlo. Inicializar con la media del payoff en cada celda (Pooley, Vetzal y Forsyth 2003) recupera el orden 2 monótono; es el valor por defecto (`smooth_payoff=True`).
+- **Error del pre-registro:** el 4,478 de Longstaff-Schwartz (2001, tabla 1) es para ejercicio 50 veces al año (bermudana). Una bermudana de 50 fechas por árbol da 4,4779 y lo reproduce; la americana continua vale 4,4867. Lo apunto porque el margen de 0,01 lo daba por bueno por casualidad.
+- **Americana:** prima de ejercicio anticipado 0,64 $ (17% sobre la europea, 3,844). La penalización converge en 1-3 iteraciones por paso; PSOR da lo mismo (< 1e-6), pero en Python puro es más lento. Call sin dividendos: americana = europea exacta; con q = 8%, la americana vale más.
+- **¿Es fiable?** Sí, como herramienta numérica: está verificada contra la solución cerrada y contra dos métodos independientes (árbol y MC), y los órdenes observados coinciden con la teoría. Límites: volatilidad y tipos constantes, dividendo continuo (no discreto) y contorno Dirichlet a 5σ√T.
+- **Receta para la fase 2:** europeas (SPX) con la fórmula cerrada; americanas sobre ETF (SPY) con CN + 2 pasos de Rannacher + payoff suavizado + penalización, unos 400×400 nodos (error ~2e-4 $).
+- **Siguiente paso:** fase 2, `options/iv.py`: IV por Brent con bid y ask por separado, sobre las cadenas de SPY de [008c].
+
+### [025] Fase 2: volatilidad implícita, smile y superficie de SPY/QQQ — PRE-REGISTRO — 2026-12-20
+- **Fase:** 2 del roadmap v2. Infraestructura y estudio descriptivo, no es una estrategia: **N no cambia (47)**.
+- **Para qué:** la IV es la variable de estado de todo lo que viene con opciones (VRP en fase 4, spreads de riesgo definido en paper). Hay que saber calcularla bien, con bid y ask por separado, y saber cuánto ruido tiene antes de usarla como señal.
+- **Qué se implementa (`src/qr/options/iv.py`):** IV europea vectorizada (Newton con salvaguarda de bisección dentro de las cotas de no arbitraje; NaN fuera de ellas); IV americana exacta (Brent sobre la EDP de [024]) y por "desamericanización" (se resta la prima de ejercicio anticipado calculada con la EDP y se invierte BS); normalización de cadenas de Yahoo y de IBKR ([008c]) a un mismo esquema; filtros de calidad; banda de IV bid/ask por strike; comprobación de arbitraje estático (mariposas y calendarios) **ejecutable a bid/ask**.
+- **Datos:** foto de las cadenas de SPY y QQQ de Yahoo del cierre del viernes 2026-12-18 (fin de semana: son las últimas cotizaciones, no un mercado vivo), guardada en `data/raw/options/yahoo/`. r = letra a 13 semanas (^IRX); q = dividendos de los últimos 12 meses / precio. Cuando haya capturas de IBKR, el mismo código las procesa.
+- **Contaminación declarada:** al comprobar que Yahoo responde vi 5 IVs de Yahoo de calls de SPY (strikes 728-732, ~13%) y el número de vencimientos. No he visto el VIX ni ninguna IV calculada por mí.
+- **Predicciones:**
+  1. Ida y vuelta: la IV recupera σ con error < 1e-8 en una rejilla de strikes y plazos; los precios fuera de las cotas de no arbitraje dan NaN.
+  2. Skew negativo en SPY: en todos los vencimientos entre 1 semana y 1 año, la IV de la put OTM a k = ln(K/F) = -0,10 es mayor que la ATM, y la ATM mayor que la de la call a k = +0,05. La pendiente en k es más fuerte a corto plazo.
+  3. La IV ATM de SPY a ~30 días está a menos de 2 puntos del VIX del mismo cierre.
+  4. Ancho de la banda bid/ask en IV: < 1 punto ATM en vencimientos de 2 semanas a 3 meses; > 3 puntos en las alas lejanas (|k| > 0,2) de vencimientos < 2 semanas.
+  5. Ejercicio anticipado: en opciones OTM de SPY la prima es < 1% del precio y la desamericanización mueve la IV < 0,1 puntos; en puts ITM profundas, más. Por eso la superficie se construye solo con OTM.
+  6. Arbitraje estático ejecutable a bid/ask: 0 mariposas y 0 calendarios. Con el centro de la banda (que no se puede operar) aparecen algunas.
+  7. QQQ: IV ATM 30 días entre 3 y 8 puntos por encima de la de SPY.
+
+### [025] IV, smile y superficie de SPY/QQQ — RESULTADO — 2026-12-20
+Pre-registro en `3912921`. Código: `src/qr/options/iv.py`, `src/qr/options/chains.py`, `src/qr/studies/e025_iv_surface.py`, `scripts/download_yahoo_chains.py`, `scripts/e025_iv_surface.py`. Tests: `tests/test_iv.py` (12). Salida: `reports/e025_iv_surface.json` y `reports/figures/e025_*.png`. Datos: Yahoo, cierre del viernes 18-dic-2026; SPY 727,39 (8.662 cotizaciones → 4.338 OTM válidas); QQQ 677,90 (7.172 → 3.610). VIX al cierre: 17,39. r = 4,20% (^IRX).
+
+**Cambio respecto al pre-registro (forward):** con r de la letra y q de los dividendos de 12 meses (lo pre-registrado), la IV de la put y la de la call del mismo strike no casan en k = 0: el salto es de 1,3 puntos de mediana y hasta 3,1 (SPY) o 5,1 (QQQ), creciente con el plazo. El forward estaba mal. Lo corrijo con el forward implícito por paridad put-call en cada vencimiento (r fijo, mediana de K + (C − P_eu)/DF a ±5% del spot, restando la EEP de la put): el salto baja a 0,11 de mediana (máximo 0,49) en SPY y a 0,21 (0,85) en QQQ. El dividendo implícito sale ≈ 0 frente al 1,35% histórico: las opciones descuentan una financiación ~1,3 puntos por encima de la letra, o hay un desfase entre el cierre del spot (16:00) y el de las opciones (16:15). Liberar también r (regresión en K) daba r de -60% a corto plazo: mal identificado, descartado. Abajo, todo es con el forward implícito; el JSON guarda las dos versiones.
+
+| Predicción | Resultado | Veredicto |
+|---|---|---|
+| 1. Ida y vuelta < 1e-8 | Error en σ de 1,2e-10 (con vega ≥ 0,01) y de reprecio de 3e-11; 32 de 210 casos dan NaN por valor temporal < 1e-6 (IV no identificable) | Cumplida |
+| 2. Skew negativo en 1 semana-1 año; más fuerte a corto plazo | QQQ 21/21 vencimientos; SPY 19/21 (fallan los de 10-11 días: la call a k = +0,05 tiene más IV que la ATM, por la curvatura del smile a muy corto plazo). Pendiente de la put frente al plazo: Spearman -1,0 en ambos | Cumplida en lo esencial |
+| 3. IV ATM 30 días a < 2 puntos del VIX | 13,8% frente a 17,39: **3,6 puntos** | **Falla** |
+| 4. Banda ATM < 1 punto; alas < 2 semanas > 3 puntos | ATM: mediana 0,14 (SPY) y 0,44 (QQQ), máximo 0,68. Alas: SPY 1,6 y QQQ 4,6 | ATM cumplida; alas solo en QQQ |
+| 5. EEP de puts OTM < 1% del precio y < 0,1 puntos de IV | ≤ 30 días: hasta 2,2% y 0,31 puntos. 180-400 días: hasta 9% y 1,7 puntos. El 34% de las puts OTM de SPY se mueve > 0,1 puntos | **Falla** |
+| 6. 0 arbitrajes estáticos ejecutables | Calendarios: 0 de 504 (SPY) y 0 de 456 (QQQ). Mariposas: 0 de 3.514 (QQQ) y **16 de 4.234 (SPY)**. Con el centro de la banda: 911 y 1.199 | Falla en SPY por datos (ver abajo) |
+| 7. QQQ 3-8 puntos sobre SPY (ATM 30 días) | +6,3 puntos (20,1% frente a 13,8%) | Cumplida |
+
+- **Predicción 3, la más instructiva:** el VIX no es la IV ATM. Es la raíz de la varianza implícita sin modelo (precio de un swap de varianza), que integra todas las puts OTM ponderadas por 1/K², así que incluye el skew. Mi réplica con la fórmula de Cboe sobre las mismas cadenas da **17,34** [17,22 con bids; 17,46 con asks] frente al 17,39 oficial. Esto valida la tubería de datos y explica la diferencia: unos 3,5 puntos de VIX son skew. Para la fase 4 (VRP), comparar la volatilidad realizada con el VIX o con la IV ATM son cosas distintas, y hay que elegir una antes de empezar.
+- **Predicción 5:** con r = 4,2% y q ≈ 0, ejercer pronto una put cobra los intereses del strike, así que la EEP de SPY no es despreciable ni siquiera OTM a más de 3 meses. Consecuencia: en SPY hay que desamericanizar siempre (está implementado), o usar SPX (europea) para la superficie y la VRP.
+- **Predicción 6, "demasiado bueno":** las 16 mariposas de SPY son todas cotizaciones atascadas en strikes ilíquidos de vencimientos lejanos. Ejemplo: put de junio de 2027 a 674 con bid/ask 21,71/21,93 entre 16,84/17,14 (673) y 17,22/17,86 (675), con un open interest de 11. La foto de Yahoo del fin de semana no es simultánea. No son arbitrajes; son la razón para usar las capturas sincronizadas de IBKR. Con el centro de la banda aparecen ~1.000 "arbitrajes" que no existen: otro motivo para no usar nunca el mid.
+- **Otros hallazgos:** estructura temporal ATM creciente (SPY 9% a 3 días y 17,5% a 1 año). Hay una caída a 10 días que es de calendario: se cuenta en días naturales y hay fin de semana más Navidad (en días de negociación desaparecería). El skew de QQQ es menos pronunciado que el de SPY en puntos de vol, aunque parte de una IV ATM más alta.
+- **¿Es fiable?** El cálculo sí: está verificado por ida y vuelta, por reproducir el VIX a 0,05 puntos y por la continuidad put/call. Los datos solo a medias: es una foto única de Yahoo, no simultánea y de fin de semana. Sirve para describir la forma de la superficie, no para medir arbitrajes ni para hacer backtests.
+- **Siguiente paso:** fase 4 (VRP): VIX y réplica del swap de varianza frente a la volatilidad realizada posterior de SPY, con la definición fijada en el pre-registro. En paralelo, cuando haya capturas de IBKR, repetir [025] con ellas (`chains.normalize_ibkr`) para tener la superficie diaria.
+
+### [026] Fase 4: prima de riesgo de volatilidad (VRP) del S&P 500 — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar el VIX y el S&P 500 o de calcular nada. **Parte A descriptiva (N no cambia); parte B, 1 prueba predictiva → N = 48.**
+- **Relación con [007]:** [007] ya probó vender opciones con proxies Cboe (PUT, BXMD, CNDR, CLL): 0/5. Esta fase mide la prima en sí, sin el ruido de un índice concreto, para saber cuánto vale, cuándo se paga y cuándo se pierde. No repite las estrategias de [007].
+- **Hipótesis económica:** los inversores pagan por protegerse de subidas de volatilidad (que coinciden con caídas de la bolsa), así que la varianza implícita supera de media a la realizada. Quien vende varianza cobra esa prima a cambio de pérdidas grandes y concentradas en las crisis. Parte B (Bollerslev, Tauchen y Zhou 2009): cuando la prima es alta, la aversión al riesgo es alta, y la prima de la bolsa de los meses siguientes también.
+- **Datos:** ^VIX, ^GSPC (índice de precios) y ^IRX de Yahoo, 1990-01-02 → 2023-12-29. El holdout 2024+ sigue sellado: la última observación del VIX que se usa es la que tiene sus 21 sesiones posteriores antes de 2024.
+- **Definiciones (fijadas aquí; [025] mostró que VIX ≠ IV ATM, y se usa el VIX porque es lo único con 34 años):**
+  - RV_t = √(252/21 · Σ r²) con los 21 retornos logarítmicos diarios del S&P 500 desde t+1 hasta t+21 (volatilidad realizada **posterior**). VRP_vol = VIX_t − RV_t (puntos); VRP_var = VIX_t² − RV_t².
+  - Muestreo mensual el último día de negociación de cada mes (sin solapamiento). La serie diaria solapada se usa solo para figuras.
+  - Short de swap de varianza sintético, nocional vega 1: P&L_t = (VIX_t² − RV_t²)/(2·VIX_t), en puntos de vol; retorno = P&L/VIX_t (fracción del nocional en vol). No es operable tal cual (los swaps son OTC); con coste de 1 punto de vol por mes como estrés. Sirve para ver la forma de la distribución, no para operar.
+- **Predicciones (parte A):**
+  - A1. Media de VRP_vol entre +3 y +5 puntos; positiva en el 80-90% de los meses.
+  - A2. Skew de VRP_var mensual < -3. El peor mes es de oct-2008 o feb/mar-2020, con RV − VIX > 30 puntos.
+  - A3. Short de varianza: Sharpe anualizado > 1 sin costes, pero el peor mes pierde más de 15 veces la ganancia mensual mediana. Con 1 punto de coste, el Sharpe baja a menos de la mitad.
+  - A4. Las pérdidas no avisan: al menos 5 de los 10 peores meses empiezan con el VIX por debajo de su mediana histórica.
+- **Parte B (la prueba, N = 48):**
+  - Predictor observable en t: VRP^ex-ante_t = VIX_t² − RV²_{t−20..t}, con la realizada pasada de 21 sesiones (en unidades de varianza mensual, como BTZ).
+  - Variable objetivo: retorno logarítmico en exceso (sobre ^IRX) del S&P 500 de t a t+63 sesiones (**un único horizonte, 3 meses**, pre-especificado). Muestreo mensual (solapamiento de 3 meses; errores HAC Newey-West con 3 retardos).
+  - Fuera de muestra: desde 2000-01, regresión con ventana expansiva estimada solo con datos cuyo objetivo ya se conocía en t (sin look-ahead: el último objetivo usado termina en t), frente a la media histórica expansiva.
+  - **Criterio:** R²_OS de Campbell-Thompson > 0 **y** p < 0,05 en el test de Clark-West (HAC). Diagnósticos sin efecto en el veredicto: β in-sample 1990-2023 con t HAC; horizonte de 1 mes; 2000-2011 frente a 2012-2023.
+  - **Contaminación declarada:** BTZ (2009) usó 1990-2007, que solapa con esta muestra; la literatura posterior encontró la relación más débil fuera de muestra. No he mirado ningún dato de este periodo para esta prueba.
+  - **Predicción B:** R²_OS entre −1% y +3%, Clark-West p > 0,05. **NO PASA.**
+
+### [026] Prima de riesgo de volatilidad del S&P 500 — RESULTADO — 2026-12-20
+Pre-registro en `fa24e29`. Código: `src/qr/studies/e026_vrp.py`, `scripts/e026_vrp.py` (descarga ^VIX, ^GSPC e ^IRX de Yahoo en `data/raw/vrp/`). Tests: `tests/test_e026.py` (realizada futura y pasada, sin look-ahead en la previsión, HAC y Clark-West con señal y sin ella). Salida: `reports/e026_vrp.json`, `reports/figures/e026_*.png`. 406 meses, 1990-01 → 2023-10 (el último con sus 21 sesiones antes del holdout).
+
+**Parte A (descriptiva)**
+
+| Predicción | Resultado | Veredicto |
+|---|---|---|
+| A1. VIX − RV medio entre +3 y +5 puntos; positivo en el 80-90% de los meses | +4,1 puntos (mediana +4,7); positivo en el 84,5% | Cumplida |
+| A2. Skew de VRP_var < −3; peor mes oct-2008 o feb/mar-2020 con RV − VIX > 30 | Skew −8,9 (curtosis 107). Peor mes: feb-2020, VIX 40,1 y realizada posterior 94,5 (**−54 puntos**); después sep-2008 (−43) y ago-2008 (−34) | Cumplida |
+| A3. Short de varianza: Sharpe > 1 sin costes; peor mes > 15 × la mediana; con 1 punto de coste, Sharpe < mitad | Sharpe 1,60 → 1,02 con coste (−36%, no la mitad). Peor mes (ago-2008) = 12,6 × la ganancia mediana (17,4 con coste). Gana en el 84% de los meses | 1 de 3 |
+| A4. ≥ 5 de los 10 peores meses empiezan con VIX < mediana (18,0) | 2 de 10 (3 de 10 ordenando por pérdida relativa, diagnóstico posterior) | **Falla** |
+
+- **Por cuartiles de VIX:** la prima media sube con el nivel (2,9 → 4,2 → 4,4 → 5,0 puntos) y la cola empeora más deprisa (percentil 5: −2,8 → −1,4 → −7,5 → −9,4). El porcentaje de meses positivos es casi igual (81-87%). Vender vol cuando el VIX está alto cobra más, pero con más riesgo de cola, no menos.
+- **A4, lo que enseña:** me equivoqué con la idea de que las pérdidas "no avisan". Las grandes (2008, 2011, 2020) empiezan con el VIX ya en 20-40, no en calma; las de VIX bajo (jul-2015, ene-2018) son más pequeñas. En la práctica es igual de peligroso: el VIX alto también es cuando la prima parece más atractiva.
+- **Unidades:** el short de varianza se mide como P&L/K. No es una curva de capital: con nocional igual al capital, agosto de 2008 se lleva tres veces el nocional. Las versiones con capital y colateral son los índices de [007] (PUT: Sharpe 0,43 frente a 0,58 de B&H, MaxDD −33%).
+
+**Parte B (prueba, N = 48): VRP ex-ante → retorno del S&P 500 a 3 meses**
+
+| | β (t HAC) in-sample 1990-2023 | R² IS | R²_OS 2000-2023 | Clark-West t (p) | R²_OS 2000-2011 / 2012-2023 |
+|---|---|---|---|---|---|
+| 3 meses (prueba) | 2,99 (0,75) | 1,8% | **−15,4%** | 0,88 (0,19) | +15,6% / −84% |
+| 1 mes (diagnóstico) | 1,16 (0,49) | 0,8% | −16,7% | −0,06 (0,52) | +9,4% / −57% |
+
+- **NO PASA.** Se cumple el veredicto predicho, pero el R²_OS cae muy por debajo del rango que esperaba (−1% a +3%).
+- **Por qué:** un solo mes decide el resultado. En marzo de 2020 la realizada de 21 sesiones fue tan alta que el predictor (VIX²/12 − RV) se hundió y el modelo pronosticó otro desplome justo antes del rebote de abril-junio. Sin ese mes (diagnóstico **posterior**, no cambia nada) el R²_OS sería +9,3%. Un predictor cuyo veredicto depende de una observación no es operable. BTZ usaron realizada intradía de 5 minutos, que en las crisis es menos extrema que la de cierres diarios; la versión intradía no se puede reproducir con los datos del proyecto. In-sample, la relación ni siquiera es significativa (t = 0,75).
+- **Conclusión de la fase 4:** la prima existe y es grande (4 puntos de vol, 85% de los meses), pero su distribución es la de vender un seguro: skew de −9 y meses de −30 a −54 puntos. Con [007] (vender opciones con colateral no supera a SPY en Sharpe tras costes) y esta prueba (la prima tampoco sirve como señal de timing), **nada de la fase 4 va a paper**. Lo que sí queda: la VRP es una herramienta de riesgo y de dimensionamiento (el short de vol solo tiene sentido con riesgo definido y pequeño), y la fase 2 dejó lista la medida con cadenas reales para cuando haya histórico de IBKR.
+- **Siguiente paso:** cerrar la fase 0 (informe estándar de validación por estrategia), que sigue abierta, o pasar a la fase 5 (13F como filtro del momentum). N = 48.
+
+### [027] Fase 0: informe estándar y reevaluación de las estrategias previas en Dow y cripto — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar los datos del Dow y de cripto y de ejecutar nada. **9 pruebas → N = 57.**
+- **0.1, hecho antes de este pre-registro:** `qr.reports.standard_report` genera para cada estrategia un `report.md`, un `report.json` y dos figuras: frente a B&H del mismo universo (completo, IS y OOS), DSR con N, IC bootstrap del Sharpe, del ΔSharpe pareado y del ΔMaxDD, nula de desplazamiento, costes de estrés, peor mes, CVaR y años. Tests en `tests/test_reports.py`. Este estudio es su primer uso.
+- **Para qué:** las instrucciones del proyecto parten de afirmaciones del pipeline anterior que nunca se validaron en este repo: "SMA+ADX mejora el Sharpe en Dow pero no en cripto" y "el selector de régimen mejora el Sharpe OOS en Dow y empeora en cripto". [004] y [009]-[012] probaron reglas parecidas sobre ETFs; aquí se prueban en los universos originales.
+- **Universos:**
+  - **Dow:** los 30 componentes a 2023-12-29 sin DOW (Dow Inc. cotiza desde 2019): AAPL, AMGN, AXP, BA, CAT, CRM, CSCO, CVX, DIS, GS, HD, HON, IBM, INTC, JNJ, JPM, KO, MCD, MMM, MRK, MSFT, NKE, PG, TRV, UNH, V, VZ, WBA, WMT (29). Desde que cotizan todos (V, 2008-03). **Sesgo de supervivencia declarado:** son los que estaban en el índice al final, no los de cada fecha. Infla tanto la estrategia como el benchmark (que usa los mismos 29), así que afecta más al nivel que a la comparación, pero favorece a las reglas que compran lo que sube. No se puede corregir con datos gratuitos (las acciones que salieron, como GE, AIG o C antes de su caída, tienen precios, pero la composición histórica exacta habría que reconstruirla a mano).
+  - **Cripto:** BTC-USD y ETH-USD de Yahoo, calendario de 7 días, desde que hay los dos (2017-11). Solo 6 años y 2 activos.
+- **Reglas (parámetros canónicos de [004] y [009]-[012], sin ajustar), 1/N por activo, ejecución al cierre de t+1:**
+  - a. SMA 20/50: largo si SMA20 > SMA50, si no caja.
+  - b. a + ADX(14) > 20.
+  - c. RSI + Bollinger (20, 2σ, RSI(14) < 30; sale al cruzar la media).
+  - d. Momentum cross-sectional 12-1, top 5 de 29, mensual (solo Dow: con 2 activos no tiene sentido).
+  - e. Selector de régimen (ADX + pendiente de SMA50, de `qr.strategies.regime`).
+  - Dow: a-e (5 pruebas). Cripto: a, b, c, e (4). **Total 9.**
+- **Benchmark:** equiponderado con rebalanceo mensual del mismo universo. **Costes:** 3 pb por lado en acciones y 25 pb en cripto (`costs.py`); estrés ×3. rf: ^IRX.
+- **Partición:** las reglas no tienen parámetros que ajustar, así que todo el periodo es evaluación. Se informa también IS/OOS (Dow: corte en 2017-01; cripto: 2021-01) para ver la estabilidad, y nada más.
+- **Criterio (el de siempre):** DSR ≥ 0,95 con N = 57 e IC95% del ΔSharpe pareado frente al benchmark > 0.
+- **Diagnósticos sin efecto en el veredicto** (las afirmaciones heredadas): ΔSharpe de b frente a a, y de e frente a a, en cada universo, con IC bootstrap pareado.
+- **Predicciones:**
+  - **0 de 9 pasan.**
+  - Dow: todas las de tendencia (a, b, e) con menos Sharpe y menos MaxDD que el benchmark; la d, con Sharpe parecido al benchmark (el sesgo de supervivencia la ayuda); la c, la peor (invertida poco tiempo).
+  - Cripto: a y b con ΔSharpe puntual > 0 frente a B&H (evitan parte de 2018 y 2022), pero con IC que incluye 0.
+  - Afirmaciones heredadas: b − a > 0 en Dow y < 0 en cripto **en la estimación puntual**, ambas con IC que incluye 0. e − a: no se distingue de 0 en ninguno de los dos.
+
+### [027] Enmienda de datos, antes de ejecutar (N sigue en 57) — 2026-12-20
+- Yahoo ya no tiene WBA (Walgreens dejó de cotizar en 2025 al salir de bolsa). El universo del Dow queda en **28** (sin DOW ni WBA). Es supervivencia al revés: falta precisamente una de las que peor lo hicieron en 2015-2023, así que el sesgo a favor de las reglas que compran lo que sube y del benchmark es algo mayor. No he visto ningún resultado.
+
+### [027] Fase 0: reevaluación en Dow y cripto — RESULTADO — 2026-12-20
+Pre-registro en `b07aec9`, enmienda de WBA en el commit siguiente. Código: `src/qr/studies/e027_reevaluation.py`, `scripts/e027_reevaluation.py`. **Informe estándar por estrategia en `reports/e027/<id>/report.md`; comparativo en `reports/e027/README.md`.** Dow: 2009-04 → 2023-12 (28 valores). Cripto: 2018-01 → 2023-12 (BTC y ETH). Costes base; estrés ×3 en la tabla.
+
+| id | Regla | Sharpe (B&H) | ΔSharpe [IC95%] | Sharpe OOS (B&H) | MaxDD (B&H) | CAGR (B&H) | DSR N=57 | p desplaz. | Estrés ×3 |
+|---|---|---|---|---|---|---|---|---|---|
+| 027da | Dow SMA 20/50 | 0,79 (1,01) | −0,22 [−0,50, +0,04] | 0,54 (0,74) | −11% (−33%) | 8,4% (17,8%) | 0,75 | 0,91 | 0,75 |
+| 027db | Dow SMA + ADX | 0,71 (1,01) | −0,30 [−0,64, +0,01] | 0,46 (0,74) | −13% (−33%) | 5,5% (17,8%) | 0,65 | 0,82 | 0,63 |
+| 027dc | Dow RSI + Bollinger | 0,25 (1,01) | −0,76 [−1,10, −0,21] | 0,16 (0,74) | −24% (−33%) | 2,4% (17,8%) | 0,09 | 0,84 | 0,22 |
+| 027dd | Dow momentum XS 12-1 | 0,74 (1,01) | −0,26 [−0,53, −0,02] | 0,54 (0,74) | −36% (−33%) | 15,1% (17,8%) | 0,70 | 0,97 | 0,72 |
+| 027de | Dow selector | 0,65 (1,01) | −0,35 [−0,70, −0,03] | 0,42 (0,74) | −11% (−33%) | 4,8% (17,8%) | 0,57 | 0,90 | 0,58 |
+| 027ca | Cripto SMA 20/50 | 0,88 (0,66) | +0,23 [−0,39, +0,89] | 0,96 (0,74) | −62% (−85%) | 40,0% (25,0%) | 0,43 | 0,03 | 0,83 |
+| 027cb | Cripto SMA + ADX | 1,00 (0,66) | +0,34 [−0,35, +1,06] | 1,06 (0,74) | −53% (−85%) | 45,9% (25,0%) | 0,54 | 0,03 | 0,94 |
+| 027cc | Cripto RSI + Bollinger | −0,01 (0,66) | −0,67 [−1,58, +0,20] | −0,04 (0,74) | −54% (−85%) | −2,2% (25,0%) | 0,01 | 0,73 | −0,07 |
+| 027ce | Cripto selector | 0,96 (0,66) | +0,31 [−0,40, +1,05] | 0,93 (0,74) | −42% (−85%) | 41,1% (25,0%) | 0,51 | 0,04 | 0,91 |
+
+**Afirmaciones heredadas (ΔSharpe pareado, IC95%):** SMA+ADX − SMA: Dow −0,08 [−0,27, +0,13]; cripto +0,12 [−0,17, +0,44]. Selector − SMA: Dow −0,14 [−0,34, +0,11]; cripto +0,08 [−0,35, +0,49]. En OOS, igual de indistinguibles de 0.
+
+- **Veredicto: 0 de 9 pasan** (predicción cumplida).
+- **Las afirmaciones heredadas no se sostienen.** "El ADX mejora en Dow y no en cripto" sale **al revés** en la estimación puntual (−0,08 en Dow y +0,12 en cripto), y en ambos casos el IC incluye 0: el ADX no aporta nada demostrable en ninguno de los dos. El selector tampoco se distingue de la SMA sola. Lo que veía el pipeline anterior era ruido dentro de esos intervalos (o venía de otro periodo, costes o datos). La predicción del signo falló; la de "indistinguible de 0" se cumplió.
+- **Dow:** todas las reglas pierden frente a la cesta equiponderada. Momentum XS y selector lo hacen con un IC que excluye 0 (son peores de forma significativa). La predicción de que el momentum quedaría "parecido" falló: Sharpe 0,74 frente a 1,01 y un drawdown peor (−36% frente a −33%). Las de tendencia recortan el MaxDD a un tercio, pero con la mitad o menos de CAGR. Ninguna se distingue de sus propias posiciones desplazadas (p de 0,82 a 0,97): en el Dow la señal no aporta nada.
+- **Cripto, el único resultado con algo de señal:** SMA, SMA+ADX y selector tienen ΔSharpe +0,23 a +0,34 y **p = 0,03-0,04 frente a sus posiciones desplazadas** (el momento de entrar y salir importa, no solo estar menos expuesto). Reducen el MaxDD de −85% a entre −42% y −62% (ΔMaxDD de SMA+ADX con IC [+5%, +53%], significativo) y resisten el coste ×3. Pero con 6 años y 2 activos el IC del ΔSharpe va de −0,4 a +1,0, y el DSR con N = 57 se queda en 0,5. **No pasa.** Es la misma lectura que [005]: una herramienta de riesgo creíble y un alpha no demostrado.
+- **Sesgos que quedan:** supervivencia en el Dow (y WBA ausente); en cripto, 2 activos supervivientes (las cripto que se hundieron no están). Ambos favorecen a B&H y a las reglas largas por igual.
+- **Fase 0 cerrada:** el informe estándar existe y se ha usado; las estrategias heredadas están reevaluadas con él. **N = 57.**
+- **Siguiente paso:** fase 5 (13F). Candidato anotado para el futuro, con ficha nueva y N + 1: tendencia en BTC sola desde 2014 (más historia), con el holdout 2024+ como única prueba limpia.
+
+### [028] Fase 5: 13F como filtro del universo del momentum — PRE-REGISTRO — 2026-12-20
+Escrito y commiteado antes de descargar ningún 13F ni precio de este universo. **1 prueba → N = 58** (más las del PR 6 de replicación al fusionar: la cabecera se ajusta en el segundo PR que entre).
+- **Hipótesis económica:** los gestores fundamentales concentrados y de baja rotación hacen análisis caro. Cuando abren una posición o la aumentan mucho, revelan información que el precio no ha incorporado del todo, sobre todo si coincide con que el mercado ya la está premiando (momentum). Usarlo como **filtro** del universo, no como señal de compra: entre los valores con momentum, quedarse con los que tienen respaldo reciente de esos fondos. El dato llega hasta 45 días tarde, así que solo puede aportar en efectos lentos (meses), y el momentum 12-1 lo es.
+- **Fondos (fijados aquí, 25):** Berkshire Hathaway, Pershing Square, Baupost, Appaloosa, Greenlight, Third Point, Lone Pine, Viking Global, Tiger Global, Maverick, Coatue, Duquesne Family Office, Glenview, Akre, ValueAct, Icahn, Fairholme, Harris Associates, Dodge & Cox, Southeastern, Tweedy Browne, First Eagle, Ruane Cunniff, Davis Selected Advisers y Markel. Criterio: gestores fundamentales conocidos con 13F en XML desde 2013 y carteras de acciones de EE. UU. Si alguno no tiene 13F en todo el periodo, se usa lo que tenga; no se sustituye por otro.
+- **Fechas (regla 5):** cada 13F-HR cuenta desde su **fecha de presentación** en EDGAR, nunca desde el fin del trimestre. Se ignoran las enmiendas (13F-HR/A) para no mezclar restatements con información nueva; queda declarado.
+- **Variables:** por fondo y valor, comparando con el 13F anterior del mismo fondo: **alta** (0 → acciones > 0) o **aumento de convicción** (acciones × 1,5 o más). Solo acciones comunes (sin opciones put/call). Señal en t: número de fondos cuyo **último** 13F presentado hasta t muestra alta o aumento en ese valor.
+- **Universo (punto en el tiempo, sin selección a posteriori):** en cada fin de mes t, todos los valores en la cartera de al menos uno de los 25 fondos según su último 13F presentado hasta t, con precio en Yahoo y 12 meses de historia. Supervivencia: los deslistados que Yahoo ya no tiene se pierden (sesgo declarado; afecta a las dos ramas por igual).
+- **Reglas (mensuales, ejecución al cierre de t+1, costes de 3 pb por lado; estrés ×3):**
+  - **Base:** momentum 12-1, top 20 del universo, equiponderado.
+  - **Filtrada (la prueba):** igual, pero solo entre los valores con señal ≥ 1. Si hay menos de 20 con señal, se toman todos los que haya.
+- **Periodo:** desde el primer fin de mes con al menos 4 trimestres de 13F en XML de los fondos (≈ 2014-09) hasta 2023-12. Sin parámetros que ajustar: todo el periodo es evaluación. Holdout 2024+ sellado.
+- **Criterio (la pregunta de la fase: "¿filtra mejor?"):** IC95% del ΔSharpe pareado **filtrada − base** > 0 **y** DSR de la filtrada ≥ 0,95 con N = 58. Se informa también frente a B&H equiponderado del universo (informe estándar).
+- **Diagnósticos sin efecto en el veredicto:** señal solo con altas; umbral de señal ≥ 2 fondos; retorno medio a 1, 3 y 6 meses de los valores con señal frente al resto del universo.
+- **Predicción:** ΔSharpe filtrada − base entre −0,1 y +0,15 con IC que incluye 0. **NO PASA.** La literatura sobre replicar 13F (p. ej. "clonar" a los mejores gestores) encuentra ventajas pequeñas y que desaparecen tras su publicación; con 9 años el IC será de ±0,3.
+
+### [028] Enmiendas antes de calcular ningún resultado — 2026-12-21
+Escritas tras la descarga y antes de descargar precios o correr el backtest. No cambian hipótesis, reglas ni criterio.
+1. **Mismo fondo, dos CIK.** Appaloosa (Appaloosa Management LP, CIK 1006438, hasta 2016-02 → Appaloosa LP, CIK 1656456) y Ruane Cunniff (Inc, CIK 728014, hasta 2018-05 → L.P., CIK 1720792) cambiaron de entidad declarante. Se unen las dos series de cada fondo; si ambas presentan el mismo trimestre se queda la primera presentación. No es sustituir un fondo por otro. Resultado: 25 fondos × 42 trimestres (2013-Q2 a 2023-Q3), 1050 13F-HR, presentaciones del 2013-08-07 al 2023-11-14.
+2. **Altas falsas por cambio de CUSIP.** El mapeo CUSIP → ticker (OpenFIGI) solo cubre el 45 % de los CUSIP (≈75 % del peso), peor en los primeros años (53 % en 2013, 79 % en 2023). Si un valor pasa de un CUSIP sin ticker a otro con ticker, la regla lo contaba como alta. Corrección: las acciones se calculan con todas las posiciones y una alta cuyo emisor (CUSIP de 6 dígitos o nombre normalizado) ya estaba en el 13F anterior del fondo se descarta. Además, segundo pase de OpenFIGI sin filtro de bolsa para los CUSIP sin ticker.
+3. **Supervivencia, más fuerte de lo previsto.** Muchas posiciones grandes sin precio son empresas compradas o quebradas (Allergan, Sears, Time Warner, Level 3…). Yahoo no tiene sus precios, así que el universo de los primeros años está inclinado hacia las supervivientes. Afecta a las dos ramas, pero no se puede garantizar que se cancele en la diferencia: el resultado se leerá con esa reserva.
+
+### [028] Resultado — 2026-12-21 — **NO PASA**
+Datos: 25 fondos × 42 13F-HR (presentados 2013-08 a 2023-11), 80 996 posiciones; con ticker utilizable el 66 % (57 % del peso en 2013, 84 % en 2023). Precios Yahoo de 1697 tickers (108 sin datos: deslistados; 1 descartado por calidad). Universo punto en el tiempo: 654 valores de media, 259 con señal. Evaluación 2014-06 → 2023-12 (9,6 años), 3 pb por lado. Código `qr.studies.e028_13f_momentum`, informes `reports/e028/{filtrada,base}/report.md`, `reports/e028_13f_momentum.json`.
+
+| | Sharpe | CAGR | MaxDD |
+|---|---|---|---|
+| Base (momentum top 20 del universo) | 0,41 | 9,7 % | −43,6 % |
+| **Filtrada (solo con alta/aumento)** | **0,67** | **19,8 %** | −44,8 % |
+| B&H equiponderado del universo | 0,58 | 11,6 % | −40,7 % |
+
+- **Criterio:** ΔSharpe filtrada − base **+0,26**, IC95% **[−0,03, +0,53]** (P(Δ≤0) = 0,04) y DSR 0,40 con N = 58 → **NO PASA** (el IC toca 0 y el DSR está lejos). Con costes ×3 la filtrada mantiene Sharpe 0,65. Frente a B&H del universo, ΔSharpe +0,09 [−0,38, 0,49].
+- **Predicción** (−0,1 a +0,15, IC con 0): la estimación puntual salió más alta de lo previsto; el veredicto sí coincide.
+- **Diagnósticos pre-registrados:** solo altas +0,14 [−0,15, 0,45]; señal ≥ 2 fondos +0,25 [−0,11, 0,65]. Retorno posterior de valores con señal frente al resto del universo: +0,1 pp a 1 m, +0,2 pp a 3 m, +2,0 pp a 6 m (casi nada a 1-3 meses).
+- **Post hoc (no cambian el veredicto):**
+  - **La clave:** el momentum restringido a valores que tienen **al menos 2 de los 25 fondos** (sin mirar si compraron) da +0,35 [+0,12, +0,61] frente a la base (Sharpe 0,77), y la filtrada queda **−0,10** [−0,39, +0,15] frente a él. Lo que ayuda no es la información de las compras, sino quitar del universo los valores pequeños y raros que solo tiene un fondo (TGTX, SD, CC… dominan la base). La hipótesis económica de [028] (las altas revelan información) **no se sostiene**.
+  - GME (enero de 2021, Maverick lo aumentó) aporta 40 pp acumulados a la filtrada; sin GME el ΔSharpe sigue en +0,27 [+0,06, +0,50]. Sin 2021: +0,20 [−0,02, +0,44].
+- **Fiabilidad:** baja. (1) Supervivencia: el universo de 2013-2016 pierde un 40 % del peso (adquiridas y quebradas) y faltan 108 tickers deslistados. (2) Universo pequeño de fondos, muy concentrado en tecnología y crecimiento de 2019-2021. (3) 9,6 años: error estándar del Sharpe ≈ 0,32.
+- **Decisión:** el filtro 13F no pasa y no va a paper. Lo que sí deja es una hipótesis nueva y más simple: "momentum solo entre valores con varios dueños institucionales" (un filtro de calidad o liquidez, parecido a restringir a gran capitalización). Si se prueba, necesita pre-registro propio y datos que no sean estos 2014-2023 ya vistos: el holdout 2024+ o 13F en texto anteriores a 2013. Queda en cola, sin ejecutar.
+
+### [029] Fase 6: qué va a paper y cómo se revisa — DECISIÓN — 2026-12-21
+Sin prueba estadística: N sigue en 58.
+- **Qué ha pasado validación** (criterio de cada pre-registro, N global): solo el SMA200 sobre SPY ([015], con la reserva de que en 1994-2023 no es significativo y el holdout de SPY está contaminado para esa regla) y la rotación de industrias de [020] en 1927-1993, que no se sostuvo con SPDR en 2000-2023 ([021]). Ninguna estrategia con opciones ([007] 0/5, [026] no pasa), ninguna de las fases 0, 3 y 5 ([027] 0/9, [013], [028]).
+- **Decisión:** el paper se queda como está: **SPY 2× con SMA200** según el protocolo de [016] (activo desde 2026-12-21 en la cuenta DU). No se añaden spreads de opciones: ninguno ha pasado y el paper no es el sitio para probar ideas sin validar. Se siguen capturando cadenas de SPY a diario (tarea de Windows) para tener histórico propio de bid/ask.
+- **Informe mensual (entregable de la fase):** `qr.paper.report` + `scripts/paper_report.py AAAA-MM`, que se ejecuta en el PC. Compara (1) la señal del diario con la del backtest calculada con Yahoo, (2) el deslizamiento de cada MOC frente al cierre oficial en pb, (3) las comisiones y (4) la variación del NetLiq frente al modelo del backtest (2× SPY con financiación RF + 1,5 %). Salida en `reports/paper/sma200_AAAA-MM.md`. Tests en `tests/test_paper_report.py` (la regla del backtest coincide con la de `qr.paper.sma200`).
+- **Qué no mide:** el edge. Con 5-7 cambios de señal al año, 3-6 meses de paper solo validan la ejecución. La fase 7 exige al menos 3-6 meses coherentes; la primera revisión es con enero de 2027 (a principios de febrero).
+- **Cola de investigación** (cada una con pre-registro propio, N sube): momentum con ≥2 dueños institucionales ([028] post hoc) en datos no vistos; IBS en QQQ ([019a], DSR 0,79).
