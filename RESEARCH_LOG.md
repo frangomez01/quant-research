@@ -840,3 +840,29 @@ Escrito y commiteado antes de calcular ningún resultado. De los datos solo he m
 - **Criterio secundario, "herramienta de riesgo"** (no es alpha ni autoriza a pasar a paper): (1) IC95% del ΔMaxDD > 0 frente a **BTC con exposición constante igual a la media de la regla**, rebalanceado cada mes; reducir el drawdown frente al 100% en BTC es trivial, basta con tener menos; (2) p < 0,05 frente a las posiciones desplazadas; (3) ΔSharpe > 0 en 2014-2017 y en 2018-2023. Tienen que cumplirse los tres.
 - **Holdout 2024+:** se abre una sola vez y solo para la regla que pase el criterio principal. Si no pasa ninguna, sigue sellado.
 - **Predicciones:** 0 de 3 pasan el principal. ΔSharpe puntual entre 0 y +0,4 en las tres, con IC que incluye 0. MaxDD de −50% a −65% frente a cerca de −85%. La 034c, peor que la 034b. La ventaja en 2018-2023, menor que en 2014-2017.
+
+### [034] Tendencia en BTC desde 2014 — RESULTADO — 2026-12-21 — **NO PASA**
+Pre-registro en `f87bbac`. Código: `src/qr/studies/e034_btc_trend.py`, `scripts/e034_btc_trend.py`. Informes en `reports/e034/034{a,b,c}/report.md`; todos los números en `reports/e034_btc_trend.json`. 2014-01-01 → 2023-12-31, 25 pb por lado.
+
+| id | Regla | Sharpe (B&H) | ΔSharpe [IC95%] | MaxDD (B&H) | CAGR (B&H) | DSR N=71 | p desplaz. | Sharpe con costes ×3 |
+|---|---|---|---|---|---|---|---|---|
+| 034a | SMA 20/50 | 1,09 (0,91) | +0,18 [−0,29, +0,62] | −75% (−84%) | 55% (50%) | 0,86 | 0,02 | 1,02 |
+| 034b | Media de 5 SMA | 1,23 (0,91) | +0,32 [−0,05, +0,66] | −60% (−84%) | 60% (50%) | 0,94 | 0,01 | 0,95 |
+| 034c | Walk-forward | 1,11 (0,91) | +0,20 [−0,25, +0,63] | −70% (−84%) | 54% (50%) | 0,87 | 0,002 | 0,78 |
+
+| ΔSharpe por tramo [IC95%] | 2011-03 a 2013 | 2014-2017 (no visto) | 2018-2023 (visto) |
+|---|---|---|---|
+| 034a | +0,42 [−0,20, +1,22] | +0,28 [−0,38, +0,87] | +0,09 [−0,56, +0,72] |
+| 034b | +0,39 [−0,17, +1,06] | +0,43 [−0,08, +0,94] | +0,20 [−0,34, +0,68] |
+| 034c | — | +0,38 [−0,25, +1,01] | +0,06 [−0,54, +0,62] |
+
+- **Criterio principal: 0 de 3.** La 034b se queda a las puertas (DSR 0,94 y un IC que roza el 0). No es un "casi": el umbral estaba fijado y es la mejor de tres. No se ajusta nada para que pase.
+- **Criterio secundario, "herramienta de riesgo": 0 de 3.** Cumplen el p de desplazamiento y el signo en las dos mitades, pero **no reducen el drawdown más que tener simplemente menos BTC**: con un 54% constante el MaxDD es −59%, igual que la 034b (−60%) y mejor que la 034a (−75%) y la 034c (−70%). Los IC del ΔMaxDD frente a ese control incluyen el 0 en las tres. Esto **corrige la lectura de [027]**: allí llamé a la tendencia en cripto "herramienta de riesgo creíble" comparando con el 100% invertido, que era una vara demasiado baja.
+- **Lo que sí hay:** el momento de entrar y salir contiene información (p de 0,002 a 0,02 frente a las mismas posiciones desplazadas) y el signo es positivo en todos los tramos, incluido el no visto. La 034b, con la misma exposición media y el mismo MaxDD que el control, da un 60% anual frente a un 35%. Es la señal más consistente del proyecto en cripto, y aun así no demostrable.
+- **Se apaga, como se temía:** el ΔSharpe de 2018-2023 es entre un sexto y la mitad del de 2014-2017. La diferencia entre mitades tampoco es significativa.
+- **Costes:** la 034b rota 25 veces al año y paga 6,3% anual. Con costes ×3 su Sharpe (0,95) queda casi igual que el del B&H. La 034a rota 7 veces y apenas lo nota.
+- **Walk-forward:** elegir n no aporta: escoge 20 días ocho años seguidos y 50 los dos últimos, y rinde menos que promediar las cinco.
+- **Datos:** retornos de Coin Metrics y Yahoo con correlación 0,99 sin desfase. Con Yahoo y las mismas fechas (desde 2015-04) el resultado es el mismo: 034a +0,06 y 034b +0,27, frente a +0,09 y +0,24. Empezar en 2014-09-17 en vez de en enero lo baja un poco (034b: +0,29).
+- **Potencia:** si la ventaja real fuera la de 2018-2023 (+0,20), harían falta unos 40 años para que el IC excluyera el 0. Con un solo activo esto no se resuelve esperando ni afinando la regla.
+- **Predicciones:** cumplidas el 0 de 3, el signo y rango del ΔSharpe, que la 034c sea peor que la 034b y que la ventaja decaiga. Fallada la del MaxDD: la 034a y la 034c caen más de lo previsto (−75% y −70%).
+- **Decisión:** no va a paper y el holdout 2024+ sigue sellado. Familia cerrada para BTC solo: no probar más medias, filtros ni ventanas. Lo único que añadiría potencia es la amplitud (tendencia en muchas cripto con las que ya no cotizan incluidas, o en decenas de futuros), que es otro estudio. **N = 71.**
