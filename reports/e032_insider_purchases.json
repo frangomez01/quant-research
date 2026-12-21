@@ -1,0 +1,39 @@
+{
+ "id": "032",
+ "nota": "Resumen transcrito de la ejecución en el PC (commit 987f037, 2026-12-21). El JSON completo lo regenera scripts/e032_insider_purchases.py; los precios de Yahoo no se suben (repo público).",
+ "n_trials": 64,
+ "period": ["2012-01-01", "2023-12-31"],
+ "coverage": {"tickers_pedidos": 8502, "tickers_con_precio": 3854, "tickers_excluded_bad_adj": ["BKGM", "CBIO", "DJSP", "NFE", "VATE"],
+  "events_2012_2023": 86196, "with_shares": 70007, "cap_form4_gt_300m": 36180,
+  "of_which_with_yahoo_px": 0.624, "of_which_px_match": 0.886, "final_ok": 19919},
+ "results": {
+  "032a_oportunistas": {
+   "events": 2980, "mean_positions": 20.7, "half_spread_median_bp": 14.3,
+   "car": {"car5_gross": 0.0023, "car21_gross": 0.0047, "car21_gross_median": -0.0010, "car21_net": -0.0043, "car63_gross": 0.0113, "car63_net": 0.0018},
+   "gross": {"hedged_ann": 0.0766, "hedged_t_nw20": 2.53, "hedged_dsr": 0.405, "long_sharpe": 0.84, "dsharpe_vs_iwm": [0.27, 0.001, 0.57], "pasa": false},
+   "net": {"hedged_ann": -0.0371, "hedged_t_nw20": -1.23, "hedged_dsr": 0.0004, "hedged_sharpe_ci": [-0.79, 0.19],
+           "long_sharpe": 0.35, "iwm_sharpe": 0.57, "spy_sharpe": 0.86, "long_cagr": 0.057, "iwm_cagr": 0.103, "spy_cagr": 0.139,
+           "long_mdd": -0.50, "iwm_mdd": -0.41, "spy_mdd": -0.34, "long_skew": -0.41, "beta_iwm": 0.95, "worst_month_long": -0.274,
+           "dsharpe_vs_iwm": [-0.21, -0.50, 0.07], "dsharpe_vs_spy": [-0.51, -0.88, -0.18], "pasa": false},
+   "net_x2": {"hedged_ann": -0.151, "hedged_t_nw20": -4.94, "pasa": false},
+   "subperiods_net": {"2012-2017": {"hedged_ann": -0.072, "t": -1.87}, "2018-2023": {"hedged_ann": -0.003, "t": -0.06}},
+   "terciles_net": {"T1_300-955M": {"n": 994, "car21_net": -0.0001, "hedged_ann": -0.005, "t": -0.09},
+                    "T2_958M-4.2B": {"n": 993, "car21_net": -0.0030, "hedged_ann": 0.022, "t": 0.41},
+                    "T3_>4.2B": {"n": 993, "car21_net": -0.0097, "hedged_ann": -0.124, "t": -2.91}},
+   "survivorship_bound": {"lost_events_no_px": 2526, "kept": 2980, "car21_net_lost_needed_to_zero": 0.0051}
+  },
+  "032b_no_rutinarias": {
+   "events": 16227, "mean_positions": 112.9, "half_spread_median_bp": 12.9,
+   "car": {"car5_gross": 0.0025, "car21_gross": 0.0050, "car21_gross_median": 0.0002, "car21_net": -0.0045, "car63_gross": 0.0131, "car63_net": 0.0032},
+   "gross": {"hedged_ann": 0.0646, "hedged_t_nw20": 2.87, "hedged_dsr": 0.592, "long_sharpe": 0.82, "dsharpe_vs_iwm": [0.25, 0.05, 0.49], "pasa": false},
+   "net": {"hedged_ann": -0.0550, "hedged_t_nw20": -2.40, "hedged_dsr": 0.000004, "hedged_sharpe_ci": [-1.20, -0.13],
+           "long_sharpe": 0.28, "long_cagr": 0.039, "long_mdd": -0.48, "beta_iwm": 0.98, "worst_month_long": -0.270,
+           "dsharpe_vs_iwm": [-0.28, -0.49, -0.08], "dsharpe_vs_spy": [-0.58, -0.91, -0.31], "pasa": false},
+   "net_x2": {"hedged_ann": -0.175, "hedged_t_nw20": -7.29, "pasa": false},
+   "subperiods_net": {"2012-2017": {"hedged_ann": -0.053, "t": -1.83}, "2018-2023": {"hedged_ann": -0.057, "t": -1.60}},
+   "terciles_net": {"T1": {"n": 5409, "hedged_ann": -0.066, "t": -1.70}, "T2": {"n": 5409, "hedged_ann": -0.047, "t": -1.45},
+                    "T3": {"n": 5409, "hedged_ann": -0.064, "t": -2.17, "nota": "cap máxima 4,4e14 $: al menos un dato XBRL de acciones erróneo"}},
+   "survivorship_bound": {"lost_events_no_px": 12234, "kept": 16227, "car21_net_lost_needed_to_zero": 0.0059}
+  }
+ }
+}
