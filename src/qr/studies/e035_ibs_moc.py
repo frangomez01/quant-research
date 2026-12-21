@@ -146,7 +146,7 @@ def run(n_boot: int = 2000, out_name: str = "e035") -> dict:
             t[k]["estrategia"]["sharpe"] > t[k]["benchmark"]["sharpe"] for k in ("IS", "OOS")),
         "p desplazamiento < 0,05": rep["p_desplazamiento"] < 0.05,
     }
-    out = {"data": info, "hash_5m": frame_hash(bars.reset_index()), "n_trials": N_TRIALS, "criteria": crit,
+    out = {"data": info, "hash_5m": frame_hash(bars.rename_axis("date").reset_index().assign(ticker="QQQ")), "n_trials": N_TRIALS, "criteria": crit,
            "passes_stage1": all(crit.values()), "trades": trade_stats(main), "alpha": alpha(main, bench),
            "dsr_n_plus_diag": dsr(ex, N_TRIALS + len(DIAG_MIN) + len(grid) - 1),
            "signal_time": diag, "costs": costs, "grid_sharpe": grid, "report": rep}
