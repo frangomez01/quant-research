@@ -58,6 +58,8 @@ FUNDS: list[tuple[str, int, str]] = [
 ]
 
 INCREASE_RATIO = 1.5
+# códigos de bolsa de EE. UU. en OpenFIGI (compuesto US y bolsas concretas)
+US_EXCH = {"US", "UN", "UW", "UQ", "UA", "UR", "UP", "UV", "UF", "UD", "UT", "UM", "UB", "UC", "UX", "PQ"}
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +147,26 @@ def download_all(raw: Path = RAW, since: str = "2013-06-01", until: str = "2023-
     return filings
 
 
+def ticker_ok(h: pd.DataFrame) -> pd.Series:
+    """Ticker utilizable: acción ordinaria/REIT/ADR, normalizado al formato de Yahoo (BRK/B → BRK-B)."""
+    ok = h["ticker"].notna() & h["sec_type"].fillna("").str.contains("Common|REIT|ADR", case=False)
+    t = h["ticker"].where(ok).str.replace("/", "-", regex=False).str.replace(" ", "-", regex=False)
+    return t.where(t.str.fullmatch(r"[A-Z][A-Z.\-]{0,6}", na=False))
+
+
+def export_public(h: pd.DataFrame, raw: Path = RAW) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Versión sin CUSIP (licenciados) para subir al repo público: posiciones por ticker y acciones
+    calculadas con todas las posiciones (para descartar altas falsas por cambio de CUSIP)."""
+    h = h.copy()
+    h["ticker"] = ticker_ok(h)
+    acts = actions(h)
+    pub = (h.dropna(subset=["ticker"]).groupby(["fondo", "filing_date", "report_date", "ticker"], as_index=False)
+           [["shares", "value"]].sum())
+    pub.to_parquet(raw / "holdings_tickers.parquet", index=False)
+    acts.to_parquet(raw / "actions.parquet", index=False)
+    return pub, acts
+
+
 def dedupe_filings(filings: pd.DataFrame) -> pd.DataFrame:
     """Un 13F por (fondo, trimestre): si dos CIK del mismo fondo presentan el mismo trimestre,
     se queda la primera presentación (la información estaba disponible desde entonces)."""
@@ -205,9 +227,14 @@ def map_cusips(cusips: list[str], raw: Path = RAW, api_key: str | None = None,
     todo = sorted(set(cusips) - set(done["cusip"]))
     full = _figi_pass(todo, done, path, api_key, us_only=True)
     if retry_unmapped:
-        miss = sorted(set(full.loc[full["ticker"].isna(), "cusip"]) & set(cusips))
+        # se repiten también los del pase global sin bolsa registrada (versión previa, sin filtro de bolsa)
+        stale = (full["pase"] == "global") & full.get("exch", pd.Series(index=full.index, dtype=object)).isna() \
+            if "pase" in full.columns else pd.Series(False, index=full.index)
+        miss = set(full.loc[full["ticker"].isna() | stale, "cusip"]) & set(cusips)
         if "pase" in full.columns:
-            miss = sorted(set(miss) - set(full.loc[full["pase"] == "global", "cusip"]))
+            done_global = (full["pase"] == "global") & ~stale
+            miss -= set(full.loc[done_global, "cusip"])
+        miss = sorted(miss)
         if miss:
             keep = full[~full["cusip"].isin(miss)]
             full = _figi_pass(miss, keep, path, api_key, us_only=False)
@@ -237,12 +264,14 @@ def _figi_pass(todo: list[str], done: pd.DataFrame, path: Path, api_key: str | N
             continue
         for c, item in zip(chunk, res, strict=True):
             data = item.get("data") or [{}]
-            if not us_only:  # preferir la línea compuesta de EE. UU. si existe
-                us = [x for x in data if x.get("exchCode") == "US"]
-                data = us or [x for x in data if x.get("marketSector") == "Equity"] or data
+            if not us_only:
+                # solo líneas de bolsas de EE. UU.: un ticker extranjero (TG7, EXK, ABMDEUR…) puede
+                # coincidir con el de otra empresa en Yahoo (p. ej. TD Ameritrade → AMT)
+                us = [x for x in data if x.get("exchCode") in US_EXCH and x.get("marketSector") == "Equity"]
+                data = us or [{"exchCode": "-"}]
             d = data[0]
             out.append({"cusip": c, "ticker": d.get("ticker"), "name": d.get("name"), "sec_type": d.get("securityType"),
-                        "pase": "us" if us_only else "global"})
+                        "pase": "us" if us_only else "global", "exch": d.get("exchCode")})
         time.sleep(pause)
         if out and len(out) % 500 < batch:
             pd.concat([done, pd.DataFrame(out)]).to_csv(path, index=False)

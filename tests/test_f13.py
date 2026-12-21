@@ -103,3 +103,12 @@ def test_actions_ignores_cusip_change_of_same_issuer():
     })
     a = actions(h)
     assert set(a.loc[a["accion"] == "alta", "ticker"]) == {"NEW"}
+
+
+def test_ticker_ok_rejects_foreign_and_suffixed():
+    from qr.positioning.f13 import ticker_ok
+    h = pd.DataFrame({"ticker": ["BRK/B", "ABMDEUR", "TG7", "AAPL", None],
+                      "sec_type": ["Common Stock"] * 3 + ["Common Stock", "Common Stock"]})
+    t = ticker_ok(h)
+    assert t.iloc[0] == "BRK-B" and t.iloc[3] == "AAPL"
+    assert t.iloc[[1, 2, 4]].isna().all()

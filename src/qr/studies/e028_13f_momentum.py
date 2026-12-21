@@ -26,13 +26,13 @@ REPORTS = ROOT / "reports" / "e028"
 COST, STRESS, TOP = 3.0, 3.0, 20
 
 
-def load_holdings() -> pd.DataFrame:
-    """Todas las posiciones; ticker = NaN si no es acción ordinaria/REIT/ADR o no se pudo mapear."""
-    h = pd.read_parquet(f13.RAW / "holdings.parquet")
-    h["filing_date"] = pd.to_datetime(h["filing_date"])
-    ok = h["ticker"].notna() & h["sec_type"].fillna("").str.contains("Common|REIT|ADR", case=False)
-    h["ticker"] = h["ticker"].where(ok).str.replace("/", "-", regex=False).str.replace(" ", "-", regex=False)
-    return h
+def load_holdings() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Posiciones por ticker y acciones (calculadas en el PC con todas las posiciones; ver f13.export_public)."""
+    h = pd.read_parquet(f13.RAW / "holdings_tickers.parquet")
+    acts = pd.read_parquet(f13.RAW / "actions.parquet")
+    for d in (h, acts):
+        d["filing_date"] = pd.to_datetime(d["filing_date"])
+    return h, acts
 
 
 def download_prices(tickers: list[str]) -> dict:
@@ -55,9 +55,7 @@ def month_ends(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
 
 
 def run(n_boot: int = 2000) -> dict:
-    h_all = load_holdings()
-    acts = f13.actions(h_all)  # con todas las posiciones para descartar altas falsas por cambio de CUSIP
-    h = h_all[h_all["ticker"].notna()]
+    h, acts = load_holdings()
     px = load_prices(data_dir=STORE, align="union")
     px = px.loc[:, px.notna().sum() > 260]
     rf = load_rf(STORE)
