@@ -630,3 +630,24 @@ Escrito y commiteado antes de descargar ningún Form 4 y de ver ningún precio d
   - **Desajuste de splits:** el cierre de Yahoo viene ajustado por splits; se desajusta con el historial de splits de Yahoo para la capitalización y el filtro de precio.
   - **Muestra vista por el mundo:** el periodo es posterior a la publicación de Cohen, Malloy y Pomorski (datos hasta 2007), así que es fuera de muestra para el artículo.
 - **Predicción:** CAR bruto a 21 sesiones positivo (+0,5% a +1%) en [032a], pero el t neto de la cartera cubierta entre 1,5 y 3: el efecto con capitalización > 300 M$ y tras 2012 es más débil que en el artículo. **NO PASA.** [032b] más débil que [032a].
+
+### [032] Compras oportunistas de insiders — RESULTADO — 2026-12-21
+Pre-registro en `87af65e`. Ejecutado en el PC de fran (commit `987f037`) porque Yahoo limitó la IP de la nube; los precios (188 MB de Yahoo) no se suben al repo público. Resumen en `reports/e032_insider_purchases.json`. Tests: `tests/test_e032.py` (8, causalidad de la clasificación, entrada tras la presentación, spread causal).
+
+**Datos.** 1,24 M compras P de Form 4 (2006-2025). 86.196 eventos en 2012-2023; 36.180 con capitalización aproximada > 300 M$; de ellos, el 62% tiene precio en Yahoo y el 89% de esos casa con el precio declarado (±25%). Eventos finales: 2.980 oportunistas ([032a]) y 16.227 no rutinarios ([032b]). 5 tickers excluidos por un ajuste de Yahoo roto (Adj Close ≤ 0).
+
+| | CAR21 bruto (mediana) | CAR21 neto | Cubierta bruta: anual, t NW | Cubierta neta: anual, t NW | DSR neta N=64 | Sharpe largo neto (IWM / SPY) | ΔSharpe neto vs IWM [IC95%] | MaxDD largo (IWM) | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| [032a] oportunistas | +0,47% (−0,10%) | −0,43% | +7,7%, t 2,53 | −3,7%, t −1,23 | 0,00 | 0,35 (0,57 / 0,86) | −0,21 [−0,50, +0,07] | −50% (−41%) | NO |
+| [032b] no rutinarias | +0,50% (+0,02%) | −0,45% | +6,5%, t 2,87 | −5,5%, t −2,40 | 0,00 | 0,28 | −0,28 [−0,49, −0,08] | −48% | NO |
+
+- **Veredicto: NO PASA ninguna**, y no por poco: el criterio 1 (t > 3 neto) falla incluso en bruto (t 2,5 y 2,9). Con costes ×2, t −4,9 y −7,3.
+- **Predicción:** acerté el CAR bruto (+0,5%) y el veredicto, pero fallé el t neto: esperaba 1,5-3 y sale negativo. Los costes pesan más de lo que supuse.
+- **Lo que sí hay:** en bruto existe un efecto de unos +6-8% anual sobre IWM con t ≈ 2,5-2,9 y ΔSharpe largo vs IWM con IC > 0. Es el efecto de la literatura, más débil, y vive en la cola: la mediana del CAR21 bruto es ≈ 0, el medio lo hacen unos pocos eventos grandes.
+- **Costes:** la ida y vuelta media sale ~0,9% (CAR bruto − neto), aunque la mediana del medio spread de Abdi-Ranaldo es solo 13-14 pb: el estimador tiene cola larga en valores poco líquidos. Incluso con el coste mediano (~0,5% ida y vuelta: 2 × (14 + 10) pb) el CAR21 neto queda en ≈ 0. El resultado no depende del estimador.
+- **Por tamaño (neto):** nada en ninguno de los tres tercios; el de grandes (> 4.200 M$) es el peor (t −2,9 en [032a]). No hay un subgrupo "rescatable" y buscarlo sería data mining.
+- **Estabilidad:** [032a] neto −7,2% en 2012-2017 y −0,3% en 2018-2023; [032b] negativo en las dos mitades.
+- **Supervivencia (sesgo grande, declarado):** faltan 2.526 eventos de [032a] sin precio (frente a 2.980 usados), casi todos de empresas deslistadas; solo 12 de los 3.854 tickers con precio dejan de cotizar antes de 2024. Para que [032a] neto llegase a 0, los eventos perdidos tendrían que tener un CAR21 neto medio de **+0,51%**, más que el bruto de los que sí tenemos, y entre los perdidos están las quiebras. Las adquisiciones (prima de compra) empujan al otro lado, pero no hasta superar t 3. El sesgo no puede convertir esto en un PASA.
+- **Calidad de datos:** al menos un dato XBRL de acciones en circulación es absurdo (capitalización máxima de 4,4·10^14 $ en el tercio grande de [032b]); afecta al límite superior del tercio, no al filtro de 300 M$ (un error así solo puede colar eventos, no quitarlos). Pendiente de limpiar si se reutiliza.
+- **Conclusión:** el efecto insider existe en bruto pero es pequeño, concentrado en pocos eventos y **no sobrevive a un spread realista con capitalización > 300 M$ en 2012-2023**. Coincide con la literatura reciente (el efecto se ha ido a las microcaps, donde no se puede operar). No va a paper. **N = 64.** Holdout 2024+ intacto.
+- **Siguiente paso propuesto:** pasar a la candidata nº 2 de la revisión del estado del arte (tendencia en BTC desde 2014). No probar variantes de [032] (otros horizontes, filtros de tamaño o de valor de la compra): sería buscar en el mismo conjunto.
