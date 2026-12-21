@@ -675,3 +675,7 @@ Escrita antes de tener ninguna barra de USD/JPY del periodo de estudio y antes d
 - **Cambio:** solo velas **bid** de Dukascopy desde **2010-01**. El ask se modela como bid + **0,5 pips** fijos (spread típico de USD/JPY en un ECN entre las 06:00 y las 21:00 de servidor; conservador desde 2015). El resto queda igual: 0,3 pips de deslizamiento por orden stop y 0,35 pb de comisión por lado. El periodo "previo" pasa a ser 2010-2015, en lugar de 2003-2015.
 - **Lo que se pierde:** el spread real variable (más ancho en noticias y en la apertura de Tokio, justo cuando se forma el rango) y 7 años de historia previa. Ambas cosas favorecen a la estrategia, y se tendrán en cuenta al interpretar: si sale PF ≈ 1 con 0,5 pips, con spread real sería peor.
 - Las velas sin ticks (máximo = mínimo) se descartan; un día sin sus 6 velas de rango no opera.
+
+### [019] 019c sin datos por ahora — 2026-12-21
+- Dukascopy bloquea la descarga desde el PC de fran tras 4 meses (2010-01 a 2010-04), incluso con 30 s entre peticiones y reintentos de hasta 2 horas (HTTP 429). No se intenta saltar el límite.
+- **019c queda pendiente de datos**, sin resultado y sin haberlo ejecutado. Las 4 pruebas de [019] siguen contando en N. La vía prevista es la de IBKR (`scripts/download_ibkr_intraday.py --only usdjpy`, bid y ask reales, así que la enmienda del spread fijo dejaría de hacer falta) en cuanto la cuenta paper tenga los datos de FX (IDEALPRO). Prior sin mirar: PF ≈ 1 neto de costes, descartar.

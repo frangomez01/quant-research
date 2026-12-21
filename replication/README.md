@@ -15,7 +15,7 @@ Primera pieza de la fábrica de estrategias: idea publicada → código fiel →
 |---|---|---|
 | 019a | IBS, S&P 500 | seguir investigando |
 | 019b | Turnaround Tuesday, Dow 30 | seguir investigando (la ventaja es comprar pánicos: 2008 y 2020) |
-| 019c | Ruptura del rango de 6 h, USD/JPY | pendiente de barras horarias de IBKR (Dukascopy devuelve 429) |
+| 019c | Ruptura del rango de 6 h, USD/JPY | sin datos: Dukascopy bloquea la descarga; pendiente de los datos de FX de IBKR |
 | 019d | Momentum absoluto 12 m, Nasdaq 100 | seguir investigando (redundante con SMA200) |
 
 Ideas nuevas por replicar: `BACKLOG.md`.
