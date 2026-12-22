@@ -14,7 +14,7 @@ import pandas as pd
 
 from qr.backtest.costs import cost_vector
 from qr.backtest.engine import BacktestResult, run_backtest
-from qr.backtest.metrics import drawdown
+from qr.backtest.metrics import drawdown, sharpe
 from qr.data.cboe import load_cboe
 from qr.data.store import DATA_DIR, ROOT
 from qr.data.universe import HOLDOUT_START
@@ -135,7 +135,7 @@ def row(res: BacktestResult, spy: BacktestResult) -> dict:
     ex, b = res.returns - res.rf, spy.returns - spy.rf
     return {k: s[k] for k in ("sharpe", "cagr", "vol", "max_dd", "max_dd_days", "turnover_annual", "cost_drag_annual",
                               "gross_exposure", "net_exposure")} | {
-        "peor_mes": float(m.min()), "cvar5_mes": float(-m.nsmallest(int(np.ceil(.05 * len(m)))).mean()),
+        "sharpe_sin_costes": sharpe(res.returns + res.costs, rf=res.rf), "peor_mes": float(m.min()), "cvar5_mes": float(-m.nsmallest(int(np.ceil(.05 * len(m)))).mean()),
         "skew_mes": float(m.skew()), "beta_spy": float(ex.cov(b) / b.var()), "corr_spy": float(ex.corr(b))}
 
 
@@ -169,6 +169,9 @@ def evaluate(px: pd.DataFrame, carry: pd.DataFrame, rf: pd.Series, n_boot: int =
     worst = solo["SPY"] <= solo["SPY"].quantile(0.10)
     halves = {name: {k2: r.slice(a, b).summary()["sharpe"] for k2, r in R.items()}
               for name, (a, b) in {"hasta 2015": (None, "2015-12-31"), "desde 2016": (HALF, None)}.items()}
+    r6 = R["60/40"]
+    k6 = c.returns.std() / r6.returns.std()
+    dd6 = float(drawdown(r6.rf + k6 * (r6.returns - r6.rf)).min())
     w = c.weights
     out = {"desde": str(start.date()), "hasta": str(c.returns.index[-1].date()), "n_trials": N_TRIALS,
            "peso_spy_igual_vol": k, "tabla": {k2: row(r, R["spy"]) for k2, r in R.items()},
@@ -177,7 +180,7 @@ def evaluate(px: pd.DataFrame, carry: pd.DataFrame, rf: pd.Series, n_boot: int =
            "sharpe_mitades": halves, "corr_mensual": solo.corr().to_dict(),
            "media_en_peores_meses_spy": solo[worst].mean().to_dict(), "n_peores_meses": int(worst.sum()),
            "meses_con_tope_bruto": float((targets.dropna(how="all").abs().sum(axis=1) > 1.97).mean()),
-           "peso_medio_put": float(w["PUT"].mean()),
+           "max_dd_60_40_igual_vol": dd6, "peso_medio_put": float(w["PUT"].mean()),
            "anual": {k2: ((1 + R[k2].returns).groupby(R[k2].returns.index.year).prod() - 1).to_dict()
                      for k2 in ("cartera", "spy", "spy_igual_vol", "60/40")},
            "peso_medio": w.mean().to_dict()}
@@ -194,6 +197,7 @@ def figure(R: dict, path: Path) -> None:
         ax[1].plot(100 * drawdown(r), color=col, lw=lw)
     ax[0].set_yscale("log")
     ax[0].set_yticks([0.5, 1, 2, 4], ["0,5", "1", "2", "4"])
+    ax[0].minorticks_off()
     ax[0].set_ylabel("Valor de 1 $ (log)")
     ax[1].set_ylabel("Drawdown (%)")
     ax[0].legend(frameon=False)
@@ -211,8 +215,10 @@ def run(src: Path = E036_DIR, reports_dir: Path = REPORTS_DIR, n_boot: int = 200
     out, R = evaluate(px, carry, rf, n_boot)
     out["calidad_put"] = quality
     rep = standard_report(ReportInput(
-        id="036", name="Cartera de primas de riesgo", n_trials=N_TRIALS, res=R["cartera"], bench=R["spy"], prices=px,
-        oos_start=HALF, hypothesis="Cuatro primas con pagadores distintos, a igual riesgo, caen menos que SPY con un Sharpe parecido.",
+        id="036", name="Cartera de primas de riesgo", n_trials=N_TRIALS, res=R["cartera"], bench=R["spy"],
+        prices=px.bfill(),  # HYG y EMB nacen después: retorno 0 antes de existir
+        oos_start=HALF,
+        hypothesis="Cuatro primas con pagadores distintos, a igual riesgo, caen menos que SPY con un Sharpe parecido.",
         notes=["Sin parámetros ajustados: IS y OOS son solo mitades (2007-2015 y 2016-2023).",
                "El veredicto de este informe es el de alpha; el pre-registrado para [036] está en e036_risk_premia.json."]),
         reports_dir / "e036", n_boot)

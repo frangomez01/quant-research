@@ -111,3 +111,16 @@ def test_spy_constante_iguala_la_vol(data):
     px, _, rf = data
     res, k = e36.constant_spy(px, rf, px.index[10], 0.004)
     assert res.returns.std() == pytest.approx(0.004, rel=1e-4) and 0 < k < 1
+
+
+def test_nula_de_desplazamiento_rechaza_nan(data):
+    from qr.validation.nulls import shifted_null
+
+    px, _, rf = data
+    p = px[["SPY", "HYG"]].copy()
+    tg = pd.DataFrame(0.5, index=p.index, columns=p.columns)
+    res = e36.backtest(p, tg, rf)
+    assert 0 < shifted_null(res, p, n=50) <= 1
+    p.iloc[:100, 1] = np.nan
+    with pytest.raises(ValueError):
+        shifted_null(res, p, n=50)

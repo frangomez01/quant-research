@@ -10,3 +10,4 @@ experiments/*
 !experiments/.gitkeep
 src/*.egg-info/
 data/e028/
+data/e036/

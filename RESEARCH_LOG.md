@@ -850,3 +850,35 @@ Escrito y commiteado antes de programar la cartera y de calcular ningún rendimi
 - **Límites de los proxies:** PUT es un put ATM con colateral, no el put spread 20Δ/5Δ, así que no mide el riesgo definido. El carry por dividendos excluye materias primas y es tosco en divisas.
 - **Predicciones:** Sharpe entre 0,45 y 0,75 y volatilidad entre 6% y 9%, por debajo del objetivo por el tope de bruto. Cumple el 1. **Falla el 2**, con ΔMaxDD puntual positivo e IC que incluye 0. El 3 es una moneda al aire. Veredicto previsto: **NO PASA**.
 - **Si pasa:** se propone a fran abrir el holdout 2024+ una sola vez y, si aguanta, paper. **Si no pasa:** no se retocan mangas, pesos ni ventanas, y la recomendación será la alternativa pasiva más simple que haga lo mismo.
+
+### [036] Cartera de primas de riesgo — RESULTADO — 2026-12-22 — **NO PASA (0 de 4 criterios)**
+Pre-registro en `35722b9`, código antes de ejecutar en el commit siguiente. Salidas: `reports/e036_risk_premia.json`, `reports/e036/report.md`, `reports/figures/e036_risk_premia.png`. 2007-04-04 → 2023-12-29.
+
+| | Sharpe | Sin costes | CAGR | Vol | MaxDD | Peor mes | Sharpe hasta 2015 | Desde 2016 |
+|---|---|---|---|---|---|---|---|---|
+| **Cartera de primas** | **0,40** | 0,53 | 4,5% | 9,6% | **-28%** | -10,1% | 0,77 | 0,08 |
+| SPY | 0,50 | 0,50 | 9,5% | 20,2% | -55% | -16,5% | 0,36 | 0,68 |
+| SPY al 48% + T-bills (igual vol) | 0,50 | 0,50 | 5,5% | 9,6% | -30% | -8,0% | 0,35 | 0,68 |
+| 60/40 SPY/IEF | 0,61 | 0,61 | 7,5% | 11,2% | -32% | -10,3% | 0,56 | 0,66 |
+| Defensiva [005] (referencia) | 0,50 | 0,51 | 4,8% | 7,8% | -17% | -5,8% | 0,59 | 0,40 |
+
+| Criterio | Resultado | |
+|---|---|---|
+| 1. Sharpe parecido a SPY | ΔSharpe -0,10 [-0,50, +0,34]; P(Δ > -0,2) = 69% (pedía ≥ 0 y 80%) | NO |
+| 2. Cae menos a igual volatilidad | ΔMaxDD mediano -6,6 puntos [-22, +7]: en el bootstrap cae **más** | NO |
+| 3. Mejor que 60/40 | ΔSharpe -0,21 [-0,59, +0,19] | NO |
+| 4. Aguanta costes | Sharpe de 0,33 en estrés, frente a 0,50 y 0,61 | NO |
+
+DSR 0,19 con N = 105. El p frente a las posiciones desplazadas es 0,41: el momento de entrar y salir no aporta.
+
+- **La lectura que engaña:** -28% frente a -55% parece media caída. Tener un 48% en SPY y el resto en T-bills da -30%, con más Sharpe y un rebalanceo al mes.
+- **Falla cuando hacía falta.** Todo el drawdown es del 21-feb al 20-mar de 2020: -28% en un mes, casi lo que cayó SPY. Carry, puts y tendencia (larga tras 2019) cayeron a la vez. En 2008 sí funcionó: -9% frente a -37%.
+- **Mangas por separado (Sharpe):** tendencia 0,40, puts 0,40, carry 0,21, defensiva 0,14. Ninguna llega a SPY. La correlación mensual con SPY es 0,86 en puts y 0,53 en carry. En los peores meses de SPY, tendencia y defensiva quedan planas (+0,2% y +0,3% de media): diversifican, pero no compensan.
+- **Carry:** acabó siendo crédito apalancado (LQD, HYG, EMB), con un -44% en 2020. Es el riesgo que avisaba el pre-registro.
+- **Los costes no son la causa.** La cartera necesita un bruto de 2× casi siempre (tope activo el 87% de los meses) y paga 1,3% al año. Aun con costes cero, su Sharpe (0,53) queda por debajo del 60/40. Con futuros saldría más barata, pero no cambiaría la conclusión.
+- **Quitar una manga** da Sharpes entre 0,31 y 0,45. Ninguna combinación llega a SPY, así que no hay una versión parcial escondida. No se adopta ninguna.
+- **Potencia:** con 17 años el IC del ΔSharpe es de ±0,4. No se demuestra que la cartera sea peor que SPY; se demuestra que no hay evidencia para preferirla a algo mucho más simple.
+- **Predicciones:** acertadas el veredicto y el fallo del criterio 2. **Falladas** el Sharpe (0,40, fuera del rango 0,45-0,75), la volatilidad (9,6%, fuera de 6-9%), el criterio 1 (esperaba que lo cumpliera) y el signo del ΔMaxDD a igual volatilidad en el bootstrap.
+- **Error corregido durante el análisis:** la primera ejecución daba p = 0,0005 en la nula de desplazamiento. Era un artefacto: HYG y EMB no cotizan al principio, los NaN se contaban como victorias. `shifted_null` ahora rechaza precios con NaN. No afecta a ningún criterio.
+- **Datos:** el PUT de Yahoo tiene un nivel falso el 2020-03-13 (+35% en un día). Se usa el CSV de Cboe.
+- **Decisión:** no va a paper y el holdout 2024+ sigue sellado. No se retocan mangas, pesos ni ventanas. Si el objetivo es caer menos, la recomendación es la pasiva: decidir cuánto SPY tener y completar con T-bills o bonos. El 60/40 tuvo a favor un mercado alcista de bonos hasta 2021, así que su 0,61 tampoco es una promesa. **N = 105.**

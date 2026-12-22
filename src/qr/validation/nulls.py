@@ -58,5 +58,7 @@ def shifted_null(res: BacktestResult, prices: pd.DataFrame, n: int = 2000, seed:
         return float(x.mean() / x.std(ddof=1))
 
     obs = s(0)
+    if not np.isfinite(obs):
+        raise ValueError("precios con NaN: el p-valor saldría mínimo por error")
     ks = np.random.default_rng(seed).integers(21, len(ix) - 21, n)
     return float((1 + sum(s(int(k)) >= obs for k in ks)) / (1 + n))
