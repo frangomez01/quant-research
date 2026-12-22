@@ -32,3 +32,27 @@ def empirical_p_value(observed: float, null: np.ndarray) -> float:
     """P(null >= observed) con corrección +1 (nunca da 0)."""
     null = null[~np.isnan(null)]
     return float((1 + np.sum(null >= observed)) / (1 + len(null)))
+
+
+def random_entry_targets(eligible: np.ndarray, durations: np.ndarray, n: int, weight: float,
+                         rng: np.random.Generator) -> np.ndarray:
+    """Pesos objetivo (n, T) de entradas al azar en un activo: mismas operaciones y duraciones que la estrategia.
+
+    `eligible[t]`: se puede dar señal de entrada en el cierre de t. Una operación de duración d con señal en s
+    entra en la apertura de s+1, sale en la de s+1+d y no admite otra señal hasta el cierre de ese día.
+    """
+    T = len(eligible)
+    days = np.flatnonzero(eligible)
+    out = np.full((n, T), np.nan)
+    for i in range(n):
+        busy = np.zeros(T + 1, dtype=bool)  # s..s+d ocupados; s+1+d ya puede dar señal
+        for d in rng.permutation(durations):
+            for _ in range(10_000):
+                s = int(days[rng.integers(len(days))])
+                if s + 1 + d < T and not busy[s:s + d + 1].any():
+                    break
+            else:
+                raise RuntimeError("no caben las operaciones sin solaparse")
+            busy[s:s + d + 1] = True
+            out[i, s], out[i, s + d] = weight, 0.0
+    return out

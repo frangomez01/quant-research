@@ -630,3 +630,6 @@ Escrito y commiteado antes de programar las reglas y de descargar datos. Encargo
 - **Veredicto final:** *descartada* si falla algún criterio en el ajuste o en la validación. *Pasa a paper* si los cumple todos y además, en la validación, IC95 % del ΔSharpe frente a su control > 0 y DSR ≥ 0,95 con N = 124. *Dudosa* si cumple los de descarte pero no estos dos.
 - **Parámetros que se proponen para validar:** los base (0,20/0,80/5 y 12 %/20 d), salga lo que salga en la parrilla. La sensibilidad sirve para descartar, no para elegir.
 - **Predicción:** 037a supera el percentil 95 en el ajuste (el efecto existía antes de 2016), con margen estrecho con 4 pb. 037b mejora el Sharpe de su control en 0,05-0,15 con un IC que incluye 0. Ninguna llega a "pasa a paper".
+
+### [037] Enmienda antes de descargar datos — 2026-12-22
+El control de 037a es una distribución, no una serie. Para el IC95 % del ΔSharpe que exige "pasa a paper", la serie de control de 037a es el retorno diario medio de las 1.000 simulaciones al azar: misma exposición media y mismo filtro de tendencia, sin IBS. Es más exigente que una simulación suelta, porque promediar quita ruido. No cambia los criterios de descarte.
