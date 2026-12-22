@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 77 en esta rama (102 contando los PR 5-8 y [035], sin fusionar; lo ajusta el último PR que se fusione) (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 30 en [033])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -671,3 +671,15 @@ Sin resultados de operaciones. Frecuencias medidas en el primer 80% de sesiones 
 - **Fiabilidad:** los datos sirven, con una reserva seria. Con una diferencia de 0,42 puntos por minuto, el 38% de las entradas del CFD no existen en el futuro. La señal depende de perforaciones de pocos ticks. Un resultado en CFD mide la idea sobre el índice, no lo que habría hecho una cuenta con MNQ. Un "validada" en CFD exigiría confirmarlo en futuros.
 - **Siguiente paso:** fran da el OK para seguir (2026-12-22). Evaluación en el 80% de desarrollo; parada antes del holdout.
 - **Corrección antes de ver resultados (2026-12-22):** la primera ejecución se cortó en el control aleatorio, sin mostrar ni guardar cifras, porque 7 sesiones no tienen velas entre las 9:30 y las 11:30. El sorteo pasa a hacerse entre sesiones con velas en la franja.
+
+### [033] ICT bias + SMT + IFVG — RESULTADO EN DESARROLLO — 2026-12-22 — **DESCARTADA**
+- **Datos:** CFD de IBKR, 2012-09-06 a 2024-02-14, 2.854 sesiones. Holdout sin abrir.
+- **Base:** 298 operaciones, acierto 29%, R bruto -0,16 [-0,31, -0,01], **R neto -0,25 [-0,40, -0,10]**, Sharpe -0,97, MaxDD -39%. Costes x2: -0,34 R. Buy & hold de NQ=F: Sharpe 0,89, MaxDD -35%.
+- **Control aleatorio:** media -0,06 R, p95 +0,07. La estrategia queda en el percentil 0,5.
+- **Ablación (R bruto / neto):** B sin SMT -0,10 / -0,20 (n = 1.669); C sin IFVG -0,03 / -0,38 (n = 990); D sin bias -0,13 / -0,22 (n = 554). Ninguna pieza aporta.
+- **Sensibilidad:** 27 de 27 negativas en bruto y en neto. DSR 6e-8 (30 pruebas).
+- **¿Es fiable?** Como descarte, sí: el signo no depende de los parámetros, de los costes ni de cómo se resuelven las velas ambiguas (cota optimista: -0,24 R). No demuestra una señal inversa: el motor da -0,07 ± 0,04 R brutos en paseos aleatorios, dentro del IC. Límite: son CFD a precio medio, y el 38% de sus entradas no existe en los futuros.
+- **Fallo de la fase 0:** el control de calidad no detectó 192 velas de NQ con mechas de al menos 10 veces el rango de su entorno, 187 en 2013. Se vieron al dibujar las operaciones. Sin 2013, la media es -0,24 R. Quien reutilice estos datos debe filtrarlas antes.
+- **Conclusión:** la divergencia NQ-ES a 1 minuto no predice nada medible, y con stops de 7 a 15 puntos los costes se llevan entre 0,09 y 0,35 R por operación. No se prueban más variantes.
+- **Holdout:** basta un criterio para descartar, así que abrirlo no puede cambiar el veredicto. Se propone dejarlo sellado; decide fran.
+- **Informe:** `reports/e033_informe.md`.
