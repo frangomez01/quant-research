@@ -1,0 +1,151 @@
+{
+ "id": "027ce",
+ "nombre": "Selector de régimen (ADX + pendiente SMA50) — cripto",
+ "hipotesis": "seguir la tendencia cuando la hay y comprar caídas cuando no; la regla elige el régimen.",
+ "desde": "2018-01-17",
+ "hasta": "2023-12-31",
+ "anos": 5.96,
+ "n_trials": 57,
+ "tabla": {
+  "completo": {
+   "estrategia": {
+    "sharpe": 0.9618473012249793,
+    "cagr": 0.4108717840603773,
+    "vol": 0.43959527368504275,
+    "max_dd": -0.4205655478633845,
+    "max_dd_dias": 964,
+    "calmar": 0.9769506469270847,
+    "peor_mes": -0.1946191796459712,
+    "cvar5_mensual": 0.15641888225761647,
+    "skew_mensual": 2.127135647009759
+   },
+   "benchmark": {
+    "sharpe": 0.6562189338177395,
+    "cagr": 0.2499297393823785,
+    "vol": 0.7539340953384644,
+    "max_dd": -0.8549588528750499,
+    "max_dd_dias": 1029,
+    "calmar": 0.2923295531029551,
+    "peor_mes": -0.43363853726439905,
+    "cvar5_mensual": 0.39091810546977296,
+    "skew_mensual": 0.3456711858646409
+   }
+  },
+  "IS": {
+   "estrategia": {
+    "sharpe": 0.9904596944288947,
+    "cagr": 0.4195198536465048,
+    "vol": 0.43720301683405105,
+    "max_dd": -0.4205655478633845,
+    "max_dd_dias": 365,
+    "calmar": 0.9975135999080471,
+    "peor_mes": -0.1946191796459712,
+    "cvar5_mensual": 0.18035614574231484,
+    "skew_mensual": 1.9828277269586383
+   },
+   "benchmark": {
+    "sharpe": 0.5847656521117679,
+    "cagr": 0.16494561360418247,
+    "vol": 0.7946382426643874,
+    "max_dd": -0.8549588528750499,
+    "max_dd_dias": 1029,
+    "calmar": 0.19292813104338818,
+    "peor_mes": -0.43363853726439905,
+    "cvar5_mensual": 0.41452555614373954,
+    "skew_mensual": 0.43836451444969127
+   }
+  },
+  "OOS": {
+   "estrategia": {
+    "sharpe": 0.9335382530210489,
+    "cagr": 0.4023937911694504,
+    "vol": 0.44214165362274604,
+    "max_dd": -0.37344741073838905,
+    "max_dd_dias": 964,
+    "calmar": 1.077511262894628,
+    "peor_mes": -0.11441028798953246,
+    "cvar5_mensual": 0.10788205983884014,
+    "skew_mensual": 2.2126605079037978
+   },
+   "benchmark": {
+    "sharpe": 0.7366552115888155,
+    "cagr": 0.3398205932262457,
+    "vol": 0.7118712618369188,
+    "max_dd": -0.7622331634842382,
+    "max_dd_dias": 783,
+    "calmar": 0.4458223670994507,
+    "peor_mes": -0.41400032038669776,
+    "cvar5_mensual": 0.31803789333078397,
+    "skew_mensual": 0.1696522368652261
+   }
+  }
+ },
+ "exposicion_neta": 0.35550963369209637,
+ "rotacion_anual": 8.770012495836074,
+ "coste_anual": 0.011714362652872944,
+ "dsr": 0.5083931542736483,
+ "psr_vs_0": 0.9897030853397899,
+ "min_track_record_anos": 3.008734274671327,
+ "bootstrap_sharpe": {
+  "sharpe": 0.9618473012249793,
+  "ci_low": 0.13216554194668037,
+  "ci_high": 1.7904680463954457,
+  "p_le_0": 0.012,
+  "n_boot": 2000,
+  "mean_block": 20.0
+ },
+ "delta_sharpe": {
+  "diff": 0.30562836740723975,
+  "ci_low": -0.39887449838625816,
+  "ci_high": 1.049834249631659,
+  "p_le_0": 0.211,
+  "n_boot": 2000
+ },
+ "bootstrap_max_dd": {
+  "max_dd_median": -0.48220689796808036,
+  "max_dd_worst": -0.7298271719466369,
+  "max_dd_best": -0.3146306163405101
+ },
+ "delta_max_dd": {
+  "diff_median": 0.3250661620533869,
+  "ci_low": 0.09627845768960527,
+  "ci_high": 0.5567143549319583,
+  "p_le_0": 0.002
+ },
+ "veredicto": "NO PASA: DSR 0.51 < 0.95 con N=57; IC 95% de ΔSharpe vs benchmark incluye 0 [-0.40, 1.05]",
+ "notas": [
+  "Cripto: solo BTC y ETH, desde 2017-11; calendario de 7 días."
+ ],
+ "estres": {
+  "mult": 3.0,
+  "sharpe": 0.9081224972858463,
+  "coste_anual": 0.03514308795861883
+ },
+ "p_desplazamiento": 0.0399800099950025,
+ "anual": {
+  "2018": {
+   "estrategia": -0.11424153562969941,
+   "benchmark": -0.7788585638759793
+  },
+  "2019": {
+   "estrategia": 0.6395621127115863,
+   "benchmark": 0.42305945560498714
+  },
+  "2020": {
+   "estrategia": 0.9414617500590639,
+   "benchmark": 3.992279484953407
+  },
+  "2021": {
+   "estrategia": 1.5316185403516789,
+   "benchmark": 2.102541960039585
+  },
+  "2022": {
+   "estrategia": -0.24333914321788797,
+   "benchmark": -0.6510544401921414
+  },
+  "2023": {
+   "estrategia": 0.4398273059609519,
+   "benchmark": 1.2215935495338113
+  }
+ }
+}
