@@ -647,3 +647,26 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
   7. *Sharpe diario:* resultado diario en $ / 100.000, con ceros en los días sin operar, x raíz de 252. DSR con las 30 variantes y con la varianza de sus Sharpes; también con el N global. *Buy & hold:* cierres diarios de NQ=F en las mismas fechas, solo referencia.
   8. *Año dominante:* se incumple si el mejor año aporta más de la mitad del R neto total.
   9. *Sesgo del motor en velas de 1 minuto (añadido tras probarlo con paseos aleatorios sintéticos, sin mirar datos reales):* contar stop cuando stop y objetivo caen en la misma vela, y no conceder el objetivo en la vela de entrada, hace que hasta un paseo sin ventaja dé R bruto negativo si el stop es comparable al rango de una vela. No se cambian las reglas. Se informa además de una **cota optimista** (esas dos ambigüedades a favor), fuera del recuento de variantes y sin efecto en el veredicto. El control aleatorio sufre el mismo sesgo, así que esa comparación es justa.
+
+### [033] Fase 0: datos — RESULTADO — 2026-12-22
+Sin resultados de operaciones. Frecuencias medidas en el primer 80% de sesiones de cada fuente.
+
+| Fuente | Desde | Sesiones | Sesiones con huecos > 5% | Minutos RTH perdidos | SMT/año en franja | IFVG/año en franja | Entradas/año |
+|---|---|---|---|---|---|---|---|
+| CFD IBKR (MIDPOINT) | 2012-09-06 | 3.568 | 26 | 0,23% | 222 | 61 | 26 (298 en desarrollo) |
+| Futuros IBKR (TRADES) | 2024-11-19 | 534 | 16 | 1,63% | 221 | 40 | 18 (31) |
+| Yahoo 1 min | 2026-11-23 | 21 | 1 | 4,3% (incluye el día en curso) | 189 | 47 | 32 (2; muestra mínima) |
+
+- **Permisos:** la cuenta paper sin fondos tiene datos de 1 min de CFD y de futuros. Los CFD no tienen TRADES. IBKR ya no guarda el vencimiento de diciembre de 2024, así que hasta mediados de ese mes los futuros usan marzo de 2025, con poca liquidez (mediana de 288 velas por sesión en 2024).
+- **Calidad:** 0 velas incoherentes, 0 precios no positivos, 0,5-0,7% de velas planas. En los CFD faltan 27 días de cotización, casi todos en octubre de 2012 (3 semanas vacías).
+- **Coincidencia de señales a ±2 min** (% de las del CFD; % de las de la otra fuente):
+
+| | SMT en franja | IFVG en franja | Entradas |
+|---|---|---|---|
+| CFD y Yahoo, 19 sesiones | 75 / 100 | 67 / 67 (n = 3) | 50 / 50 (n = 2) |
+| CFD y futuros, 519 sesiones | 77 / 85 | 62 / 84 | **62 / 77** (105 y 84) |
+| Futuros y Yahoo, 19 sesiones | 100 / 100 | 100 / 100 | 100 / 100 |
+
+- **Precio:** el CFD sigue al contado (mediana de -100 puntos frente al futuro de NQ, la base). La correlación de los cambios de 1 min es 0,989 y el error mediano, 0,42 puntos.
+- **Fiabilidad:** los datos sirven, con una reserva seria. Con una diferencia de 0,42 puntos por minuto, el 38% de las entradas del CFD no existen en el futuro. La señal depende de perforaciones de pocos ticks. Un resultado en CFD mide la idea sobre el índice, no lo que habría hecho una cuenta con MNQ. Un "validada" en CFD exigiría confirmarlo en futuros.
+- **Siguiente paso:** fran da el OK para seguir (2026-12-22). Evaluación en el 80% de desarrollo; parada antes del holdout.
