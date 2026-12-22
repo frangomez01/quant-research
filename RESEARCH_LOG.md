@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 58 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028])
+**Contador global de pruebas (N):** 105 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 1 en [026], 9 en [027], 1 en [028]; en otros PR sin fusionar: 2 en [030] y 2 en [031] (PR 6), 2 en [032] (PR 7), 7 en [034] (PR 8), 1 en [035] (PR 9), 30 en [033] (PR 10); 3 en [036])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -819,3 +819,34 @@ Sin prueba estadística: N sigue en 58.
 - **Informe mensual (entregable de la fase):** `qr.paper.report` + `scripts/paper_report.py AAAA-MM`, que se ejecuta en el PC. Compara (1) la señal del diario con la del backtest calculada con Yahoo, (2) el deslizamiento de cada MOC frente al cierre oficial en pb, (3) las comisiones y (4) la variación del NetLiq frente al modelo del backtest (2× SPY con financiación RF + 1,5 %). Salida en `reports/paper/sma200_AAAA-MM.md`. Tests en `tests/test_paper_report.py` (la regla del backtest coincide con la de `qr.paper.sma200`).
 - **Qué no mide:** el edge. Con 5-7 cambios de señal al año, 3-6 meses de paper solo validan la ejecución. La fase 7 exige al menos 3-6 meses coherentes; la primera revisión es con enero de 2027 (a principios de febrero).
 - **Cola de investigación** (cada una con pre-registro propio, N sube): momentum con ≥2 dueños institucionales ([028] post hoc) en datos no vistos; IBS en QQQ ([019a], DSR 0,79).
+
+### [036] Cartera de primas de riesgo: tendencia, carry, put write y defensiva — PRE-REGISTRO — 2026-12-22
+Escrito y commiteado antes de programar la cartera y de calcular ningún rendimiento. De los datos solo se ha mirado calidad: fechas, huecos, dividendos y contraste de PUT entre Cboe y Yahoo. **3 pruebas → N = 105** (102 contando los PR 5-10 sin fusionar; aquí suman la cartera y las dos mangas nuevas, carry y defensiva cubierta). Holdout 2024+ sellado: ni se descarga.
+- **Objetivo (acordado con fran):** no es alpha. Es caer menos que buy & hold con un Sharpe parecido.
+- **Hipótesis económica:** cada manga cobra a alguien distinto, y por eso no deberían perder todas a la vez.
+  - *Tendencia:* infrarreacción y flujos de cobertura. Gana en bajistas largas y pierde en giros bruscos.
+  - *Carry:* quien lo cobra asume riesgo de crédito, plazo y divisa. Pierde en crisis de liquidez.
+  - *Put write:* quien compra seguros paga una prima por ellos. Pierde en saltos.
+  - *Defensiva:* quien no puede apalancarse sobrepaga la beta alta (Frazzini y Pedersen 2014). Pierde en subidas especulativas.
+  - **En contra:** carry y puts son renta variable disfrazada en las crisis (2008, marzo de 2020), y entonces la diversificación desaparece cuando hace falta.
+- **En qué se diferencia de [005] y [014c]:** [005] es solo tendencia larga con freno de volatilidad. [014c] mezcla SPY, PUT y tendencia por tercios de capital. Aquí no hay posición fija en SPY, hay dos fuentes nuevas, las mangas pesan por riesgo y la vara es la exposición constante a igual volatilidad.
+- **Reglas (una sola configuración, sin parrilla).** Señal el primer día de cada mes, ejecución en t+1. Volatilidades y covarianzas de 60 sesiones, como en [005] y [014].
+  1. *Tendencia:* 10 ETFs de UNIVERSE, signo del retorno a 252 sesiones, peso ∝ 1/vol, largo y corto. Es la señal de 014a.
+  2. *Carry:* SPY, EFA, EEM, VNQ, IEF, TLT, LQD, HYG, EMB, FXA, FXB, FXC y FXE. Carry = dividendos de las últimas 252 sesiones / precio − T-bill. Se ordena por carry / vol y se compran los 4 mejores, peso ∝ 1/vol. El hueco de un elegido con carry ≤ 0 queda en caja. Cada ETF entra cuando tiene 252 sesiones de historia.
+  3. *Put write:* índice PUT de Cboe.
+  4. *Defensiva cubierta:* 1/3 XLP, 1/3 XLU y 1/3 XLV, menos β·SPY, con β de 252 sesiones.
+  - *Mezcla:* cada manga se escala a la misma volatilidad, se suman y el total se lleva al 10% anual, con bruto máximo de 2 tras compensar posiciones (límite Reg T). PUT no pasa del 50% del capital, porque su volatilidad de 60 días no ve los saltos y en calma pediría vender cada vez más seguros.
+- **Periodo:** 2007-04 → 2023-12, desde que PUT es diario y hay 60 sesiones. Sin parámetros ajustados, no hay walk-forward.
+- **Costes:** `costs.py`; LQD y HYG 5 pb, EMB 7, ETFs de divisa 8 y cambios de peso en PUT 5, por lado. PUT paga además el roll de estrés de [007] (3 pb × 2 al mes). Lo prestado cuesta T-bill + 1,5% y los cortos 0,5% anual, como en [014]. **Estrés:** costes de ETF ×2 y nada de interés sobre lo cobrado por los cortos, que es lo que ve una cuenta pequeña en IBKR.
+- **Comparaciones:** SPY buy & hold; **SPY constante + T-bills con la misma volatilidad que la cartera** (peso elegido con todo el periodo, rebalanceo mensual); 60/40 SPY/IEF mensual. [005] se informa como referencia.
+- **Criterio (los cuatro):**
+  1. *Sharpe parecido:* ΔSharpe puntual frente a SPY ≥ 0 y probabilidad bootstrap de que ΔSharpe > −0,2 de al menos el 80%.
+  2. *Cae menos de verdad:* IC95% del ΔMaxDD > 0 frente a SPY constante a igual volatilidad. Contra el 100% de SPY no vale: basta con invertir menos.
+  3. *Justifica su complejidad:* ΔSharpe puntual frente a 60/40 ≥ 0.
+  4. *Aguanta costes:* el ΔSharpe puntual frente a SPY y frente a 60/40 sigue ≥ 0 en el estrés.
+  - El DSR con N = 105 y el IC del ΔSharpe se informan, pero son criterio de alpha y no se exigen. Bootstrap estacionario pareado, bloque 20, 2.000 réplicas.
+- **Diagnóstico que no elige nada:** cada manga por separado, la cartera quitando una manga cada vez, correlaciones en calma y en los peores meses de SPY, y mitades 2007-2015 y 2016-2023. Aunque una combinación parcial salga mejor, no se adopta.
+- **Contaminación declarada:** 014a (Sharpe 0,43), PUT (0,37-0,43) y su mezcla con SPY (0,54) ya se vieron en estas mismas fechas, y 017b vio los sectores defensivos sin cubrir. Lo no visto son el carry, la defensiva cubierta y la combinación. Los universos se eligen hoy, con ETFs que han sobrevivido. 2007-2021 es un mercado alcista de bonos, que favorece al carry.
+- **Límites de los proxies:** PUT es un put ATM con colateral, no el put spread 20Δ/5Δ, así que no mide el riesgo definido. El carry por dividendos excluye materias primas y es tosco en divisas.
+- **Predicciones:** Sharpe entre 0,45 y 0,75 y volatilidad entre 6% y 9%, por debajo del objetivo por el tope de bruto. Cumple el 1. **Falla el 2**, con ΔMaxDD puntual positivo e IC que incluye 0. El 3 es una moneda al aire. Veredicto previsto: **NO PASA**.
+- **Si pasa:** se propone a fran abrir el holdout 2024+ una sola vez y, si aguanta, paper. **Si no pasa:** no se retocan mangas, pesos ni ventanas, y la recomendación será la alternativa pasiva más simple que haga lo mismo.
