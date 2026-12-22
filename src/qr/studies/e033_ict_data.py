@@ -140,3 +140,17 @@ def compare_signals(a: tuple, b: tuple) -> dict:
                 "n_a": len(x), "n_b": len(y), "coinciden": m, "exactas": match(x, y, col, pd.Timedelta(0)),
                 "pct_de_a": 100 * m / len(x) if len(x) else np.nan, "pct_de_b": 100 * m / len(y) if len(y) else np.nan}
     return out
+
+
+def quality(df: pd.DataFrame) -> dict:
+    """Errores de forma de las velas y congelación: velas planas en horario regular."""
+    ny = df.index.tz_convert(NY)
+    m = ny.hour * 60 + ny.minute
+    r = df[(m >= 570) & (m < 960)]
+    top, bottom = df[["open", "close"]].max(axis=1), df[["open", "close"]].min(axis=1)
+    return {"velas": len(df), "duplicadas": int(df.index.duplicated().sum()),
+            "ohlc_incoherente": int(((df["high"] < top - 1e-9) | (df["low"] > bottom + 1e-9)).sum()),
+            "no_positivas": int((df[["open", "high", "low", "close"]] <= 0).any(axis=1).sum()),
+            "planas_rth_pct": float(100 * (r["high"] == r["low"]).mean()),
+            "salto_1m_max_pct_rth": float(100 * r["close"].pct_change().where(
+                r.index.to_series().diff() == pd.Timedelta(minutes=1)).abs().max())}
