@@ -31,6 +31,7 @@ class Params:
     inversion_window: int = 30
     order_valid: int = 15
     tick: float = 0.25
+    smt: bool = True          # False: ablación B, basta con que NQ perfore su pivote
     open_minute: int = 9 * 60 + 30    # primera vela en la que se puede entrar (ET)
     close_minute: int = 11 * 60 + 30  # primera vela en la que ya no
 
@@ -75,6 +76,9 @@ def smt_lows(nq_low: np.ndarray, es_low: np.ndarray, p: Params) -> list[tuple[in
         t = q + 1 + hit[0]
         end = t + p.smt_window
         if end >= n:
+            continue
+        if not p.smt:
+            out.append((int(q), int(t)))
             continue
         cand = es_piv[(np.abs(es_piv - q) <= p.match) & (es_piv + k < t)]
         if not len(cand):
