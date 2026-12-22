@@ -12,6 +12,7 @@ from qr.studies.e033_ict import (
     market_entries,
     net_result,
     prepare,
+    random_control,
     run_trades,
     variant,
     verdict,
@@ -115,6 +116,17 @@ def test_evaluacion_completa_en_ruido(data):
     assert rep["base"] == rep["sensibilidad"]["pivote 5 · FVG 0.25 · 2.0R"]
     assert rep["base_costes_x2"]["R_neta"] < rep["base"]["R_neta"] < rep["base"]["R_bruta"]
     assert (base["side"].to_numpy() == daily_bias(data[2], base["session"]).to_numpy()).all()
+
+
+def test_control_ignora_sesiones_sin_velas_en_la_franja():
+    def day(d, start):
+        i = pd.date_range(f"{d} {start}", f"{d} 15:54", freq="min", tz="America/New_York").tz_convert("UTC")
+        return pd.DataFrame(100.0, index=i, columns=["open", "high", "low", "close"])
+    bars = Bars(pd.concat([day("2026-12-01", "09:30"), day("2026-12-02", "12:00")]))
+    tr = pd.DataFrame({"session": [pd.Timestamp("2026-12-01")], "side": [1], "entry": [100.0], "stop": [90.0],
+                       "contracts": [25]})
+    r = random_control(tr, bars, None, 2.0, Costs(), n=30)
+    assert np.allclose(r, -(0.25 + 0.624) / 10)      # precio plano: solo costes
 
 
 def test_veredicto():

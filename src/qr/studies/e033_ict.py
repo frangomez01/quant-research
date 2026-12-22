@@ -162,7 +162,8 @@ def random_control(tr: pd.DataFrame, bars: Bars, bias: pd.Series | None, rr: flo
     """Media de R neto de `n` réplicas con entradas al azar (mismo año, sentido, stop y contratos)."""
     rng = np.random.default_rng(seed)
     tr = tr[tr["contracts"] > 0]
-    days = pd.DatetimeIndex(sorted(bars.day))
+    # sesiones con alguna vela en la franja: en las demás la estrategia tampoco puede entrar
+    days = pd.DatetimeIndex(sorted(k for k, (m, _) in bars.day.items() if m[0] < LAST_ENTRY))
     groups = []
     for (y, side), g in tr.groupby([tr["session"].dt.year, "side"]):
         ok = days[(days.year == y) & (True if bias is None else bias.reindex(days).fillna(0).to_numpy() == side)]
