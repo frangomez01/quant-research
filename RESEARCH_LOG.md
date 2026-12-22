@@ -840,3 +840,27 @@ Escrito y commiteado antes de descargar ninguna barra de 5 minutos de QQQ. **1 p
 - **Etapa 2 (holdout 2024-01 → 2026-11), solo si pasa la etapa 1 y una sola vez:** Sharpe neto > 0 y ≥ B&H, y PF > 1 con costes ×2. Con 3 años el error estándar del Sharpe es ~0,6, así que confirmaría poco; sirve para descartar. Si la etapa 1 falla, ni se descarga ni se abre.
 - **Diagnósticos (no cambian el veredicto):** señal a las 15:30, 15:50, 15:55 y con el cierre (con look-ahead) para medir cuánto se pierde por no conocer el cierre; vecinos 0,15-0,25 × 0,4-0,6; alfa frente a B&H con t de Newey-West.
 - **Predicción:** la señal a las 15:45 coincide con la del cierre en ~80% de las entradas y pierde 0,05-0,20 de Sharpe. Sharpe 0,6-0,8. Pasa PF y desplazamiento. **No pasa el IC de ΔSharpe** (con 25% de exposición y ~20 años el intervalo mide ±0,4) y el DSR queda cerca del umbral. Probabilidad de pasar la etapa 1: ~10%.
+
+### [035] Enmienda de datos (antes de ejecutar; no cambia regla ni criterio) — 2026-12-22
+- IBKR solo tiene barras de 5 min de QQQ desde diciembre de 2004, así que la regla de calidad fija el inicio en 2005-01.
+- IBKR cuenta "1 M" como 30 días y faltaba la primera sesión de 48 meses; se volvieron a pedir. No falta ninguna sesión.
+- De julio de 2008 a marzo de 2009 hay barras hasta las 16:15: el código ya descartaba lo posterior a las 16:00.
+
+### [035] IBS en QQQ con señal a las 15:45 y MOC — RESULTADO — 2026-12-22 — **NO PASA la etapa 1**
+Pre-registro en `16fd451`. Código: `qr.studies.e035_ibs_moc`, `qr.strategies.ibs_moc`, `qr.broker.rth_bars`. Informe: [`reports/e035/report.md`](reports/e035/report.md). 2005-01 → 2023-12, 643 operaciones, 3 pb por lado.
+
+| | Sharpe | CAGR | MaxDD | Sharpe 2005-15 | Sharpe 2016-23 |
+|---|---|---|---|---|---|
+| **IBS, señal 15:45 (operable)** | **0,66** | 8,8% | −17,9% | 0,58 | 0,76 |
+| IBS, señal con el cierre (look-ahead, como [019a]) | 0,83 | 11,9% | −19,6% | — | 1,04 |
+| B&H QQQ | 0,65 | 14,0% | −53,4% | 0,53 | 0,80 |
+
+- **Criterios:** DSR 0,68 con N = 72 (✗); ΔSharpe +0,01, IC95% [−0,40, +0,41] (✗); PF 1,35 con costes ×2 (✓); Sharpe > B&H en los dos tramos (✗, 0,76 frente a 0,80 en 2016-23); p = 0,002 frente a posiciones desplazadas (✓).
+- **Lo principal: parte de la ventaja de [019a] en QQQ era look-ahead.** Con los mismos datos, calcular la señal a las 15:45 en vez de con el cierre baja el Sharpe de 0,83 a 0,66 (de 1,04 a 0,76 en 2016-23). El 24% de las entradas de las 15:45 no lo serían con el cierre. Tiene sentido: el último tramo hacia el mínimo forma parte de lo que luego revierte, y para verlo hay que esperar a que ya no se pueda operar. La señal de las 15:55 recupera la mitad (0,75), pero Nasdaq ya no admite MOC a esa hora.
+- **No es ruido puro.** El momento de entrada aporta (p = 0,002) y los vecinos de los umbrales son suaves (0,53-0,78). El alfa frente a B&H es del 3,6% anual con t = 1,77: sugerente, no significativo.
+- **Los costes no cambian el veredicto.** Incluso con coste cero, Sharpe 0,83 y DSR ≈ 0,89 (aproximado), por debajo de 0,95.
+- **Lo que sí da:** el mismo Sharpe que B&H con un tercio del drawdown, porque está invertida el 23% del tiempo. Eso también se consigue teniendo menos QQQ.
+- **Fiabilidad:** alta en el "no pasa", porque el sesgo de selección (QQQ se eligió por salir bien) juega a favor de la estrategia y aun así empata. La muestra no permite descartar una ventaja pequeña: el IC mide ±0,4.
+- **Predicciones:** acertadas en el veredicto, en el rango del Sharpe y en la pérdida por la hora de la señal (0,17; predicho 0,05-0,20). Coincidencia del 76% (predicho ~80%). El DSR salió más lejos del umbral de lo esperado.
+- **Decisión:** no va a paper. El holdout 2024+ **no se ha descargado ni abierto**. No se prueban más variantes de IBS: el vecino 0,25/0,5 da 0,78, pero elegirlo ahora sería data snooping. **N = 72.**
+- **Lección para el motor:** toda señal que use el cierre y ejecute en ese mismo cierre (`delay=0`) debe comprobarse con barras intradía antes de creerse.
