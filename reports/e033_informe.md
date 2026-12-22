@@ -4,7 +4,7 @@
 
 En el 80% de desarrollo (6 sep 2012 a 14 feb 2024, 2.854 sesiones) la estrategia hace 298 operaciones y pierde **0,25 R netos por operación** (IC 95%: −0,40 a −0,10). Pierde antes de costes, pierde en las 30 variantes y queda en el percentil 0,5 de las entradas al azar. Buy & hold tuvo Sharpe +0,89 en el mismo periodo; la estrategia, −0,97.
 
-El holdout no se ha abierto. Basta un criterio para descartarla, así que no puede cambiar el veredicto.
+El holdout no se ha abierto y fran ha decidido dejarlo sellado (2026-12-22): basta un criterio para descartarla, así que no podía cambiar el veredicto.
 
 | Criterio fijado de antemano | Resultado | ¿Descarta? |
 |---|---|---|

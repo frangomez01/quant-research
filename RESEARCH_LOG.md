@@ -683,3 +683,4 @@ Sin resultados de operaciones. Frecuencias medidas en el primer 80% de sesiones 
 - **Conclusión:** la divergencia NQ-ES a 1 minuto no predice nada medible, y con stops de 7 a 15 puntos los costes se llevan entre 0,09 y 0,35 R por operación. No se prueban más variantes.
 - **Holdout:** basta un criterio para descartar, así que abrirlo no puede cambiar el veredicto. Se propone dejarlo sellado; decide fran.
 - **Informe:** `reports/e033_informe.md`.
+- **Decisión de fran (2026-12-22):** el estudio se cierra sin abrir el holdout. Las velas desde el 2024-02-15 (CFD y futuros) siguen sin usarse para medir resultados; solo se han contado y comparado señales.
