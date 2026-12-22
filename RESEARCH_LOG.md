@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 77 en esta rama (102 contando los PR 5-8 y [035], sin fusionar; lo ajusta el último PR que se fusione) (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023], 30 en [033])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -603,3 +603,84 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [033] Replicación crítica de la estrategia intradía ICT "bias + SMT + IFVG" — PRE-REGISTRO — 2026-12-21
+- **Fase:** replicación (rama propia, enunciado de fran). Escrito con las reglas ya programadas, pero antes de ejecutar el detector sobre ningún dato real. IDs [024]-[032] están en los PR 5, 6 y 7, aún sin fusionar.
+- **Hipótesis económica (la que venden):** en la apertura americana los stops acumulados bajo un mínimo reciente se ejecutan de golpe; si el NQ perfora su mínimo y el ES no, la perforación es liquidez forzada y no información, y el precio revierte. El que pierde es quien salta por stop. El IFVG solo confirma que la venta se ha agotado.
+- **Escepticismo previo:** NQ y ES tienen correlación ~0,9 y ruido propio, así que habrá muchas "divergencias" sin contenido; el efecto, si existe, es público y rápido, y con stops de pocos puntos los costes pesan mucho en R. Probabilidad a priori de pasar: baja.
+- **Reglas:** las del enunciado de fran, sin cambios. Pivote 5, ventana SMT 5, FVG >= 0,25 ATR(14), inversión en 30 velas, límite válido 15 velas, 2R, 9:30-11:30 ET, 1 operación al día, cierre a las 15:55 ET. Opera NQ; ES solo confirma. Cortos: el mismo código sobre los precios cambiados de signo.
+- **Ambigüedades, resueltas por la opción más simple y ya congeladas:**
+  1. *Sesión:* de 18:00 a 17:00 ET. Pivotes, ATR, FVG y SMT se calculan con todas sus velas, incluidas las anteriores a las 9:30, y nada cruza de una sesión a otra. La franja 9:30-11:30 se aplica solo a la ejecución de la entrada.
+  2. *Velas comunes:* solo se usan los minutos presentes en NQ y en ES. "N velas" son N velas comunes.
+  3. *Pivote:* desigualdad estricta con las 5 velas de cada lado; un empate no es pivote. *Último pivote* es el último ya confirmado al empezar la vela que perfora. Cada pivote solo cuenta en su primera perforación.
+  4. *Perforar:* mínimo estrictamente inferior al del pivote; no hace falta cierre.
+  5. *Pivote equivalente de ES:* pivote del mismo tipo a 5 velas o menos del de NQ y confirmado antes de la perforación. Si hay varios, el más cercano; a igual distancia, el posterior. Si no hay, no hay SMT.
+  6. *ES no perfora:* ni desde su pivote hasta la perforación de NQ, ni en esa vela, ni en las 5 siguientes. La SMT se conoce al cierre de la 5ª.
+  7. *Mínimo de la SMT:* el menor mínimo de NQ entre la vela que perfora y la 5ª siguiente.
+  8. *ATR(14):* media simple del rango verdadero, con la tercera vela del FVG incluida.
+  9. *Ventana del FVG:* la tercera vela cae entre 30 velas antes del mínimo de la SMT y el propio mínimo. *Tramo bajista:* desde el máximo más alto entre el pivote y el mínimo; si empieza antes de esas 30 velas, la ventana se alarga hasta ahí.
+  10. *FVG ya invertido:* si alguna vela cerró más allá de su borde antes de conocerse la SMT, no cuenta. De los que quedan, el más reciente. Los FVG posteriores al mínimo no cuentan.
+  11. *Anulación:* si el precio toca el stop antes de la inversión, o fuera de franja antes de ejecutarse la orden, el setup muere.
+  12. *Orden:* válida 15 velas desde la siguiente a la inversión, a contar aunque caigan fuera de franja; solo se ejecuta en velas que empiezan entre las 9:30 y las 11:29. Precio de entrada: el límite, sin mejora por hueco.
+  13. *Objetivo:* también es una orden límite, así que exige superar el precio en 1 tick (mismo trato que la entrada). En la vela de entrada se comprueba el stop, pero no se concede el objetivo.
+  14. *Stop:* salta si se toca. Se ejecuta a su precio, o a la apertura si abre más allá, menos el slippage.
+  15. *Una al día:* cuenta la primera orden ejecutada a favor del bias. Las no ejecutadas no consumen el cupo.
+  16. *Bias:* cierres diarios de NQ=F de Yahoo; el último con fecha anterior a la sesión frente a la SMA20 que lo incluye. Igualdad o falta de historia: no se opera. NQ=F es un continuo sin ajustar: el salto de cada vencimiento contamina un poco la media 20 días. Se acepta por ser lo pedido.
+  17. *Cierre forzoso:* al cierre de la última vela que empieza antes de las 15:55 ET; en medias sesiones, la última disponible.
+  18. *Tick:* 0,25 puntos en todas las fuentes, CFD incluido.
+- **Costes:** los de MNQ, parametrizables: comisión más tasas por contrato y lado, y 1 tick de slippage en stops y salidas a mercado; repetición con x2. El importe exacto se fija al empezar la fase 1 con la tarifa vigente de IBKR.
+- **Datos:** Yahoo 1 min solo para desarrollo y para comparar. Para el veredicto, el máximo que dé IBKR. El último 20% cronológico es el holdout. En la fase 0 no se calcula ningún resultado de operación; la frecuencia de señales se cuenta solo en el 80% previo. La comparación CFD-Yahoo cae en fechas del holdout, pero solo mide coincidencia de señales.
+- **Coincidencia de señales (definición previa):** dos señales coinciden si tienen el mismo sentido y sus velas (perforación en la SMT, inversión en el IFVG) distan 2 minutos o menos. Se informa además de la coincidencia exacta.
+- **Variantes:** 4 de ablación (A completa, B sin SMT, C sin IFVG, D sin bias) y rejilla de 27 (pivote 3/5/8 x FVG 0/0,25/0,5 x objetivo 1,5/2/3R), que comparte la base con A: **30 pruebas** para el DSR. N global sube al ejecutar la fase 3, no ahora.
+- **Criterio de descarte (fijado por fran):** se descarta si el IC 95% de la expectativa neta incluye 0, si no supera el percentil 95 del control aleatorio (1.000 simulaciones), si un solo año aporta más de la mitad del beneficio, o si es negativa en el holdout. Con menos de 200 operaciones nunca es "validada": "no concluyente", salvo que el IC 95% entero quede por debajo de 0, que es "descartada". No se relajan reglas para tener más operaciones.
+- **Enmienda de datos (2026-12-21, antes de pasar el detector por datos de IBKR):**
+  1. IBKR rellena los minutos sin operaciones de los futuros con velas planas de volumen 0. Se eliminan, porque falsearían pivotes, FVG y ejecuciones.
+  2. *Contrato activo:* en cada sesión, el vencimiento de NQ con más volumen en la sesión anterior, sin volver nunca atrás; ES usa el mismo vencimiento. Precios sin ajustar: nada cruza de una sesión a otra.
+  3. Los CFD solo tienen MIDPOINT: su volumen no informa y no se filtra. Se informa del porcentaje de velas planas.
+- **Diseño de las fases 1 y 3 (2026-12-22, antes de calcular ninguna operación):**
+  1. *Datos:* el veredicto sale de los CFD a MIDPOINT, los únicos con historia larga. El holdout es el último 20% de sus sesiones, y contiene todas las fechas de los futuros: los futuros tampoco se evalúan hasta entonces.
+  2. *Costes de MNQ:* 0,25 de comisión + 0,353 de bolsa + 0,021 de NFA = **0,624 $ por contrato y lado** (IBKR, no miembros), 2 $ por punto, 1 tick de slippage en stop, cierre forzoso y entrada a mercado (ablación C). Límites sin slippage. x2 duplica comisión y ticks. Se aplica la tarifa de hoy a toda la historia, aunque MNQ existe desde mayo de 2019.
+  3. *Tamaño:* 100.000 $ de capital y 500 $ de riesgo fijo por operación, sin reinvertir; contratos = parte entera de 500 / (distancia al stop x 2 $). Si salen 0, no se opera y se cuenta aparte. R neto = resultado neto / riesgo inicial real de los contratos.
+  4. *B (sin SMT):* basta con que NQ perfore su pivote; ES no interviene. Se mantienen la espera de 5 velas y todo lo demás. *C (sin IFVG):* a mercado en la apertura de la vela siguiente a conocerse la SMT, si está en franja y no ha pasado el stop; mismo stop y 2R. *D (sin bias):* los dos sentidos, la primera del día.
+  5. *Control aleatorio:* cada operación se sustituye por una entrada en una sesión al azar del mismo año y con el mismo bias, sin repetir sesión, en un minuto uniforme de la franja, a la apertura de la vela, con la misma distancia al stop en puntos, 2R, contratos y costes. 1.000 repeticiones; se compara la media de R neto.
+  6. *IC 95%:* bootstrap por operación, 10.000 remuestreos, percentiles. Son operaciones intradía, una por día como mucho, sin solape.
+  7. *Sharpe diario:* resultado diario en $ / 100.000, con ceros en los días sin operar, x raíz de 252. DSR con las 30 variantes y con la varianza de sus Sharpes; también con el N global. *Buy & hold:* cierres diarios de NQ=F en las mismas fechas, solo referencia.
+  8. *Año dominante:* se incumple si el mejor año aporta más de la mitad del R neto total.
+  9. *Sesgo del motor en velas de 1 minuto (añadido tras probarlo con paseos aleatorios sintéticos, sin mirar datos reales):* contar stop cuando stop y objetivo caen en la misma vela, y no conceder el objetivo en la vela de entrada, hace que hasta un paseo sin ventaja dé R bruto negativo si el stop es comparable al rango de una vela. No se cambian las reglas. Se informa además de una **cota optimista** (esas dos ambigüedades a favor), fuera del recuento de variantes y sin efecto en el veredicto. El control aleatorio sufre el mismo sesgo, así que esa comparación es justa.
+
+### [033] Fase 0: datos — RESULTADO — 2026-12-22
+Sin resultados de operaciones. Frecuencias medidas en el primer 80% de sesiones de cada fuente.
+
+| Fuente | Desde | Sesiones | Sesiones con huecos > 5% | Minutos RTH perdidos | SMT/año en franja | IFVG/año en franja | Entradas/año |
+|---|---|---|---|---|---|---|---|
+| CFD IBKR (MIDPOINT) | 2012-09-06 | 3.568 | 26 | 0,23% | 222 | 61 | 26 (298 en desarrollo) |
+| Futuros IBKR (TRADES) | 2024-11-19 | 534 | 16 | 1,63% | 221 | 40 | 18 (31) |
+| Yahoo 1 min | 2026-11-23 | 21 | 1 | 4,3% (incluye el día en curso) | 189 | 47 | 32 (2; muestra mínima) |
+
+- **Permisos:** la cuenta paper sin fondos tiene datos de 1 min de CFD y de futuros. Los CFD no tienen TRADES. IBKR ya no guarda el vencimiento de diciembre de 2024, así que hasta mediados de ese mes los futuros usan marzo de 2025, con poca liquidez (mediana de 288 velas por sesión en 2024).
+- **Calidad:** 0 velas incoherentes, 0 precios no positivos, 0,5-0,7% de velas planas. En los CFD faltan 27 días de cotización, casi todos en octubre de 2012 (3 semanas vacías).
+- **Coincidencia de señales a ±2 min** (% de las del CFD; % de las de la otra fuente):
+
+| | SMT en franja | IFVG en franja | Entradas |
+|---|---|---|---|
+| CFD y Yahoo, 19 sesiones | 75 / 100 | 67 / 67 (n = 3) | 50 / 50 (n = 2) |
+| CFD y futuros, 519 sesiones | 77 / 85 | 62 / 84 | **62 / 77** (105 y 84) |
+| Futuros y Yahoo, 19 sesiones | 100 / 100 | 100 / 100 | 100 / 100 |
+
+- **Precio:** el CFD sigue al contado (mediana de -100 puntos frente al futuro de NQ, la base). La correlación de los cambios de 1 min es 0,989 y el error mediano, 0,42 puntos.
+- **Fiabilidad:** los datos sirven, con una reserva seria. Con una diferencia de 0,42 puntos por minuto, el 38% de las entradas del CFD no existen en el futuro. La señal depende de perforaciones de pocos ticks. Un resultado en CFD mide la idea sobre el índice, no lo que habría hecho una cuenta con MNQ. Un "validada" en CFD exigiría confirmarlo en futuros.
+- **Siguiente paso:** fran da el OK para seguir (2026-12-22). Evaluación en el 80% de desarrollo; parada antes del holdout.
+- **Corrección antes de ver resultados (2026-12-22):** la primera ejecución se cortó en el control aleatorio, sin mostrar ni guardar cifras, porque 7 sesiones no tienen velas entre las 9:30 y las 11:30. El sorteo pasa a hacerse entre sesiones con velas en la franja.
+
+### [033] ICT bias + SMT + IFVG — RESULTADO EN DESARROLLO — 2026-12-22 — **DESCARTADA**
+- **Datos:** CFD de IBKR, 2012-09-06 a 2024-02-14, 2.854 sesiones. Holdout sin abrir.
+- **Base:** 298 operaciones, acierto 29%, R bruto -0,16 [-0,31, -0,01], **R neto -0,25 [-0,40, -0,10]**, Sharpe -0,97, MaxDD -39%. Costes x2: -0,34 R. Buy & hold de NQ=F: Sharpe 0,89, MaxDD -35%.
+- **Control aleatorio:** media -0,06 R, p95 +0,07. La estrategia queda en el percentil 0,5.
+- **Ablación (R bruto / neto):** B sin SMT -0,10 / -0,20 (n = 1.669); C sin IFVG -0,03 / -0,38 (n = 990); D sin bias -0,13 / -0,22 (n = 554). Ninguna pieza aporta.
+- **Sensibilidad:** 27 de 27 negativas en bruto y en neto. DSR 6e-8 (30 pruebas).
+- **¿Es fiable?** Como descarte, sí: el signo no depende de los parámetros, de los costes ni de cómo se resuelven las velas ambiguas (cota optimista: -0,24 R). No demuestra una señal inversa: el motor da -0,07 ± 0,04 R brutos en paseos aleatorios, dentro del IC. Límite: son CFD a precio medio, y el 38% de sus entradas no existe en los futuros.
+- **Fallo de la fase 0:** el control de calidad no detectó 192 velas de NQ con mechas de al menos 10 veces el rango de su entorno, 187 en 2013. Se vieron al dibujar las operaciones. Sin 2013, la media es -0,24 R. Quien reutilice estos datos debe filtrarlas antes.
+- **Conclusión:** la divergencia NQ-ES a 1 minuto no predice nada medible, y con stops de 7 a 15 puntos los costes se llevan entre 0,09 y 0,35 R por operación. No se prueban más variantes.
+- **Holdout:** basta un criterio para descartar, así que abrirlo no puede cambiar el veredicto. Se propone dejarlo sellado; decide fran.
+- **Informe:** `reports/e033_informe.md`.
+- **Decisión de fran (2026-12-22):** el estudio se cierra sin abrir el holdout. Las velas desde el 2024-02-15 (CFD y futuros) siguen sin usarse para medir resultados; solo se han contado y comparado señales.
