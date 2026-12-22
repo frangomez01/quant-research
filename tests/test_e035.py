@@ -123,3 +123,45 @@ def test_trades_and_alpha():
     full = run_backtest(px, pd.DataFrame(1.0, index=ix, columns=["QQQ"]), delay=0)
     a = alpha(full, full)
     assert a["beta"] == pytest.approx(1.0) and abs(a["alpha_annual"]) < 1e-9
+
+
+def test_first_session_of_31_day_months_is_repaired(tmp_path):
+    from types import SimpleNamespace as NS
+
+    from qr.broker.rth_bars import misses_start
+
+    class IB(FakeIB):
+        def __init__(self):
+            super().__init__()
+            self.asked = []
+
+        def reqHistoricalData(self, c, endDateTime, durationStr, **k):
+            self.asked.append(durationStr)
+            end = pd.Timestamp(endDateTime[:8], tz="UTC")
+            days = 30 if durationStr == "1 M" else 7
+            ds = pd.bdate_range(end - pd.Timedelta(days=days), end, inclusive="left")
+            return [NS(date=d + pd.Timedelta(hours=15), open=1, high=1, low=1, close=1, volume=1) for d in ds]
+
+    end = pd.Timestamp("2023-09-01")
+    ib = IB()
+    d = request_month(ib, None, end, Pacer0())
+    assert ib.asked == ["1 M", "1 W"] and str(d["time"].min().date()) == "2023-08-01" and len(d) == 23
+    # un mes ya guardado sin su primer día también se repara, y uno completo no se vuelve a pedir
+    f = tmp_path / "X" / "202308.parquet"
+    f.parent.mkdir()
+    d.iloc[1:].to_parquet(f)
+    ib = IB()
+    download(ib, None, "X", "2023-08-01", "2023-09-01", Pacer0(), root=tmp_path, log=str)
+    download(ib, None, "X", "2023-08-01", "2023-09-01", Pacer0(), root=tmp_path, log=str)
+    assert ib.asked == ["1 W"] and not misses_start(pd.read_parquet(f), end)
+
+
+def test_no_data_message_in_spanish():
+    assert request_month(FakeIB("La consulta HMDS no ha generado datos: QQQ"), None, pd.Timestamp("2004-12-01"), Pacer0()).empty
+
+
+def test_bars_after_1600_are_ignored():
+    extra = day("2008-10-01", 1.0)
+    late = extra.iloc[-3:].set_axis(extra.index[-3:] + pd.Timedelta(minutes=15)).assign(high=99.0)
+    b = session_frame(pd.concat([extra, late]))
+    assert b["high"].max() == 1.0 and quality(b)["ok"].all()
