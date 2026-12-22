@@ -4,9 +4,9 @@ import pytest
 
 from qr.backtest.engine import run_backtest
 from qr.backtest.open_exec import run_backtest_open, simulate_open
-from qr.studies.e037_ibs_trend_voltarget import monthly_mix
 from qr.strategies.ibs_trend import ibs_trend_spans, spans_to_targets
 from qr.strategies.vol_target import vol_target_targets
+from qr.studies.e037_ibs_trend_voltarget import monthly_mix
 from qr.validation.nulls import random_entry_targets
 
 
@@ -51,7 +51,7 @@ def test_el_test_de_lookahead_detecta_una_senal_tramposa():
     b = make_bars()
     f = b.copy()
     f.iloc[501:] *= 2
-    cheat = lambda z: vol_target_targets(z["close"].shift(-1).rename("SPY"))  # noqa: E731
+    cheat = lambda z: vol_target_targets(z["close"].shift(-1).rename("SPY"))
     assert not cheat(b).iloc[:501].equals(cheat(f).iloc[:501])
 
 
@@ -107,6 +107,14 @@ def test_reglas_de_entrada_salida_y_limite_de_sesiones():
     b.iloc[212, b.columns.get_loc("high")] = b["close"].iloc[212]  # IBS = 1
     s = ibs_trend_spans({"A": b}).iloc[0]
     assert (s.exit_signal, s.exit, s.reason) == (212, 213, "ibs")
+
+
+def test_ibs_justo_en_el_umbral_no_da_senal_aunque_el_ajuste_meta_ruido():
+    b = _flat_uptrend()
+    c = b["close"].iloc[210]
+    b.iloc[210] = [c, c + 0.8, c - 0.2, c]  # IBS = 0,20 exacto: la regla es "< 0,20"
+    for f in (1.0, 0.5556, 0.7896, 0.8567, 0.33333):
+        assert ibs_trend_spans({"A": b * f}).empty
 
 
 def test_sin_senal_si_maximo_igual_a_minimo_o_bajo_la_sma200():

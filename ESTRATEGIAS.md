@@ -8,12 +8,14 @@ Estados: **pendiente** (sin programar) · **en ajuste** · **a la espera de apro
 
 | # | Estrategia | ID | Estado | Variantes probadas | Motivo |
 |---|---|---|---|---|---|
-| 1 | IBS con tendencia (SPY y QQQ) | [037a] | en ajuste | 9 | |
-| 2 | Volatilidad objetivo (SPY) | [037b] | en ajuste | 9 | |
-| 1+2 | Cartera 80 % candidata 2 + 20 % candidata 1 | [037c] | en ajuste | 1 | |
+| 1 | IBS con tendencia (SPY y QQQ) | [037a] | a la espera de aprobación | 9 | Sobrevive al ajuste: percentil 98,1 del azar. Mismo Sharpe que SPY (0,41) |
+| 2 | Volatilidad objetivo (SPY) | [037b] | a la espera de aprobación | 9 | Sobrevive al ajuste por poco: Sharpe 0,45 frente a 0,40 de su control, no significativo |
+| 1+2 | Cartera 80 % candidata 2 + 20 % candidata 1 | [037c] | a la espera de aprobación | 1 | Sharpe 0,47 frente a 0,41 de SPY en el ajuste, no significativo |
 | 3 | Divergencia SMT SPY/QQQ en mínimos de 20 días | — | pendiente | 0 | Sin programar |
 | 4 | Compras de 2 o más directivos en 30 días (Form 4) | — | pendiente | 0 | Sin programar |
 | 5 | Candidata 1 ejecutada con put credit spreads | — | pendiente | 0 | Sin programar; depende de que la 1 sobreviva |
+
+Variantes de esta tanda: 19. Total del proyecto: 124. Resultados del ajuste (hasta 2015): [`reports/e037_ajuste.md`](reports/e037_ajuste.md). La validación (2016 en adelante) no se ha abierto.
 
 ## 1. IBS con tendencia [037a]
 - **Hipótesis:** en un mercado alcista, un cierre cerca del mínimo del día refleja venta forzada o con prisa (rebalanceo de ETF, coberturas). Quien compra aporta liquidez y cobra la reversión de los días siguientes. Pierde quien tiene que vender hoy.

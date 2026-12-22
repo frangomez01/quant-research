@@ -8,7 +8,7 @@ from __future__ import annotations
 import itertools
 import json
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -223,6 +223,20 @@ def neighbours_ok(grid: list[dict], base: tuple, keys: tuple[str, str]) -> int:
     return sum(g["gana"] for g in grid if (g[keys[0]], g[keys[1]]) != base)
 
 
+def split_diagnostic(d: Data, cut: str = "2001-01-01") -> list[dict]:
+    """Post hoc, sin efecto en los criterios: candidatas base en cada mitad del periodo."""
+    before = d.index[d.index < cut][-1]
+    early = replace(d, bars={a: b.loc[:before] for a, b in d.bars.items()}, end=before)
+    late = replace(d, start=d.index[d.index >= cut][0])
+    rows = []
+    for x in (early, late):
+        a, b = cell_a(x, BASE_A), cell_b(x, BASE_B)
+        rows.append({"desde": str(x.start.date()), "hasta": str(x.end.date()), "sharpe_a": a["sharpe"],
+                     "p95_a": a["control_p95"], "percentil_a": a["percentil"], "ops_a": a["ops"],
+                     "sharpe_b": b["sharpe"], "control_b": b["control"]})
+    return rows
+
+
 def run(period: str = "ajuste", save: bool = True) -> dict:
     d = load(period)
     with ProcessPoolExecutor() as ex:
@@ -270,6 +284,8 @@ def run(period: str = "ajuste", save: bool = True) -> dict:
                      "sesiones_media": float(trades["sesiones"].mean()),
                      "acierto": float((trades["ret_neto"] > 0).mean()),
                      "ret_medio": float(trades["ret_neto"].mean())}}
+    if period == "ajuste":
+        out["mitades"] = split_diagnostic(d)
     if save:
         stem = REPORTS / f"e037_{period}"
         stem.with_suffix(".json").write_text(json.dumps(to_jsonable(out), indent=1, default=float))

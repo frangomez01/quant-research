@@ -633,3 +633,25 @@ Escrito y commiteado antes de programar las reglas y de descargar datos. Encargo
 
 ### [037] Enmienda antes de descargar datos — 2026-12-22
 El control de 037a es una distribución, no una serie. Para el IC95 % del ΔSharpe que exige "pasa a paper", la serie de control de 037a es el retorno diario medio de las 1.000 simulaciones al azar: misma exposición media y mismo filtro de tendencia, sin IBS. Es más exigente que una simulación suelta, porque promediar quita ruido. No cambia los criterios de descarte.
+
+### [037] Resultado del AJUSTE (1993-11-12 → 2015-12-31) — 2026-12-22 — ninguna descartada todavía; validación sin abrir
+Código: `qr.studies.e037_ibs_trend_voltarget`, `qr.backtest.open_exec`, `qr.strategies.{ibs_trend,vol_target}`. Tablas completas, parrillas y resultado por año: [`reports/e037_ajuste.md`](reports/e037_ajuste.md). Yahoo, hash `6c0ca2a40c8e`, descargado cortado en 2015-12-31.
+
+| 2 pb por lado | CAGR | Vol. | Sharpe (con 4 pb) | MaxDD | Exposición | Operaciones |
+|---|---|---|---|---|---|---|
+| 037a IBS con tendencia | 5,4 % | 7,4 % | 0,41 (0,31) | −13,7 % | 20 % | 809 |
+| 037b Vol objetivo | 7,4 % | 11,8 % | 0,45 (0,44) | −35,9 % | 78 % | 301 reajustes |
+| 037c Cartera 80/20 | 7,1 % | 10,2 % | 0,47 (0,45) | −29,9 % | 66 % | — |
+| Control de 037b (peso fijo) | 7,7 % | 14,7 % | 0,40 (0,40) | −45,5 % | 78 % | — |
+| SPY B&H | 8,9 % | 19,1 % | 0,41 | −55,2 % | 100 % | — |
+
+- **Criterios de descarte, 037a:** percentil 98,1 del azar (Sharpe 0,41 frente a p95 = 0,34) ✓; con 4 pb, percentil 98,7 ✓; 6 de 8 vecinos ✓. **Sobrevive.**
+- **Criterios de descarte, 037b:** Sharpe 0,448 frente a 0,404 ✓; con 4 pb 0,445 frente a 0,404 ✓; 8 de 8 vecinos ✓. **Sobrevive, por poco:** ΔSharpe +0,04 con IC95 % [−0,11; 0,19].
+- **Lo que no demuestran.** 037a tiene el mismo Sharpe que SPY (ΔSharpe −0,00 [−0,39; 0,36]): elige mejor que el azar, pero eso no la hace mejor que comprar y mantener. DSR con N = 124: 0,25, 0,31 y 0,35. Muy lejos de 0,95.
+- **El criterio de costes dobles casi no exige nada a 037a:** sus entradas al azar también pagan 4 pb y operan lo mismo, así que caen a la vez. Lo informativo es el Sharpe absoluto, que baja de 0,41 a 0,31, por debajo de SPY. Ganancia media neta por operación 0,19 %; el coste que la deja en cero ronda los 11 pb por lado.
+- **Post hoc, sin efecto en los criterios:** partido en dos, 037a queda en el percentil 88,5 en 1993-2000 y en el 95,0 justo en 2001-2015. 037b pierde contra su control en 1993-2000 (0,69 frente a 0,73) y gana en 2001-2015 (0,33 frente a 0,27). En 2008 cae un 18 % y su control un 29 %; en 2001 cae más que él (−14 % frente a −8 %).
+- **La cartera es casi la 037b:** correlación diaria 0,99. Entre candidatas, 0,49.
+- **Datos:** en 1993-1995 la apertura de SPY en Yahoo coincide con el máximo o el mínimo del día en el 22-40 % de las sesiones (menos del 3 % desde 2002). La ejecución en la apertura de esos años es poco fiable.
+- **Error encontrado al verificar, corregido después de ver los resultados.** Una reimplementación independiente desde los precios crudos discrepaba en 8 operaciones: el IBS que vale exactamente 0,20 u 0,80 caía a un lado u otro del umbral por ruido de coma flotante. Ahora se redondea a 4 decimales. Efecto en 037a: Sharpe 0,401 → 0,407, percentil 98,5 → 98,1; los criterios salen igual antes y después. Tras corregirlo coinciden las 807 operaciones cerradas.
+- **Predicciones:** 037a acertada, con más margen del previsto a costes dobles por lo dicho arriba. 037b: ΔSharpe +0,044, justo por debajo del rango predicho (0,05-0,15), con IC que incluye 0.
+- **Siguiente decisión (de fran):** aprobar los parámetros base sin cambios y abrir la validación. No se propone 0,20/0,70 aunque dé 0,53: elegirlo ahora sería ajustar a la muestra. **N = 124.**

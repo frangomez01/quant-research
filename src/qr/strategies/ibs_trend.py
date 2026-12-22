@@ -11,6 +11,9 @@ import pandas as pd
 
 from .ibs import ibs
 
+# Los precios de Yahoo llevan ruido de coma flotante (~1e-5 en el IBS) y ajustar por dividendos añade más. Sin
+# redondear, un IBS que vale exactamente 0,20 o 0,80 cae a un lado u otro del umbral al azar.
+IBS_DECIMALS = 4
 SPAN_COLUMNS = ["asset", "signal", "entry", "exit_signal", "exit", "reason"]
 
 
@@ -27,7 +30,7 @@ def ibs_trend_spans(bars: dict[str, pd.DataFrame], entry: float = 0.20, exit: fl
     """
     rows = []
     for a, b in bars.items():
-        x, up = ibs(b).to_numpy(), above_sma(b["close"], sma).to_numpy()
+        x, up = ibs(b).round(IBS_DECIMALS).to_numpy(), above_sma(b["close"], sma).to_numpy()
         n, t = len(b), 0
         while t < n:
             if not (up[t] and x[t] < entry):
