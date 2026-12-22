@@ -19,8 +19,9 @@ from qr.data.store import DATA_DIR
 
 IB_1M = DATA_DIR / "raw" / "ibkr" / "1m"
 CFDS = {"NQ": "IBUST100", "ES": "IBUS500"}
-PERMISSION = ("permission", "not subscribed", "subscription", "not allowed", "not available for")
-NO_DATA = ("no data", "query returned no data")
+PERMISSION = ("permission", "not subscribed", "subscription", "not allowed", "not available for",
+              "permiso", "suscri")
+NO_DATA = ("no data", "no ha generado datos")   # Gateway responde en el idioma de la cuenta
 
 
 class HistoryPermissionError(RuntimeError):

@@ -9,6 +9,7 @@ from qr.broker.index_history import (
     HistoryPermissionError,
     Requester,
     TransientError,
+    classify,
     download,
     last_saturday,
     load,
@@ -72,3 +73,9 @@ def test_timeout_no_se_guarda_como_vacio(tmp_path):
 def test_last_saturday():
     assert last_saturday(pd.Timestamp("2026-12-21 22:00", tz="UTC")) == pd.Timestamp("2026-12-19", tz="UTC")
     assert last_saturday(pd.Timestamp("2026-12-19 10:00", tz="UTC")) == pd.Timestamp("2026-12-19", tz="UTC")
+
+
+def test_mensajes_en_espanol():
+    assert classify(["162 Mensaje de error ...: la consulta HMDS no ha generado datos: IBUST100@SMART Midpoint"]) == "empty"
+    assert classify(["162 No tiene permisos de datos de mercado para CME"]) == "permission"
+    assert classify([]) == "other"
