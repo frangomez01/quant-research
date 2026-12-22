@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 47 (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 124 tras [037] (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -603,3 +603,30 @@ Pre-registro en `0a98310`. Mismo CSV de French que [020]. Salida: `reports/e022_
 - **Correlación de los excesos sobre la cesta:** baja vol / momentum +0,16, reversión / momentum -0,07, baja vol / reversión -0,07. Son apuestas casi independientes, pero combinar tres ventajas que no se distinguen de cero no produce una que sí se distinga sin un nuevo pre-registro, y añadiría pruebas.
 - **Conclusión:** la familia "rotación entre 12 industrias" queda agotada con tres reglas canónicas (momentum, baja volatilidad y reversión). Solo el momentum ([020]) muestra un efecto estable, y es demasiado pequeño para operarlo con SPDR ([021]). **No se prueban más variantes de esta familia**: cambiar ventanas o número de industrias sería data mining. N = 47.
 - **Siguiente paso propuesto:** cambiar de familia hacia fuentes de retorno con más señal por operación que la rotación de índices (p. ej. la VRP con cadenas propias de SPY en cuanto [008c] tenga historia, o el COT en materias primas, donde los hedgers tienen un motivo económico claro para pagar prima).
+
+### [037] IBS con tendencia y volatilidad objetivo — PRE-REGISTRO — 2026-12-22
+Escrito y commiteado antes de programar las reglas y de descargar datos. Encargo de fran con reglas, controles y criterios de descarte cerrados. **19 pruebas (9 + 9 + 1) → N = 124** (105 tras [036], contando los PR 5-11 sin fusionar). El objetivo es descartarlas.
+- **Hipótesis económicas:** en [`ESTRATEGIAS.md`](ESTRATEGIAS.md).
+- **Datos:** SPY y QQQ diarios de Yahoo, OHLC ajustado; ^IRX para la liquidez (0 % donde falte). Ajuste hasta 2015-12-31, validación desde 2016-01-01. La descarga del ajuste se corta en 2015: la validación no está en disco hasta que fran apruebe los parámetros.
+- **Contaminación declarada:** [004] 4a (vol objetivo en SPY, hasta 2023), [015] 015b y [019a]/[035] (IBS, hasta 2023) ya vieron 2016-2023. [019a] con ejecución en la apertura siguiente dio Sharpe 0,64 antes de 2016 y 0,23 en 2016-2023. Para estas reglas solo 2024+ está sin ver, y además es el holdout sellado del proyecto.
+- **Ejecución:** señal al cierre de t, apertura de t+1. 2 pb por lado; repetición con 4 pb. Exposición total ≤ 100 %.
+- **037a, IBS con tendencia:** IBS < 0,20 y cierre > SMA200 → compra 50 % del capital en ese activo. Sale con IBS > 0,80 o 5 sesiones. Parrilla: entrada 0,15/0,20/0,25 × salida 0,7/0,8/0,9.
+- **037b, vol objetivo:** SPY, min(1, 12 % / vol 20 d), reajuste solo si cambia más de 10 puntos. Parrilla: 10/12/15 % × 20/40/60 días.
+- **037c:** 80 % de 037b + 20 % de 037a, sin optimizar.
+- **Interpretaciones fijadas aquí, porque el encargo no las cierra:**
+  1. La sesión de entrada cuenta como la 1; tras el cierre de la 5 se vende en la apertura siguiente.
+  2. Una nueva entrada exige estar fuera al cierre de t: no se vende y recompra en la misma apertura. Máximo = mínimo no da señal de entrada ni de salida por IBS; el límite de 5 sesiones sigue contando.
+  3. El peso se fija al entrar y luego deriva; no se reajusta el otro activo. Si la suma pasara del 100 %, se recorta la compra. Antes de que QQQ tenga SMA200, su mitad queda en letras.
+  4. En 037b, el cambio de 10 puntos se mide contra el último peso aplicado.
+  5. Control de 037b: peso fijo igual a la exposición media del mismo periodo, reajustado cada mes, mismos costes.
+  6. Control de 037a: mismo número de operaciones y mismas duraciones por activo, en días al azar con cierre > SMA200, sin solapes. El percentil se mide sobre el **Sharpe** (métrica principal del proyecto); el del CAGR se informa sin efecto en el veredicto.
+  7. Cartera: dos subcuentas que se reequilibran a 80/20 el primer día de cada mes.
+  8. Evaluación de todo desde la primera sesión en la que SPY tiene SMA200.
+- **Descarte (criterios de fran):**
+  - 037a: Sharpe ≤ percentil 95 de las entradas al azar.
+  - 037b: Sharpe ≤ el de su control.
+  - Cualquiera: deja de cumplir lo anterior con 4 pb.
+  - Cualquiera: solo funciona con un parámetro. Se concreta en que menos de 5 de los otros 8 puntos de la parrilla cumplen el mismo criterio, cada uno contra su propio control.
+- **Veredicto final:** *descartada* si falla algún criterio en el ajuste o en la validación. *Pasa a paper* si los cumple todos y además, en la validación, IC95 % del ΔSharpe frente a su control > 0 y DSR ≥ 0,95 con N = 124. *Dudosa* si cumple los de descarte pero no estos dos.
+- **Parámetros que se proponen para validar:** los base (0,20/0,80/5 y 12 %/20 d), salga lo que salga en la parrilla. La sensibilidad sirve para descartar, no para elegir.
+- **Predicción:** 037a supera el percentil 95 en el ajuste (el efecto existía antes de 2016), con margen estrecho con 4 pb. 037b mejora el Sharpe de su control en 0,05-0,15 con un IC que incluye 0. Ninguna llega a "pasa a paper".
