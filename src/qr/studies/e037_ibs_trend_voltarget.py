@@ -29,6 +29,8 @@ DIR = DATA_DIR / "raw" / "e037"
 REPORTS = ROOT / "reports"
 ASSETS = ["SPY", "QQQ"]
 FIT_END = pd.Timestamp("2015-12-31")
+# último día descargado de cada periodo; "completa" solo para las candidatas que sobrevivan al tramo 1
+LAST_DAY = {"ajuste": FIT_END, "validacion_2016_2023": pd.Timestamp("2023-12-31"), "validacion_completa": None}
 N_TRIALS = 124
 COST, COST_X2 = 2.0, 4.0
 N_SIMS = 1000
@@ -41,10 +43,11 @@ GRID_B = list(itertools.product((0.10, 0.12, 0.15), (20, 40, 60)))
 MIN_NEIGHBOURS = 5  # de 8
 
 
-def download(validation: bool = False) -> dict:
+def download(period: str = "ajuste") -> dict:
     """Los tickers van de uno en uno: en paralelo, la caché de yfinance se bloquea y falta alguno."""
     from qr.data.sources import fetch_riskfree, fetch_yahoo
-    name, end = ("validacion", None) if validation else ("ajuste", str((FIT_END + pd.Timedelta(days=1)).date()))
+    last = LAST_DAY[period]
+    name, end = period, None if last is None else str((last + pd.Timedelta(days=1)).date())
     DIR.mkdir(parents=True, exist_ok=True)
     px = pd.concat([fetch_yahoo([t], start="1993-01-01", end=end) for t in ASSETS], ignore_index=True)
     rf = fetch_riskfree(start="1993-01-01", end=end)
@@ -75,8 +78,9 @@ class Data:
 def load(period: str = "ajuste") -> Data:
     long = pd.read_parquet(DIR / f"{period}_px.parquet")
     rf = pd.read_parquet(DIR / f"{period}_rf.parquet").iloc[:, 0]
-    if period == "ajuste" and long["date"].max() > FIT_END:
-        raise RuntimeError("los datos de ajuste contienen fechas de validación")
+    last = LAST_DAY[period]
+    if last is not None and long["date"].max() > last:
+        raise RuntimeError(f"los datos de {period} contienen fechas posteriores a {last.date()}")
     ix = long.loc[long["ticker"] == "SPY", "date"].sort_values()
     bars = {}
     for a in ASSETS:

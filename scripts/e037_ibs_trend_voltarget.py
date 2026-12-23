@@ -1,6 +1,6 @@
 """[037] IBS con tendencia, volatilidad objetivo y cartera 80/20: cálculo, tablas y figuras.
 
-Uso: python scripts/download_e037.py && python scripts/e037_ibs_trend_voltarget.py [--validacion]
+Uso: python scripts/download_e037.py && python scripts/e037_ibs_trend_voltarget.py [validacion_2016_2023 | validacion_completa]
 Salida: reports/e037_<periodo>.{json,md}, _operaciones.csv, _retornos.csv y reports/figures/e037_<periodo>_*.png
 """
 import sys
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from qr.backtest.metrics import drawdown
-from qr.studies.e037_ibs_trend_voltarget import COST, FIT_END, REPORTS, run
+from qr.studies.e037_ibs_trend_voltarget import COST, REPORTS, run
 
 NAMES = {"037a": "1. IBS con tendencia", "037b": "2. Volatilidad objetivo", "037c": "Cartera 80/20",
          "control_b": "Control de la 2 (SPY a peso fijo)", "bh_spy": "SPY buy & hold"}
@@ -45,7 +45,9 @@ def fig_curves(o, path):
         a.plot((1 + r).cumprod(), color=color, ls=ls, lw=1.6, label=NAMES[n])
         b.plot(100 * drawdown(r), color=color, ls=ls, lw=1.1)
     a.set_yscale("log")
-    a.set_yticks([1, 2, 4, 6], ["1", "2", "4", "6"])
+    lo, hi = a.get_ylim()
+    ticks = [t for t in (0.8, 1, 1.5, 2, 3, 4, 6) if lo <= t <= hi]
+    a.set_yticks(ticks, [f"{t:g}".replace(".", ",") for t in ticks])
     a.minorticks_off()
     a.set_title("Capital por cada dólar (escala logarítmica)", loc="left", fontsize=11, color=INK)
     b.set_title("Caída desde el máximo (%)", loc="left", fontsize=11, color=INK)
@@ -75,7 +77,7 @@ def fig_null(o, path):
 
 
 def markdown(o) -> str:
-    L = [f"# [037] Tablas del periodo de {o['periodo']}", "",
+    L = [f"# [037] Tablas: {o['periodo'].replace('_', ' ')}", "",
          f"{o['desde']} → {o['hasta']}. Generado por `scripts/e037_ibs_trend_voltarget.py`; lectura en RESEARCH_LOG [037].", ""]
     for c, title in (("2pb", "Coste base: 2 pb por lado"), ("4pb", "Coste doble: 4 pb por lado")):
         L += [f"## {title}", "", "| | CAGR | Volatilidad | Sharpe | Caída máxima | Exposición media | Operaciones |",
@@ -94,7 +96,7 @@ def markdown(o) -> str:
           "| Objetivo | Ventana | Exposición | Reajustes | Sharpe | Sharpe del control | Gana | Gana con 4 pb |", "|---|---|---|---|---|---|---|---|"]
     L += [f"| {pct(g['objetivo'], 0)} | {g['ventana']} | {pct(g['exposicion'], 0)} | {g['ops']} | {es(g['sharpe'], 3)} "
           f"| {es(g['control'], 3)} | {yn[g['gana']]} | {yn[g['gana_x2']]} |" for g in o["parrilla_b"]]
-    L += ["", "## Inferencia (informativa en el ajuste)", "",
+    L += ["", "## Inferencia", "",
           "| | DSR (N = 124) | ΔSharpe frente a su control [IC95 %] | ΔSharpe frente a SPY [IC95 %] |", "|---|---|---|---|"]
     ci = lambda q: f"{es(q['diff'])} [{es(q['ci_low'])}; {es(q['ci_high'])}]"  # noqa: E731
     L += [f"| {NAMES[n]} | {es(v['dsr'])} | {ci(v['delta_control'])} | {ci(v['delta_spy'])} |" for n, v in o["inferencia"].items()]
@@ -116,9 +118,8 @@ def markdown(o) -> str:
 
 
 if __name__ == "__main__":
-    period = "validacion" if "--validacion" in sys.argv else "ajuste"
+    period = sys.argv[1] if len(sys.argv) > 1 else "ajuste"
     o = run(period)
-    assert period == "validacion" or o["_d"].index[-1] <= FIT_END
     (REPORTS / f"e037_{period}.md").write_text(markdown(o))
     fig_curves(o, REPORTS / "figures" / f"e037_{period}_curvas.png")
     fig_null(o, REPORTS / "figures" / f"e037_{period}_azar.png")

@@ -655,3 +655,10 @@ Código: `qr.studies.e037_ibs_trend_voltarget`, `qr.backtest.open_exec`, `qr.str
 - **Error encontrado al verificar, corregido después de ver los resultados.** Una reimplementación independiente desde los precios crudos discrepaba en 8 operaciones: el IBS que vale exactamente 0,20 u 0,80 caía a un lado u otro del umbral por ruido de coma flotante. Ahora se redondea a 4 decimales. Efecto en 037a: Sharpe 0,401 → 0,407, percentil 98,5 → 98,1; los criterios salen igual antes y después. Tras corregirlo coinciden las 807 operaciones cerradas.
 - **Predicciones:** 037a acertada, con más margen del previsto a costes dobles por lo dicho arriba. 037b: ΔSharpe +0,044, justo por debajo del rango predicho (0,05-0,15), con IC que incluye 0.
 - **Siguiente decisión (de fran):** aprobar los parámetros base sin cambios y abrir la validación. No se propone 0,20/0,70 aunque dé 0,53: elegirlo ahora sería ajustar a la muestra. **N = 124.**
+
+### [037] Aprobación y validación por tramos — 2026-12-23
+Escrito antes de descargar ningún dato de 2016 en adelante para este estudio. fran aprueba los parámetros base sin cambios (0,20/0,80/5 sesiones; 12 %/20 días) y elige validar por tramos.
+- **Tramo 1, 2016-01-01 → 2023-12-31:** mismos criterios de descarte que en el ajuste. La candidata que falle alguno queda **descartada** y 2024+ no se abre para ella. La descarga se corta en 2023-12-31.
+- **Tramo 2, 2024-01-01 en adelante:** solo para las que sobrevivan, una sola vez. Los criterios se aplican entonces a la validación completa (2016 en adelante); 2024+ por separado se informa, porque tres años solos no deciden nada.
+- **Cartera 037c:** necesita las dos candidatas. Si cae una, cae la cartera. En el tramo 1 se informa igual.
+- Los criterios, controles, costes y N = 124 no cambian: no hay variantes nuevas.
