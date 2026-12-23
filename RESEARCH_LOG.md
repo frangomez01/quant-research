@@ -433,6 +433,11 @@ Escrito y commiteado antes de programar y de descargar SVXY/VIX3M. **3 pruebas s
   - 017c: ΔCAGR puntual ≈ 0 o negativo, **skew < SPY** (falla el criterio 2), y febrero de 2018 y marzo de 2020 como peores episodios.
   - **0 de 3 pasan.**
 
+### [016] Nota de ejecución: cierres anticipados — 2026-12-23
+
+- **Problema:** la ventana era fija, 15:30-15:45 ET. El 24-dic NYSE cierra a las 13:00 ET y la tarea se habría ejecutado con el mercado cerrado.
+- **Cambio:** la ventana es ahora de 30 a 15 minutos antes del cierre de cada sesión (12:30-12:45 ET los días cortos), con disparos nuevos a las 18:33 y 18:41 de España. La señal, el tamaño y el tipo de orden no cambian.
+
 ### [018] SMA200 en otros índices de renta variable (robustez de 014d/015a) — PRE-REGISTRO — 2026-12-20
 Escrito antes de programarlo. **1 prueba → N = 39.**
 - **Motivo:** el holdout de SPY está contaminado para el SMA200 ([015]) y la ventaja en SPY 1994-2023 no es significativa. Si el efecto existe (las bajistas largas ocurren por debajo de la media de 200 sesiones), tiene que aparecer también en índices que no se han usado con esta regla. Si no aparece, el paper de [016] queda como prueba de ejecución y nada más.

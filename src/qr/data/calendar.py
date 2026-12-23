@@ -41,6 +41,21 @@ def sessions(start: str = "1990-01-01", end: str = "2040-12-31") -> pd.DatetimeI
     return days[~days.isin(NYSE().holidays(start, end))]
 
 
+def session_close(day: pd.Timestamp) -> str | None:
+    """Hora de cierre (Nueva York) de la sesión: "16:00", "13:00" si es cierre anticipado, None si no hay sesión.
+
+    Cierres anticipados por regla: 3 de julio, viernes tras Acción de Gracias y 24 de diciembre, cuando son
+    sesión. Comprobado con el calendario de NYSE para 2026; pensado para operar en vivo, no para fechar
+    el histórico, porque en años antiguos hubo otras excepciones.
+    """
+    day = pd.Timestamp(day).normalize()
+    if day not in sessions():
+        return None
+    black_friday = day.month == 11 and day.weekday() == 4 and 23 <= day.day <= 29
+    early = (day.month, day.day) in {(7, 3), (12, 24)} or black_friday
+    return "13:00" if early else "16:00"
+
+
 def month_position(index: pd.DatetimeIndex) -> pd.DataFrame:
     """Para cada fecha: nº de sesión del mes (1 = primera) y sesiones que quedan después en el mes."""
     s = sessions()
