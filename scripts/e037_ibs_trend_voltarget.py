@@ -98,7 +98,7 @@ def markdown(o) -> str:
           f"| {es(g['control'], 3)} | {yn[g['gana']]} | {yn[g['gana_x2']]} |" for g in o["parrilla_b"]]
     L += ["", "## Inferencia", "",
           "| | DSR (N = 124) | ΔSharpe frente a su control [IC95 %] | ΔSharpe frente a SPY [IC95 %] |", "|---|---|---|---|"]
-    ci = lambda q: f"{es(q['diff'])} [{es(q['ci_low'])}; {es(q['ci_high'])}]"  # noqa: E731
+    ci = lambda q: f"{es(q['diff'])} [{es(q['ci_low'])}; {es(q['ci_high'])}]"
     L += [f"| {NAMES[n]} | {es(v['dsr'])} | {ci(v['delta_control'])} | {ci(v['delta_spy'])} |" for n, v in o["inferencia"].items()]
     L += ["", "La cartera no tiene control propio: se compara con SPY.", "", "## Correlación de retornos", "",
           f"Candidata 1 con candidata 2: {es(o['correlacion']['037a']['037b'])} diaria y "

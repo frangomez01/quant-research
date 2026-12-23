@@ -662,3 +662,20 @@ Escrito antes de descargar ningún dato de 2016 en adelante para este estudio. f
 - **Tramo 2, 2024-01-01 en adelante:** solo para las que sobrevivan, una sola vez. Los criterios se aplican entonces a la validación completa (2016 en adelante); 2024+ por separado se informa, porque tres años solos no deciden nada.
 - **Cartera 037c:** necesita las dos candidatas. Si cae una, cae la cartera. En el tramo 1 se informa igual.
 - Los criterios, controles, costes y N = 124 no cambian: no hay variantes nuevas.
+
+### [037] Validación, tramo 1 (2016-01-04 → 2023-12-29) — 2026-12-23 — sobreviven las dos
+Commiteado antes de descargar 2024+. Tablas: [`reports/e037_validacion_2016_2023.md`](reports/e037_validacion_2016_2023.md). Yahoo, hash `28a8eb7af86a`; los precios hasta 2015 son idénticos a los del ajuste.
+
+| 2 pb por lado | CAGR | Vol. | Sharpe (con 4 pb) | MaxDD | Exposición |
+|---|---|---|---|---|---|
+| 037a | 10,1 % | 7,8 % | 1,07 (0,96) | −11,7 % | 23 % |
+| 037b | 10,8 % | 11,3 % | 0,83 (0,82) | −15,1 % | 81 % |
+| 037c | 10,8 % | 10,0 % | 0,92 (0,90) | −13,3 % | 70 % |
+| Control de 037b | 11,2 % | 14,8 % | 0,68 (0,68) | −27,8 % | 81 % |
+| SPY B&H | 13,2 % | 18,4 % | 0,68 | −33,7 % | 100 % |
+
+- **037a:** percentil 99,8 del azar (p95 = 0,82) ✓; con 4 pb ✓; 8 de 8 vecinos ✓ (0,25/0,7 empata justo en el percentil 95).
+- **037b:** 0,83 frente a 0,68 ✓; con 4 pb ✓; 8 de 8 vecinos ✓, pero con ventana de 60 días la mejora es de 0,01-0,03.
+- **¿Demasiado bueno?** El Sharpe de 037a sube de 0,41 a 1,07. Comprobado antes de seguir: las 356 operaciones cerradas coinciden con la reimplementación independiente. No aparece ningún error, pero sí **concentración** (post hoc): solo QQQ da 1,35 y solo SPY 0,48; sin 2020 (+34,8 %) baja a 0,72.
+- **Sigue sin ser significativo:** ΔSharpe de 037a frente a SPY +0,39 [−0,34; 1,08]; de 037b frente a su control +0,14 [−0,13; 0,39]. DSR 0,66 y 0,39.
+- **Decisión según lo aprobado:** se abre 2024+ para las dos, una sola vez.
