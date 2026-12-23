@@ -679,3 +679,23 @@ Commiteado antes de descargar 2024+. Tablas: [`reports/e037_validacion_2016_2023
 - **¿Demasiado bueno?** El Sharpe de 037a sube de 0,41 a 1,07. Comprobado antes de seguir: las 356 operaciones cerradas coinciden con la reimplementación independiente. No aparece ningún error, pero sí **concentración** (post hoc): solo QQQ da 1,35 y solo SPY 0,48; sin 2020 (+34,8 %) baja a 0,72.
 - **Sigue sin ser significativo:** ΔSharpe de 037a frente a SPY +0,39 [−0,34; 1,08]; de 037b frente a su control +0,14 [−0,13; 0,39]. DSR 0,66 y 0,39.
 - **Decisión según lo aprobado:** se abre 2024+ para las dos, una sola vez.
+
+### [037] Validación completa (2016-01-04 → 2026-12-21) y VEREDICTO — 2026-12-23
+Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa.md). Yahoo, hash `221ceb2d9467`.
+
+| 2 pb por lado | CAGR | Vol. | Sharpe (con 4 pb) | MaxDD | Sharpe solo 2024+ |
+|---|---|---|---|---|---|
+| 037a | 8,5 % | 8,0 % | 0,78 (0,66) | −11,7 % | 0,12 |
+| 037b | 11,3 % | 11,6 % | 0,78 (0,78) | −15,1 % | 0,67 |
+| 037c | 10,8 % | 10,3 % | 0,83 (0,81) | −13,3 % | — |
+| Control de 037b | 12,3 % | 14,7 % | 0,71 (0,71) | −28,3 % | 0,78 |
+| SPY B&H | 14,2 % | 17,8 % | 0,71 | −33,7 % | 0,79 |
+
+- **037a, IBS con tendencia: DUDOSA.** Cumple los criterios de descarte: percentil 97,3 del azar ✓, con 4 pb ✓, 6 de 8 vecinos ✓. No cumple los de paper: DSR 0,48; ΔSharpe frente a su control +0,26 [−0,31; 0,80]. En 2024+, lo único no visto, queda en el **percentil 38 del azar** (140 operaciones, 0,08 % netos de media). La ventaja de la validación viene de 2020-2021 y de QQQ. Tres años son pocos para probar que ha desaparecido, pero no hay nada que justifique operarla.
+- **037b, volatilidad objetivo: DESCARTADA por el criterio de los vecinos.** La regla base gana a su control (0,78 frente a 0,71) y aguanta 4 pb, pero solo 4 de 8 vecinos lo hacen; se exigían 5. Con ventana de 20 días ganan los tres objetivos, con 40 dos y con 60 ninguno. En 2024+ pierde contra su control (0,67 frente a 0,78). Lo que sí se repite en ajuste y validación es menos caída que el control (−15 % frente a −28 %; −36 % frente a −46 %): sirve para gestionar riesgo, no para ganar más por unidad de riesgo. Coincide con [004] y [015].
+- **037c, cartera 80/20: DESCARTADA**, porque necesita las dos. Informativo: Sharpe 0,83 frente a 0,71 de SPY, ΔSharpe +0,12 [−0,13; 0,36], DSR 0,55.
+- **El umbral de 5 de 8 lo fijé yo** antes de ver datos, para concretar "solo funciona con un parámetro". Con 4 de 8 habría sobrevivido como dudosa; tampoco iría a paper.
+- **Datos:** la primera ejecución llegaba al 23-dic, pero Yahoo no tenía la sesión del 22 y daba la del 23 a medias. Se cortó en el 21-dic y se repitió. Ningún criterio cambia. Las 497 operaciones coinciden con la reimplementación independiente. Las dos sesiones que faltan frente al calendario (2018-12-05 y 2025-01-09) son lutos nacionales con la bolsa cerrada.
+- **Predicción:** acertada en que ninguna pasa a paper.
+- **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
+- **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**

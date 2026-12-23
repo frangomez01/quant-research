@@ -8,14 +8,14 @@ Estados: **pendiente** (sin programar) · **en ajuste** · **a la espera de apro
 
 | # | Estrategia | ID | Estado | Variantes probadas | Motivo |
 |---|---|---|---|---|---|
-| 1 | IBS con tendencia (SPY y QQQ) | [037a] | a la espera de aprobación | 9 | Sobrevive al ajuste: percentil 98,1 del azar. Mismo Sharpe que SPY (0,41) |
-| 2 | Volatilidad objetivo (SPY) | [037b] | a la espera de aprobación | 9 | Sobrevive al ajuste por poco: Sharpe 0,45 frente a 0,40 de su control, no significativo |
-| 1+2 | Cartera 80 % candidata 2 + 20 % candidata 1 | [037c] | a la espera de aprobación | 1 | Sharpe 0,47 frente a 0,41 de SPY en el ajuste, no significativo |
+| 1 | IBS con tendencia (SPY y QQQ) | [037a] | **dudosa** | 9 | Gana al azar (percentil 97 en 2016-2026), pero no demuestra ventaja sobre SPY y en 2024-2026 no se distingue del azar (percentil 38). No va a paper |
+| 2 | Volatilidad objetivo (SPY) | [037b] | **descartada** | 9 | En la validación solo ganan a su control 4 de 8 parámetros vecinos (se exigían 5). Reduce la caída, no mejora el Sharpe de forma fiable |
+| 1+2 | Cartera 80 % candidata 2 + 20 % candidata 1 | [037c] | **descartada** | 1 | Depende de la 2, que está descartada |
 | 3 | Divergencia SMT SPY/QQQ en mínimos de 20 días | — | pendiente | 0 | Sin programar |
 | 4 | Compras de 2 o más directivos en 30 días (Form 4) | — | pendiente | 0 | Sin programar |
-| 5 | Candidata 1 ejecutada con put credit spreads | — | pendiente | 0 | Sin programar; depende de que la 1 sobreviva |
+| 5 | Candidata 1 ejecutada con put credit spreads | — | pendiente | 0 | Sin programar. La 1 quedó dudosa: no hay base para añadirle costes de opciones |
 
-Variantes de esta tanda: 19. Total del proyecto: 124. Resultados del ajuste (hasta 2015): [`reports/e037_ajuste.md`](reports/e037_ajuste.md). La validación (2016 en adelante) no se ha abierto.
+Variantes de esta tanda: 19. Total del proyecto: 124. Tablas: [ajuste, hasta 2015](reports/e037_ajuste.md), [validación 2016-2023](reports/e037_validacion_2016_2023.md) y [validación completa, 2016-2026](reports/e037_validacion_completa.md).
 
 ## 1. IBS con tendencia [037a]
 - **Hipótesis:** en un mercado alcista, un cierre cerca del mínimo del día refleja venta forzada o con prisa (rebalanceo de ETF, coberturas). Quien compra aporta liquidez y cobra la reversión de los días siguientes. Pierde quien tiene que vender hoy.

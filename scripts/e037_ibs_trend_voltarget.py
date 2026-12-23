@@ -108,10 +108,10 @@ def markdown(o) -> str:
     y = o["por_ano"]
     L += [f"| {k} | " + " | ".join(pct(y[n][k]) for n in NAMES) + " |" for k in y["bh_spy"]]
     if "mitades" in o:
-        L += ["", "## Diagnóstico post hoc: dos mitades (sin efecto en los criterios)", "",
-              "| Tramo | Sharpe de la 1 | p95 del azar | Percentil | Sharpe de la 2 | Su control |", "|---|---|---|---|---|---|"]
+        L += ["", "## Por tramos (sin efecto en los criterios)", "",
+              "| Tramo | Sharpe de la 1 | p95 del azar | Percentil | Sharpe de la 2 | Su control | SPY |", "|---|---|---|---|---|---|---|"]
         L += [f"| {m['desde']} → {m['hasta']} | {es(m['sharpe_a'])} | {es(m['p95_a'])} | {es(m['percentil_a'], 1)} "
-              f"| {es(m['sharpe_b'])} | {es(m['control_b'])} |" for m in o["mitades"]]
+              f"| {es(m['sharpe_b'])} | {es(m['control_b'])} | {es(m['sharpe_spy'])} |" for m in o["mitades"]]
     p = o["periodo"]
     L += ["", f"![Curvas de capital y caídas](figures/e037_{p}_curvas.png)", "", f"![Control al azar](figures/e037_{p}_azar.png)", ""]
     return "\n".join(L)

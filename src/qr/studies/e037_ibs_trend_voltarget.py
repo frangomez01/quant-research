@@ -29,9 +29,12 @@ DIR = DATA_DIR / "raw" / "e037"
 REPORTS = ROOT / "reports"
 ASSETS = ["SPY", "QQQ"]
 FIT_END = pd.Timestamp("2015-12-31")
-# último día descargado de cada periodo; "completa" solo para las candidatas que sobrevivan al tramo 1
-LAST_DAY = {"ajuste": FIT_END, "validacion_2016_2023": pd.Timestamp("2023-12-31"), "validacion_completa": None}
+# último día descargado de cada periodo; "completa" solo para las candidatas que sobrevivan al tramo 1. Termina el
+# 2026-12-21 porque el día de la descarga (23-dic) Yahoo no tenía la sesión del 22 y daba la del 23 a medias.
+LAST_DAY = {"ajuste": FIT_END, "validacion_2016_2023": pd.Timestamp("2023-12-31"),
+            "validacion_completa": pd.Timestamp("2026-12-21")}
 N_TRIALS = 124
+SPLIT = {"ajuste": "2001-01-01", "validacion_completa": "2024-01-01"}  # corte informativo dentro del periodo
 COST, COST_X2 = 2.0, 4.0
 N_SIMS = 1000
 WEIGHT = 0.5
@@ -47,7 +50,7 @@ def download(period: str = "ajuste") -> dict:
     """Los tickers van de uno en uno: en paralelo, la caché de yfinance se bloquea y falta alguno."""
     from qr.data.sources import fetch_riskfree, fetch_yahoo
     last = LAST_DAY[period]
-    name, end = period, None if last is None else str((last + pd.Timedelta(days=1)).date())
+    name, end = period, str((last + pd.Timedelta(days=1)).date())
     DIR.mkdir(parents=True, exist_ok=True)
     px = pd.concat([fetch_yahoo([t], start="1993-01-01", end=end) for t in ASSETS], ignore_index=True)
     rf = fetch_riskfree(start="1993-01-01", end=end)
@@ -79,7 +82,7 @@ def load(period: str = "ajuste") -> Data:
     long = pd.read_parquet(DIR / f"{period}_px.parquet")
     rf = pd.read_parquet(DIR / f"{period}_rf.parquet").iloc[:, 0]
     last = LAST_DAY[period]
-    if last is not None and long["date"].max() > last:
+    if long["date"].max() > last:
         raise RuntimeError(f"los datos de {period} contienen fechas posteriores a {last.date()}")
     ix = long.loc[long["ticker"] == "SPY", "date"].sort_values()
     bars = {}
@@ -227,8 +230,8 @@ def neighbours_ok(grid: list[dict], base: tuple, keys: tuple[str, str]) -> int:
     return sum(g["gana"] for g in grid if (g[keys[0]], g[keys[1]]) != base)
 
 
-def split_diagnostic(d: Data, cut: str = "2001-01-01") -> list[dict]:
-    """Post hoc, sin efecto en los criterios: candidatas base en cada mitad del periodo."""
+def split_diagnostic(d: Data, cut: str) -> list[dict]:
+    """Candidatas base a cada lado de `cut`. Informativo: no entra en los criterios."""
     before = d.index[d.index < cut][-1]
     early = replace(d, bars={a: b.loc[:before] for a, b in d.bars.items()}, end=before)
     late = replace(d, start=d.index[d.index >= cut][0])
@@ -237,7 +240,8 @@ def split_diagnostic(d: Data, cut: str = "2001-01-01") -> list[dict]:
         a, b = cell_a(x, BASE_A), cell_b(x, BASE_B)
         rows.append({"desde": str(x.start.date()), "hasta": str(x.end.date()), "sharpe_a": a["sharpe"],
                      "p95_a": a["control_p95"], "percentil_a": a["percentil"], "ops_a": a["ops"],
-                     "sharpe_b": b["sharpe"], "control_b": b["control"]})
+                     "sharpe_b": b["sharpe"], "control_b": b["control"],
+                     "sharpe_spy": sharpe((r := backtest(x, buy_and_hold()(x.wide("close")[["SPY"]]), COST)).returns, rf=r.rf)})
     return rows
 
 
@@ -288,8 +292,8 @@ def run(period: str = "ajuste", save: bool = True) -> dict:
                      "sesiones_media": float(trades["sesiones"].mean()),
                      "acierto": float((trades["ret_neto"] > 0).mean()),
                      "ret_medio": float(trades["ret_neto"].mean())}}
-    if period == "ajuste":
-        out["mitades"] = split_diagnostic(d)
+    if period in SPLIT:
+        out["mitades"] = split_diagnostic(d, SPLIT[period])
     if save:
         stem = REPORTS / f"e037_{period}"
         stem.with_suffix(".json").write_text(json.dumps(to_jsonable(out), indent=1, default=float))

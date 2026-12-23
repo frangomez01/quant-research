@@ -1,4 +1,4 @@
-# [037] Tablas del periodo de ajuste
+# [037] Tablas: ajuste
 
 1993-11-12 → 2015-12-31. Generado por `scripts/e037_ibs_trend_voltarget.py`; lectura en RESEARCH_LOG [037].
 
@@ -52,7 +52,7 @@ En la 1, operación = compra y venta. En la 2 y su control, cada reajuste de pes
 | 15 % | 40 | 85 % | 107 | 0,457 | 0,406 | sí | sí |
 | 15 % | 60 | 85 % | 87 | 0,464 | 0,405 | sí | sí |
 
-## Inferencia (informativa en el ajuste)
+## Inferencia
 
 | | DSR (N = 124) | ΔSharpe frente a su control [IC95 %] | ΔSharpe frente a SPY [IC95 %] |
 |---|---|---|---|
@@ -94,12 +94,12 @@ Candidata 1 con candidata 2: 0,49 diaria y 0,49 mensual. Con SPY: 0,41 la 1 y 0,
 | 2014 | 1,1 % | 9,9 % | 8,2 % | 10,4 % | 13,5 % |
 | 2015 | 6,3 % | −2,5 % | −0,7 % | 1,1 % | 1,2 % |
 
-## Diagnóstico post hoc: dos mitades (sin efecto en los criterios)
+## Por tramos (sin efecto en los criterios)
 
-| Tramo | Sharpe de la 1 | p95 del azar | Percentil | Sharpe de la 2 | Su control |
-|---|---|---|---|---|---|
-| 1993-11-12 → 2000-12-29 | 0,39 | 0,53 | 88,5 | 0,69 | 0,73 |
-| 2001-01-02 → 2015-12-31 | 0,42 | 0,42 | 95,0 | 0,33 | 0,27 |
+| Tramo | Sharpe de la 1 | p95 del azar | Percentil | Sharpe de la 2 | Su control | SPY |
+|---|---|---|---|---|---|---|
+| 1993-11-12 → 2000-12-29 | 0,39 | 0,53 | 88,5 | 0,69 | 0,73 | 0,74 |
+| 2001-01-02 → 2015-12-31 | 0,42 | 0,42 | 95,0 | 0,33 | 0,27 | 0,27 |
 
 ![Curvas de capital y caídas](figures/e037_ajuste_curvas.png)
 
