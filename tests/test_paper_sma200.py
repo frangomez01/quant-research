@@ -2,6 +2,7 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("ib_async")
+from qr.data.calendar import session_close
 from qr.paper.sma200 import (
     Decision,
     TradingGuardError,
@@ -52,6 +53,34 @@ def test_window():
     assert in_window(pd.Timestamp("2026-12-21 20:35", tz="UTC"))   # 15:35 ET, lunes
     assert not in_window(pd.Timestamp("2026-12-21 21:00", tz="UTC"))
     assert not in_window(pd.Timestamp("2026-12-25 20:35", tz="UTC"))  # Navidad
+
+
+@pytest.mark.parametrize("utc, ok", [
+    ("2026-12-24 17:33", True),    # 12:33 ET (18:33 en España): cierre a las 13:00
+    ("2026-12-24 17:46", False),
+    ("2026-12-24 20:33", False),   # 15:33 ET: el mercado ya cerró
+    ("2026-12-23 17:33", False),   # día normal a las 12:33 ET
+    ("2026-12-23 20:33", True),
+    ("2026-12-23 20:45:40", True),
+    ("2026-07-06 19:33", True),    # horario de verano
+])
+def test_window_early_close(utc, ok):
+    assert in_window(pd.Timestamp(utc, tz="UTC")) is ok
+
+
+def test_run_once_does_not_connect_after_early_close(monkeypatch):
+    from qr.paper import sma200
+    monkeypatch.setattr(sma200, "PaperTrader", lambda: pytest.fail("no debe conectarse con el mercado cerrado"))
+    assert sma200.run_once(now=pd.Timestamp("2026-12-24 20:33", tz="UTC")) is None
+
+
+@pytest.mark.parametrize("day, close", [
+    ("2026-12-24", "13:00"), ("2026-11-27", "13:00"), ("2026-11-20", "16:00"), ("2026-07-02", "16:00"),
+    ("2026-07-03", None),          # viernes festivo: el 4 cae en sábado
+    ("2028-07-03", "13:00"), ("2027-12-24", None), ("2026-12-25", None), ("2026-12-31", "16:00"),
+])
+def test_session_close(day, close):
+    assert session_close(pd.Timestamp(day)) == close
 
 
 def test_netliq_usd_and_eur():

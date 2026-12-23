@@ -18,7 +18,7 @@ import pandas as pd
 from ib_async import IB, Order, StartupFetch, Stock
 
 from qr.broker.paper import check_accounts, check_endpoint
-from qr.data.calendar import sessions
+from qr.data.calendar import session_close
 from qr.data.store import DATA_DIR
 
 SYMBOL = "SPY"
@@ -28,7 +28,7 @@ MAX_LEV = 2.2
 SMA_N = 200
 CLIENT_ID = 21
 ORDER_REF = "qr-sma200"
-WINDOW = ("15:30", "15:45")  # hora de Nueva York; el corte de MOC de NYSE Arca es posterior
+WINDOW = (30, 15)  # minutos antes del cierre: 15:30-15:45 ET, o 12:30-12:45 si cierra a las 13:00
 JOURNAL = DATA_DIR / "paper" / "sma200_journal.csv"
 FILLS = DATA_DIR / "paper" / "sma200_fills.csv"
 
@@ -82,9 +82,14 @@ def check_order(d: Decision) -> None:
         raise TradingGuardError(f"nocional tras la orden {after * d.price:,.0f} > {MAX_LEV}× NetLiq")
 
 
-def in_window(now: pd.Timestamp, start: str = WINDOW[0], end: str = WINDOW[1]) -> bool:
-    ny = now.tz_convert("America/New_York")
-    return bool(ny.normalize().tz_localize(None) in sessions() and start <= ny.strftime("%H:%M") <= end)
+def in_window(now: pd.Timestamp, window: tuple[int, int] = WINDOW) -> bool:
+    """¿Faltan entre 30 y 15 minutos para el cierre de hoy? Respeta festivos y cierres anticipados."""
+    ny = now.tz_convert("America/New_York").tz_localize(None)
+    close = session_close(ny)
+    if close is None:
+        return False
+    end = ny.normalize() + pd.Timedelta(f"{close}:00")
+    return bool(end - pd.Timedelta(minutes=window[0]) <= ny.floor("min") <= end - pd.Timedelta(minutes=window[1]))
 
 
 def done_today(date: str, journal: Path = JOURNAL) -> bool:

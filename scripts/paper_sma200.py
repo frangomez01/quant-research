@@ -1,4 +1,4 @@
-"""Paper SMA200 2× en SPY ([016]). Lo lanza el Programador de tareas; sale sin hacer nada fuera de 15:30-15:45 ET.
+"""Paper SMA200 2× en SPY ([016]). Lo lanza el Programador de tareas; solo actúa entre 30 y 15 minutos antes del cierre.
 
 Uso manual:  python scripts/paper_sma200.py --dry-run   (calcula y muestra la decisión, no envía nada)
 Registro: data/paper/sma200.log; diario: data/paper/sma200_journal.csv; ejecuciones: sma200_fills.csv
