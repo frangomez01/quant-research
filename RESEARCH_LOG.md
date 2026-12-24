@@ -704,3 +704,18 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [039] Batería de casos de respuesta conocida para el proceso de validación — PRE-REGISTRO — 2026-12-24
+Commiteado antes de ejecutar. Solo se ha depurado el código con 2 mundos por caso y otra semilla. **No prueba estrategias ni usa datos reales: N no cambia.** El ID [038] lo usa otra rama (PR 14).
+- **Pregunta:** los tests de [003] comprueban cada pieza por separado. ¿Acierta el proceso completo (integridad → motor con costes y t+1 → `validate` con N = 124 → veredicto) cuando se sabe la respuesta? La idea de la batería viene del motor de auditoría que describe HMA Quant.
+- **Diseño:** 200 mundos simulados por caso, 15 años diarios, volatilidad persistente y colas gruesas, mercado con Sharpe 0,45, 3 pb por lado, 500 réplicas de bootstrap. Código: `src/qr/studies/e039_known_answers.py`.
+- **Criterios:** los casos sin ventaja se aceptan en ≤ 5 % de los mundos (0 % si hay look-ahead); una ventaja estable con Sharpe neto 2 se acepta en ≥ 80 %; el PSR da 3,5-6,5 % de falsos positivos al 5 % y el IC de ΔSharpe da ≤ 5 % (nominal 2,5 %).
+- **Predicción por caso:**
+  - Ruido, beta apalancada ×1,5, mejor de 124 reglas al azar, costes que anulan la ventaja: rechazados, cumple.
+  - Look-ahead de t+2 y normalización con toda la muestra: los caza la integridad. Sin ella, las estadísticas aceptarían el primero.
+  - Ventaja de Sharpe 2: aceptada.
+  - **Ventaja muerta** (Sharpe 4 los 5 primeros años, 0 los 10 siguientes): espero que **falle**, porque el veredicto no mira la estabilidad en el tiempo.
+  - **Cola no vista** (Sharpe verdadero 0; −30 % cada 15 años de media): espero que **falle**, porque ninguna estadística ve un suceso que no está en la muestra.
+- **Diagnóstico, sin criterio:** potencia con Sharpe verdadero de 0,5 a 2. Espero que con N = 124 haga falta ~1,5 para aceptar la mayoría de las veces.
+- **Hueco ya visto al leer el código:** `run_idea` (la fábrica) no llama a `assert_no_lookahead`. Se corrige en esta misma rama.
+- **Si algo falla:** se informa. No se cambia el criterio del proyecto (DSR e IC) sin que lo decida fran.
