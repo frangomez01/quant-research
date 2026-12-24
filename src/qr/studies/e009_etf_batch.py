@@ -7,7 +7,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from qr.backtest.costs import cost_vector
@@ -21,36 +20,14 @@ from qr.factory.runner import run_idea
 from qr.strategies.base import buy_and_hold, periodic_rebalance
 from qr.validation import walk_forward, walk_forward_backtest
 from qr.validation.bootstrap import bootstrap_max_dd_diff
+from qr.validation.nulls import (
+    monthly_cvar,
+    shifted_null,
+)
 from qr.validation.report import to_jsonable
 
 CARDS = ["009_turn_of_month", "010_dual_momentum", "011_sector_momentum", "012_rsi_bollinger"]
 STRESS = 3.0
-
-
-def monthly_cvar(r: pd.Series, q: float = 0.05) -> float:
-    """Pérdida media en el 5% de peores meses (positiva = pérdida)."""
-    m = (1 + r).groupby(r.index.to_period("M")).prod() - 1
-    k = max(1, int(np.ceil(q * len(m))))
-    return float(-m.nsmallest(k).mean())
-
-
-def shifted_null(res: BacktestResult, prices: pd.DataFrame, n: int = 2000, seed: int = 0) -> float:
-    """p-valor frente a la misma secuencia de posiciones (y costes) desplazada en el tiempo al azar.
-
-    Conserva exposición, duración y rotación; solo rompe la relación entre señal y retorno.
-    """
-    ix = res.returns.index
-    ex = prices.pct_change().reindex(ix).sub(res.rf, axis=0).to_numpy()
-    w = res.weights.shift(1).fillna(0.0).to_numpy()
-    c = res.costs.to_numpy()
-
-    def s(k: int) -> float:
-        x = (np.roll(w, k, axis=0) * ex).sum(axis=1) - np.roll(c, k)
-        return float(x.mean() / x.std(ddof=1))
-
-    obs = s(0)
-    ks = np.random.default_rng(seed).integers(21, len(ix) - 21, n)
-    return float((1 + sum(s(int(k)) >= obs for k in ks)) / (1 + n))
 
 
 def backtests(idea, mult: float = 1.0, data_dir: Path = DATA_DIR):
