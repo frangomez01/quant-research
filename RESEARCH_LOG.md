@@ -920,3 +920,18 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [038] Bull call spread en SPY, fase 1: calidad de las cadenas 2008-2025 — 2026-12-24
+Encargo de fran por fases, con parada al final de cada una. Infraestructura y descripción de datos: **N no cambia (124)**. No se ha calculado ningún resultado de la estrategia, tampoco en la prueba final (2022-2025); de esos años solo se ha mirado la calidad.
+- **Código:** `qr.options.spy_eod`, `qr.studies.e038_spy_chain_quality`, `config/options_spy.yaml`. Tests: `tests/test_spy_eod.py`. Informe: [`reports/e038_spy_chain_quality.md`](reports/e038_spy_chain_quality.md).
+- **Datos:** los dos SHA-256 coinciden con los del encargo. 24.681.665 filas, ninguna borrada: cada una lleva su motivo. Válidas el 91,1 %; casi todo lo marcado es bid = 0 (7,1 %) u horquilla ancha (1,7 %). El subyacente coincide con Yahoo en las 4.517 sesiones (diferencia máxima 11 pb) y en las fechas de dividendo.
+- **Problemas nuevos:**
+  1. Los vencimientos hasta principios de 2015 están fechados en sábado. El plazo se cuenta hasta el último día en que se puede operar.
+  2. El 2024-01-15 fue festivo y tiene dos filas inventadas.
+  3. `in_the_money` es falso en todas las filas menos una, en todos los años.
+  4. Contratos con el strike mal escrito, por ejemplo 450 por 45 en 2008 y 4898 en 2021. Los detectan las cotas de arbitraje.
+  5. `mark` falla en 2008-2010 (87 %, 91 % y 29 % de las filas); después casi nunca.
+- **Umbrales** (horquilla 25 % con mínimo de 0,10 $; desajuste de 50 pb; horquilla cerca del dinero del 5 %): elegidos al ver las distribuciones de calidad, sin mirar resultados. Marcar un día no autoriza a saltarse una salida cara en el backtest: eso escondería costes.
+- **Corregido al verificar:** la primera cota de arbitraje usaba solo el spot implícito y marcaba de más en otoño de 2012, porque el dividendo de diciembre fue mayor de lo normal. Ahora la cotización tiene que incumplir con el cierre y con el implícito.
+- **Límite:** el spot implícito trata la put americana como europea. El sesgo se mide en la fase 2. La causa de los desajustes no está demostrada: el desfase entre las 16:00 y las 16:15 no los explica en general (el signo coincide con la apertura siguiente solo en el 55 % de los casos).
+- **Siguiente paso, cuando fran diga:** fase 2, valoración.
