@@ -47,12 +47,12 @@ def _vega(S, K, T, r, sigma, q):
 
 
 def iv_european(price, S, K, T, r, q=0.0, kind="call", tol=1e-12, max_iter=100, min_time_value=1e-6):
-    """IV europea vectorizada. ``kind`` puede ser un str o un array de 'call'/'put'.
+    """IV europea vectorizada, también en ``r`` y ``q``. ``kind`` puede ser un str o un array de 'call'/'put'.
 
     Si el valor temporal (precio - cota inferior) es < min_time_value, la IV no es
     identificable (cualquier σ pequeña da el mismo precio hasta el redondeo): NaN.
     """
-    price, S, K, T = np.broadcast_arrays(*(np.asarray(v, float) for v in (price, S, K, T)))
+    price, S, K, T, r, q = np.broadcast_arrays(*(np.asarray(v, float) for v in (price, S, K, T, r, q)))
     kinds = np.broadcast_to(np.asarray(kind), price.shape)
     is_call = kinds == "call"
     out = np.full(price.shape, np.nan)
@@ -66,33 +66,38 @@ def iv_european(price, S, K, T, r, q=0.0, kind="call", tol=1e-12, max_iter=100, 
         return out[()] if out.ndim == 0 else out
 
     p, s_, k_, t_, c_ = price[ok], S[ok], K[ok], T[ok], is_call[ok]
+    r, q = r[ok], q[ok]
 
-    def f(sig):
-        call = bs_price(s_, k_, t_, r, sig, q, "call")
+    def f(sig, i):
+        call = bs_price(s_[i], k_[i], t_[i], r[i], sig, q[i], "call")
         # paridad put-call para no evaluar dos veces
-        put = call - s_ * np.exp(-q * t_) + k_ * np.exp(-r * t_)
-        return np.where(c_, call, put) - p
+        put = call - s_[i] * np.exp(-q[i] * t_[i]) + k_[i] * np.exp(-r[i] * t_[i])
+        return np.where(c_[i], call, put) - p[i]
 
     lo = np.full(p.shape, SIGMA_LO)
     hi = np.full(p.shape, SIGMA_HI)
     # arranque de Brenner-Subrahmanyam (ATM), recortado al intervalo
     sig = np.clip(np.sqrt(2 * np.pi / t_) * p / s_, 0.05, 2.0)
-    done = np.zeros(p.shape, bool)
+    todo = np.arange(p.size)  # solo se itera sobre lo que falta por converger
     for _ in range(max_iter):
-        err = f(sig)
-        done |= np.abs(err) < tol * np.maximum(1.0, p)
-        if done.all():
+        x = sig[todo]
+        err = f(x, todo)
+        keep = np.abs(err) >= tol * np.maximum(1.0, p[todo])
+        todo, x, err = todo[keep], x[keep], err[keep]
+        if not todo.size:
             break
-        hi = np.where(err > 0, sig, hi)
-        lo = np.where(err < 0, sig, lo)
-        v = _vega(s_, k_, t_, r, sig, q)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            newton = sig - err / v
-        bad = ~np.isfinite(newton) | (newton <= lo) | (newton >= hi)
-        new = np.where(bad, 0.5 * (lo + hi), newton)
-        done |= np.abs(new - sig) < 1e-14
-        sig = np.where(done, sig, new)
-    sig = np.where(done, sig, np.nan)
+        hi[todo] = np.where(err > 0, x, hi[todo])
+        lo[todo] = np.where(err < 0, x, lo[todo])
+        v = _vega(s_[todo], k_[todo], t_[todo], r[todo], x, q[todo])
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            newton = x - err / v
+        a, b = lo[todo], hi[todo]
+        bad = ~np.isfinite(newton) | (newton <= a) | (newton >= b)
+        new = np.where(bad, 0.5 * (a + b), newton)
+        moved = np.abs(new - x) >= 1e-14
+        sig[todo[moved]] = new[moved]
+        todo = todo[moved]
+    sig[todo] = np.nan
     out[ok] = sig
     return out[()] if out.ndim == 0 else out
 
