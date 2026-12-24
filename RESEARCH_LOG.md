@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 124 tras [037] (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 125 tras la regla base de [038] (124 tras [037]) (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -946,3 +946,18 @@ Herramientas y descripción de datos: **N no cambia (124)**. Ningún resultado d
 - **Puts:** el sesgo del forward y de la IV es pequeño a 25-45 días (percentil 95: 4 pb y 0,13 puntos).
 - **Consecuencia para la fase 3:** la regla base elige strikes por precio, no por delta, y ejecuta a bid/ask, así que este error no toca sus resultados. Sí afecta a la delta media de la referencia (poco) y hace necesaria la regla de cerrar antes del dividendo.
 - **Siguiente paso, cuando fran diga:** fase 3, backtest con 2008-2018.
+
+### [038] Bull call spread en SPY, fase 3: regla base — PRE-REGISTRO — 2026-12-24
+Escrito y commiteado antes de ejecutar el motor con datos reales. Regla, muestras y costes fijados por fran; parámetros en `config/bull_call_spread.yaml`. **1 prueba → N = 125.** Solo se ejecuta 2008-2018; validación y prueba final están bloqueadas en el código (`open_sample`).
+- **Hipótesis económica:** un bull call spread es una apuesta alcista con prima. Gana si SPY sube más de lo que descuenta la opción comprada, y la opción vendida financia parte de la volatilidad implícita, que de media está cara ([026]). La prima de la bolsa la cobra igual quien tiene SPY. Para aportar algo, la financiación de la pata vendida tendría que superar lo que se paga de más en la comprada, más cuatro medias horquillas y cuatro comisiones. La call al 3 % suele tener menos IV que la del dinero (skew), así que se compra vol cara y se vende barata: en contra.
+- **Predicción:** beneficio pequeño antes de costes, por la prima de la bolsa, y Sharpe por debajo del de SPY. Aciertos entre el 45 % y el 60 %. La comparación que decide (misma delta media) es de la fase 4.
+- **Interpretaciones fijadas aquí, porque el encargo no las cierra:**
+  1. El plazo se cuenta hasta la última sesión operable. Empate a 35 días: el vencimiento más corto.
+  2. Vencimiento y strikes salen de la cadena de t, solo entre cotizaciones válidas. El número de contratos se calcula en t+1 con el débito que se paga: riesgo = débito + comisiones de ida y vuelta ≤ 2 % del capital.
+  3. «50 % del beneficio máximo»: valor de liquidación (bid de la comprada − ask de la vendida) menos débito ≥ 0,5 × (ancho − débito), sin contar comisiones. Se ve en t y se ejecuta en t+1.
+  4. «7 días»: se cierra en la primera sesión con 7 días o menos. La fecha se conoce de antemano, así que no hay que esperar otro día.
+  5. Si el primer día del mes hay posición abierta, ese mes no se entra.
+  6. Dividendo: si la condición se cumple dos sesiones antes de la fecha ex, se cierra en la víspera. Si solo se cumple en la víspera, se supone asignación.
+  7. Falta de cotización: no existe, está cruzada o viola el arbitraje, o no hay bid para vender. Una horquilla ancha se paga. Las dos patas se ejecutan siempre el mismo día; la entrada se cancela tras 5 sesiones.
+  8. La posición se valora cada día a precio de liquidación. La liquidez cobra DGS3MO.
+- **Datos:** no se excluye ningún día anómalo; se ejecuta con lo que hubiera.
