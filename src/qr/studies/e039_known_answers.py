@@ -82,7 +82,7 @@ def exogenous(sig: pd.DataFrame):
 
 def audit(strategy, prices, bench_prices=None, n_trials=N_GLOBAL, cost_bps=COST, n_boot=500, seed=0) -> dict:
     try:
-        assert_no_lookahead(strategy, prices)
+        assert_no_lookahead(strategy, prices, n_cuts=5)  # el valor por defecto al ejecutar el estudio
         clean = True
     except LookAheadError:
         clean = False

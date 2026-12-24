@@ -719,3 +719,30 @@ Commiteado antes de ejecutar. Solo se ha depurado el código con 2 mundos por ca
 - **Diagnóstico, sin criterio:** potencia con Sharpe verdadero de 0,5 a 2. Espero que con N = 124 haga falta ~1,5 para aceptar la mayoría de las veces.
 - **Hueco ya visto al leer el código:** `run_idea` (la fábrica) no llama a `assert_no_lookahead`. Se corrige en esta misma rama.
 - **Si algo falla:** se informa. No se cambia el criterio del proyecto (DSR e IC) sin que lo decida fran.
+
+### [039] Batería de casos de respuesta conocida — RESULTADO — 2026-12-24
+Pre-registro en `10c64aa`. Tablas: [`reports/e039_known_answers.md`](reports/e039_known_answers.md). **N sigue en 124.**
+
+| Caso | Respuesta correcta | Aceptada en | Criterio |
+|---|---|---|---|
+| Ruido; beta ×1,5; mejor de 124 al azar; costes que anulan la ventaja | rechazar | 0 % en los cuatro | ✓ |
+| Look-ahead de t+2; normalización con toda la muestra | rechazar | 0 %; las caza la integridad | ✓ |
+| Ventaja estable, Sharpe 2 | aceptar | 98 % | ✓ |
+| **Ventaja muerta** (Sharpe 4 cinco años, 0 los diez siguientes) | rechazar | **40,5 %** | ✗ |
+| **Cola no vista** (Sharpe verdadero 0) | rechazar | **34 %** | ✗ |
+
+- **Acierta 7 de 9 casos.** Calibración correcta: 4,6 % de falsos positivos del PSR al 5 %; el IC de ΔSharpe declara ganadora el 1,75 % de las veces (nominal 2,5 %).
+- **La integridad es imprescindible:** el look-ahead de t+2 supera las estadísticas en el 100 % de los mundos.
+- **Fallo 1, ventaja muerta:** el veredicto resume 15 años en un número y no mira cuándo se ganó. Hasta ahora se ha mirado a mano (p. ej. en [037], 2024+ por separado).
+- **Fallo 2, cola no vista:** no se arregla con más estadística sobre la misma muestra. Afecta a cualquier venta de opciones: exige un escenario de estrés impuesto, no estimado.
+- **Potencia (diagnóstico), con N = 124 y 15 años:**
+
+| Sharpe neto verdadero | 0,5 | 0,75 | 1,0 | 1,25 | 1,5 | 2,0 |
+|---|---|---|---|---|---|---|
+| Aceptada | 0,5 % | 7,5 % | 26 % | 55 % | 78,5 % | 98 % |
+
+- **Lectura:** el filtro casi no deja pasar suerte, a costa de rechazar 3 de cada 4 ventajas con Sharpe verdadero 1. "NO PASA" significa "no demostrado", no "no funciona". Vale para señales largo/corto poco correlacionadas con el mercado; para una regla larga en SPY la comparación pareada tiene otra potencia.
+- **Arreglado:** (1) `run_idea` pasa ahora la puerta de integridad antes de calcular nada, cortando también OHLC y tipos; las 8 estrategias registradas la superan con datos sintéticos, incluidas las 4 ya ejecutadas ([009]-[012]). (2) `assert_no_lookahead` usaba 5 cortes: una fuga de fin de mes se le escapaba el 79 % de las veces; con 60, el 7 %.
+- **Límites:** mundos simulados con parámetros elegidos por mí; los dos porcentajes de fallo dependen de ellos. Los estudios fuera de la fábrica siguen sin puerta automática: dependen de que cada uno llame a la comprobación.
+- **Predicciones:** acertadas las nueve; la potencia a Sharpe 1,5 salió como se esperaba.
+- **Pendiente de fran (cambia el criterio, no se ha tocado):** añadir al veredicto una comprobación de estabilidad, por ejemplo exigir Sharpe > 0 en el último tercio de la muestra, y un estrés obligatorio para estrategias que vendan opciones.

@@ -1,12 +1,15 @@
 import subprocess
 import textwrap
 
+import numpy as np
 import pandas as pd
 import pytest
 
+from qr.backtest.checks import LookAheadError
 from qr.data import build_rf_store, build_store
 from qr.factory import Ledger, load_idea, run_idea
-from qr.factory.runner import NotPreregisteredError
+from qr.factory.registry import STRATEGIES, Context
+from qr.factory.runner import NotPreregisteredError, check_integrity
 from tests.test_data import synth
 
 IDEA = textwrap.dedent("""
@@ -91,3 +94,45 @@ def test_run_and_ledger_counts(repo):
 def test_real_ledger_seed():
     from qr.data.store import ROOT
     assert Ledger(ROOT / "ideas" / "trials.csv").n_global() == 18
+
+
+def _peek_ctx(ctx):
+    """Lee el futuro por el contexto: cortar solo los precios no lo detecta."""
+    c = ctx.ohlc["close"]["SPY"]
+    return lambda px: (c.shift(-2) > c).astype(float).reindex(px.index).to_frame("SPY")
+
+
+def _peek_month_end(ctx):
+    """Señal en el último día del mes sin calendario: solo se sabe viendo el día siguiente."""
+    def f(px):
+        per = px.index.to_period("M")
+        last = np.r_[per[1:] != per[:-1], False]
+        return pd.DataFrame({"SPY": np.where(last, 1.0, 0.0)}, index=px.index)
+    return f
+
+
+@pytest.mark.parametrize("fn", [_peek_ctx, _peek_month_end])
+def test_factory_rejects_lookahead_before_any_result(repo, monkeypatch, fn):
+    root, data = repo
+    monkeypatch.setitem(STRATEGIES, "peek", fn)
+    p = root / "ideas" / "902.yaml"
+    p.write_text(IDEA.replace('"900"', '"902"').replace("strategy: vol_target", "strategy: peek")
+                 .replace("params: {target: 0.15}\n", "").replace("grid: {lookback: [20, 60]}\n", "")
+                 .replace("walk_forward: {train_years: 3, test_years: 1}", ""))
+    git(root, "add", ".")
+    git(root, "commit", "-qm", "prereg")
+    with pytest.raises(LookAheadError):
+        run_idea(p, data, root, n_boot=50, verbose=False)
+    assert not (root / "experiments").exists() and not (root / "ideas" / "trials.csv").exists()
+
+
+@pytest.mark.parametrize("name,params", [
+    ("vol_target", {"target": 0.15, "lookback": 20}), ("sma_cross", {"use_adx": True, "fast": 20, "slow": 50}),
+    ("turn_of_month", {}), ("xs_momentum", {"formation": "6-0"}), ("rsi_bollinger", {}),
+    ("dual_momentum", {"safe": "TLT"}), ("tsmom", {}), ("defensive_portfolio", {})])
+def test_registered_strategies_pass_integrity(name, params):
+    raw = synth(tickers=("SPY", "TLT", "GLD", "EFA"), start="2015-01-02", end="2020-12-31", seed=3)
+    px = raw.pivot(index="date", columns="ticker", values="adj_close")
+    ohlc = {f: raw.pivot(index="date", columns="ticker", values=f) for f in ("open", "high", "low", "close")}
+    ctx = Context(ohlc=ohlc, extra={"rf_annual": pd.Series(0.01, index=px.index)})
+    check_integrity(name, ctx, [params], px, n_cuts=25)
