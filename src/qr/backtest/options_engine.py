@@ -105,10 +105,9 @@ class Market:
         """chains: d, expiration, last_trade, dte, strike, type, bid, ask, motivos, delta. und: índice d; close, div, r."""
         self.und = und.sort_index()
         self.days = self.und.index
-        c = chains.sort_values(["d", "expiration", "type", "strike"], ignore_index=True)
-        self._chain = {d: g for d, g in c.groupby("d", sort=False)}
-        self._quotes = {k: g.set_index("d")[["bid", "ask", "motivos", "delta"]]
-                        for k, g in c.groupby(["expiration", "type", "strike"], sort=False)}
+        self._c = chains.sort_values(["d", "expiration", "type", "strike"], ignore_index=True)
+        self._by_day = self._c.groupby("d", sort=False).indices
+        self._quotes: dict = {}
 
     @classmethod
     def load(cls, folder: Path, start: str, end: str, types=("call", "put"), max_dte: int = 60) -> Market:
@@ -129,11 +128,17 @@ class Market:
         return cls(c, u.set_index("d"))
 
     def chain(self, d) -> pd.DataFrame | None:
-        return self._chain.get(d)
+        ix = self._by_day.get(d)
+        return None if ix is None else self._c.iloc[ix]
 
-    def quote(self, d, key):
-        q = self._quotes.get(key)
-        return q.loc[d] if q is not None and d in q.index else None
+    def quote(self, d, key) -> dict | None:
+        """Cotización de un contrato (vencimiento, tipo, strike) en d, o None si no existe."""
+        if (d, key) not in self._quotes:
+            c = self.chain(d)
+            if c is not None:
+                c = c[(c["expiration"] == key[0]) & (c["type"] == key[1]) & (c["strike"] == key[2])]
+            self._quotes[d, key] = None if c is None or c.empty else c.iloc[0].to_dict()
+        return self._quotes[d, key]
 
 
 def open_sample(cfg: dict, name: str) -> tuple[str, str]:

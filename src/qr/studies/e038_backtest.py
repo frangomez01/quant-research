@@ -5,6 +5,7 @@ SPY comprado y mantenido como contexto.
 """
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -63,12 +64,51 @@ def buy_and_hold(mkt: Market, rf: pd.Series) -> dict:
     return {k: s[k] for k in ("cagr", "vol", "sharpe", "sortino", "max_dd")} | {"peor_mes": float(m.min())}
 
 
+def _p(x: float, d: int = 1) -> str:
+    return f"{100 * x:.{d}f} %".replace(".", ",").replace("-", "−")
+
+
+def _n(x: float, d: int = 2) -> str:
+    return f"{x:,.{d}f}".translate(str.maketrans(",.-", ".,−"))
+
+
+def to_markdown(r: dict, sample: str) -> str:
+    cols = {"Regla base": r["base"], "A precio medio": r["a_precio_medio"], "Con tasas de bolsa": r["con_tasas_de_bolsa"],
+            "SPY con dividendos": r["spy"]}
+    rows = [("CAGR", "cagr", _p), ("Volatilidad", "vol", _p), ("Sharpe", "sharpe", _n), ("Sortino", "sortino", _n),
+            ("Caída máxima", "max_dd", _p), ("Peor mes", "peor_mes", _p), ("Operaciones", "operaciones", lambda x: str(x)),
+            ("Aciertos", "aciertos", _p), ("Ganancia media ($)", "ganancia_media", lambda x: _n(x, 0)),
+            ("Pérdida media ($)", "perdida_media", lambda x: _n(x, 0)), ("Resultado total ($)", "pnl_total", lambda x: _n(x, 0)),
+            ("Delta media sobre el capital", "delta_media", _n)]
+    c = r["costes"]
+    L = [f"# [038] Fase 3: regla base, {sample} ({r['muestra'][0]} a {r['muestra'][1]})", "",
+         "Generado por `scripts/e038_backtest.py`. Reglas en `config/bull_call_spread.yaml` y pre-registro en el RESEARCH_LOG.",
+         "", "| | " + " | ".join(cols) + " |", "|" + "---|" * (len(cols) + 1)]
+    L += ["| " + name + " | " + " | ".join(f(v[k]) if k in v else "—" for v in cols.values()) + " |" for name, k, f in rows]
+    L += ["", f"Solo liquidez: CAGR {_p(r['liquidez_cagr'], 2)}. «Con tasas de bolsa» añade {_n(EXCHANGE_FEE)} $ por contrato.", "",
+          "## Costes, en las mismas operaciones", "",
+          "| Concepto | $ | Media sobre el riesgo |", "|---|---|---|",
+          f"| Resultado bruto a precio medio | {_n(c['pnl_bruto_a_medio'], 0)} | |",
+          f"| Horquilla | −{_n(c['horquilla_usd'], 0)} | {_p(c['horquilla_sobre_riesgo'])} |",
+          f"| Comisiones y tasas | −{_n(c['comisiones_usd'], 0)} | {_p(c['comisiones_sobre_riesgo'])} |",
+          f"| Resultado neto | {_n(r['base']['pnl_total'], 0)} | {_p(r['base']['retorno_riesgo_medio'])} |", "",
+          "## Por año", "", "Las operaciones se asignan al año de la señal; el retorno es el de la cuenta, con intereses.", "",
+          "| Año | Operaciones | Aciertos | Resultado ($) | Retorno |", "|---|---|---|---|---|"]
+    L += [f"| {y['ano']} | {y['operaciones']:.0f} | {_p(y['aciertos'], 0)} | {_n(y['pnl'], 0)} | {_p(y['retorno'])} |"
+          for y in r["por_ano"]]
+    L += ["", "## Salidas", "", "| Motivo | Operaciones | Resultado ($) | Media ($) |", "|---|---|---|---|"]
+    L += [f"| {x['motivo']} | {x['size']} | {_n(x['sum'], 0)} | {_n(x['mean'], 0)} |" for x in r["salidas"]]
+    L += ["", "## Fechas de entrada e incidencias", "", "| Resultado | Veces |", "|---|---|"]
+    L += [f"| {k} | {v} |" for k, v in {**r["fechas_de_entrada"], **r["eventos"]}.items()]
+    return "\n".join(L) + "\n"
+
+
 def run(sample: str = "desarrollo", reports_dir: Path = REPORTS_DIR) -> dict:
     cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     mkt = load_market(cfg, sample)
     rules = Rules.from_config(cfg)
     base = run_options(mkt, rules)
-    worse = json.loads(json.dumps(cfg))
+    worse = copy.deepcopy(cfg)
     worse["costes"]["tasas_por_contrato"] += EXCHANGE_FEE
     t = base.trades
     y = t.groupby(t["senal"].dt.year)["pnl"].agg(["size", "sum", lambda x: (x > 0).mean()])
@@ -87,6 +127,8 @@ def run(sample: str = "desarrollo", reports_dir: Path = REPORTS_DIR) -> dict:
          "por_ano": y.reset_index(names="ano").to_dict("records")}
     (reports_dir / f"e038_backtest_{sample}.json").write_text(
         json.dumps(r, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
-    t.assign(strikes=t["strikes"].map(lambda k: "/".join(f"{x:g}" for x in k))).round(6).to_csv(
-        reports_dir / f"e038_operaciones_{sample}.csv", index=False)
+    (reports_dir / f"e038_backtest_{sample}.md").write_text(to_markdown(r, sample), encoding="utf-8")
+    num = t.select_dtypes("number").columns
+    names = t["strikes"].map(lambda k: "/".join(f"{x:g}" for x in k))
+    t.assign(**t[num].round(6), strikes=names).to_csv(reports_dir / f"e038_operaciones_{sample}.csv", index=False)
     return r | {"_res": base}

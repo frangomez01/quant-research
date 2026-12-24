@@ -961,3 +961,26 @@ Escrito y commiteado antes de ejecutar el motor con datos reales. Regla, muestra
   7. Falta de cotización: no existe, está cruzada o viola el arbitraje, o no hay bid para vender. Una horquilla ancha se paga. Las dos patas se ejecutan siempre el mismo día; la entrada se cancela tras 5 sesiones.
   8. La posición se valora cada día a precio de liquidación. La liquidez cobra DGS3MO.
 - **Datos:** no se excluye ningún día anómalo; se ejecuta con lo que hubiera.
+
+### [038] Bull call spread en SPY, fase 3: regla base — RESULTADO, desarrollo 2008-2018 — 2026-12-24
+Pre-registro en `25d5d87`. Código: `qr.backtest.options_engine`, `qr.studies.e038_backtest`. Tests: `tests/test_options_engine.py` (19). Informe: [`reports/e038_backtest_desarrollo.md`](reports/e038_backtest_desarrollo.md); operaciones en `reports/e038_operaciones_desarrollo.csv`. **N = 125.** Validación y prueba final sin abrir.
+
+| 2008-2018 | CAGR | Vol. | Sharpe | MaxDD | Peor mes |
+|---|---|---|---|---|---|
+| Regla base | 0,6 % | 4,4 % | 0,05 | −14,3 % | −2,0 % |
+| La misma a precio medio (no operable) | 1,5 % | 4,3 % | 0,26 | −12,6 % | −1,9 % |
+| SPY con dividendos | 7,3 % | 20,1 % | 0,43 | −51,9 % | −16,5 % |
+| Solo liquidez | 0,5 % | — | — | — | — |
+
+- **Resultado:** 93 operaciones, 60 % de aciertos, ganancia media de 1.016 $ y pérdida media de 1.504 $. Gana 1.289 $ en 11 años sobre 100.000 $. Por operación, +1,2 % del riesgo con error estándar de 7,6 %: no se distingue de cero.
+- **Costes:** a precio medio y sin comisiones, las mismas operaciones ganan 13.365 $. La horquilla se lleva 9.935 $ y las comisiones 2.141 $: el 90 %. Con 0,55 $ más por contrato de tasas de bolsa (caso adverso) el total es negativo.
+- **Ni sin costes gana a SPY:** 0,26 frente a 0,43 de Sharpe. SPY con una delta fija más liquidez tiene casi el mismo Sharpe que SPY, porque la liquidez no lo cambia; así que la referencia importante de la fase 4 rondará 0,43. Con esta muestra la regla parte muy por detrás.
+- **Predicción:** acertada en el signo y en quedar por debajo de SPY; los aciertos quedan justo por encima del rango (60,2 % frente a 45-60 %).
+- **Verificación:** 90 de las 90 operaciones cerradas en mercado coinciden al céntimo con una reimplementación que lee los precios del fichero original. Las otras 3 no tienen precio de salida: 2 vencieron sin valor y 1 seguía abierta al acabar 2018.
+- **Detalles de la ejecución:**
+  - 27 meses sin vencimiento a 25-45 días, 11 con la posición anterior abierta y 1 (diciembre de 2008) sin strikes cerca del dinero. No hubo cierres por dividendo ni asignaciones.
+  - En junio de 2012 y octubre de 2018 dos spreads se quedaron sin bid y se dejaron vencer. El de 2018 bloqueó la entrada de noviembre.
+  - Cerrar por plazo un spread sin valor puede costar 1-2 céntimos: una pérdida pasa del riesgo calculado en un 0,5 %.
+  - 4 operaciones se ejecutan en días marcados como anómalos y suman +1.992 $: sin ellas el total sería negativo.
+- **¿Es fiable?** El cálculo sí. La muestra es pequeña y solo hay 25 operaciones en 2008-2012.
+- **Siguiente paso, cuando fran diga:** fase 4 (referencias, rejilla, bootstrap y validación 2019-2021).
