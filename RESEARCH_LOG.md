@@ -984,3 +984,19 @@ Pre-registro en `25d5d87`. Código: `qr.backtest.options_engine`, `qr.studies.e0
   - 4 operaciones se ejecutan en días marcados como anómalos y suman +1.992 $: sin ellas el total sería negativo.
 - **¿Es fiable?** El cálculo sí. La muestra es pequeña y solo hay 25 operaciones en 2008-2012.
 - **Siguiente paso, cuando fran diga:** fase 4 (referencias, rejilla, bootstrap y validación 2019-2021).
+
+### [038] Bull call spread en SPY: comparación con SPY a la misma delta y VEREDICTO — 2026-12-24 — **DESCARTADA**
+fran aprueba cerrar con esta única comparación en 2008-2018, en lugar de la fase 4 completa: sin rejilla, sin riesgo de ruina y sin abrir la validación. Criterio acordado antes de calcularla: descartada si su Sharpe no supera al de la referencia. No añade pruebas: **N = 125.**
+
+| 2008-2018 | CAGR | Vol. | Sharpe | MaxDD | ΔSharpe de la regla [IC95 %] |
+|---|---|---|---|---|---|
+| Regla base | 0,6 % | 4,4 % | 0,05 | −14,3 % | |
+| SPY con su delta media (28 %) + liquidez | 2,6 % | 5,3 % | 0,43 | −16,6 % | −0,38 [−0,95; 0,15] |
+| SPY con su delta de cada día + liquidez (diagnóstico) | 2,0 % | 4,5 % | 0,36 | −12,8 % | −0,31 [−0,47; −0,16] |
+
+- **Veredicto:** pierde. Frente a la delta media, la diferencia es grande pero el intervalo incluye 0, porque la referencia también está expuesta cuando la regla no lo está. Frente a la delta de cada día (correlación 0,93), que solo deja lo que añade la opción, el intervalo entero es negativo.
+- **De dónde sale la pérdida:** el spread rinde 1,4 puntos al año menos que SPY con su delta diaria. Horquilla y comisiones son 1,1 puntos; el resto no se puede separar del ruido con 93 operaciones.
+- **A su favor:** el peor mes es menor (−2,0 % frente a −4,5 %), por el riesgo definido. No compensa: la misma suavidad se consigue con menos SPY.
+- **Alcance:** se descarta esta regla (mensual, en el dinero / +3 %, ~35 días, 50 % o 7 días), no todos los spreads. No se han probado variantes, así que no se sabe si otra configuración iría mejor.
+- **Datos sin usar para estructuras de opciones:** 2019-2021 y 2022-2025 siguen bloqueados en `config/bull_call_spread.yaml`.
+- **Queda reutilizable:** cadenas marcadas (`qr.options.spy_eod`), IV y griegas (`qr.options.spy_iv`) y motor por patas (`qr.backtest.options_engine`). Los datos son de cierre diario: no sirven para estrategias intradía.

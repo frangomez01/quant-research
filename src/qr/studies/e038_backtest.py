@@ -13,10 +13,12 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from qr.backtest.engine import run_backtest
 from qr.backtest.metrics import summary
 from qr.backtest.options_engine import Market, OptionsResult, Rules, open_sample, run_options
 from qr.data.store import DATA_DIR
 from qr.options.spy_eod import ROOT, load_config
+from qr.validation import bootstrap_sharpe_diff
 
 REPORTS_DIR = DATA_DIR.parent / "reports"
 CONFIG = ROOT / "config" / "bull_call_spread.yaml"
@@ -64,6 +66,33 @@ def buy_and_hold(mkt: Market, rf: pd.Series) -> dict:
     return {k: s[k] for k in ("cagr", "vol", "sharpe", "sortino", "max_dd")} | {"peor_mes": float(m.min())}
 
 
+def versus_same_delta(res: OptionsResult, mkt: Market, cost_bps: float = 3.0, n_boot: int = 10_000) -> dict:
+    """La regla frente a SPY con su misma delta media y el resto en liquidez, reajustado cada mes.
+
+    La delta media se conoce solo al final: no es una estrategia, es la referencia que quita la exposición
+    al mercado. `delta_diaria` usa la delta de la víspera de cada día y separa además cuándo estuvo expuesta.
+    """
+    px = mkt.und[["adj_close"]].rename(columns={"adj_close": "SPY"})
+    first = px.index.to_series().dt.month.diff().ne(0)
+    w = float(res.delta.mean())
+    tg = pd.DataFrame({"SPY": np.where(first, w, np.nan)}, index=px.index)
+    fixed = run_backtest(px, tg, cost_bps, rf_annual=None, delay=0)
+    # el motor de opciones remunera la liquidez con res.rf: se usa la misma serie, no la del motor de pesos
+    ref = fixed.returns + (1 - fixed.weights["SPY"].shift(1).fillna(w)) * res.rf.iloc[1:]
+    daily = res.delta.ffill().shift(1).iloc[1:]
+    dyn = daily * px["SPY"].pct_change().iloc[1:] + (1 - daily) * res.rf.iloc[1:]
+    out = {"delta_media": w}
+    for name, r in (("delta_media_fija", ref), ("delta_diaria", dyn)):
+        s = summary(r, 252, rf=res.rf)
+        m = (1 + r).groupby(r.index.to_period("M")).prod() - 1
+        ex_a, ex_b = res.returns - res.rf.iloc[1:], r - res.rf.iloc[1:]
+        d = ex_a - ex_b
+        out[name] = {k: s[k] for k in ("cagr", "vol", "sharpe", "sortino", "max_dd")} | {
+            "peor_mes": float(m.min()), "delta_sharpe": bootstrap_sharpe_diff(ex_a, ex_b, n_boot=n_boot),
+            "diferencia_anual": float(252 * d.mean()), "correlacion": float(ex_a.corr(ex_b))}
+    return out
+
+
 def _p(x: float, d: int = 1) -> str:
     return f"{100 * x:.{d}f} %".replace(".", ",").replace("-", "−")
 
@@ -74,7 +103,8 @@ def _n(x: float, d: int = 2) -> str:
 
 def to_markdown(r: dict, sample: str) -> str:
     cols = {"Regla base": r["base"], "A precio medio": r["a_precio_medio"], "Con tasas de bolsa": r["con_tasas_de_bolsa"],
-            "SPY con dividendos": r["spy"]}
+            "SPY con dividendos": r["spy"], "SPY a la misma delta media": r["misma_delta"]["delta_media_fija"],
+            "SPY a la delta de cada día": r["misma_delta"]["delta_diaria"]}
     rows = [("CAGR", "cagr", _p), ("Volatilidad", "vol", _p), ("Sharpe", "sharpe", _n), ("Sortino", "sortino", _n),
             ("Caída máxima", "max_dd", _p), ("Peor mes", "peor_mes", _p), ("Operaciones", "operaciones", lambda x: str(x)),
             ("Aciertos", "aciertos", _p), ("Ganancia media ($)", "ganancia_media", lambda x: _n(x, 0)),
@@ -120,6 +150,7 @@ def run(sample: str = "desarrollo", reports_dir: Path = REPORTS_DIR) -> dict:
          "a_precio_medio": metrics(run_options(mkt, Rules.from_config(cfg, price="medio"))),
          "con_tasas_de_bolsa": metrics(run_options(mkt, Rules.from_config(worse))),
          "costes": spread_cost(t), "spy": buy_and_hold(mkt, base.rf),
+         "misma_delta": versus_same_delta(base, mkt),
          "liquidez_cagr": float((1 + base.rf.iloc[1:]).prod() ** (252 / (len(base.rf) - 1)) - 1),
          "fechas_de_entrada": base.months["resultado"].value_counts().to_dict(),
          "salidas": t.groupby("motivo")["pnl"].agg(["size", "sum", "mean"]).reset_index().to_dict("records"),

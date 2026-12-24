@@ -195,3 +195,18 @@ def test_locked_sample_cannot_be_opened():
     assert open_sample(cfg, "a") == ("2008-01-02", "2018-12-31")
     with pytest.raises(LockedSample):
         open_sample(cfg, "b")
+
+
+def test_same_delta_reference_has_spy_sharpe():
+    from qr.backtest.metrics import sharpe
+    from qr.studies.e038_backtest import versus_same_delta
+
+    rng = np.random.default_rng(0)
+    path = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.01, len(DAYS))))
+    m = market(lambda i: path[i], r=0.02)
+    m.und["adj_close"] = m.und["close"]
+    res = run_options(m, rules())
+    out = versus_same_delta(res, m, cost_bps=0.0, n_boot=50)
+    spy = sharpe(m.und["close"].pct_change().iloc[1:], rf=res.rf)
+    assert out["delta_media_fija"]["sharpe"] == pytest.approx(spy, abs=0.05)
+    assert out["delta_media"] == pytest.approx(res.delta.mean())
