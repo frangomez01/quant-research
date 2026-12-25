@@ -14,8 +14,10 @@ Estados: **pendiente** (sin programar) · **en ajuste** · **a la espera de apro
 | 3 | Divergencia SMT SPY/QQQ en mínimos de 20 días | — | pendiente | 0 | Sin programar |
 | 4 | Compras de 2 o más directivos en 30 días (Form 4) | — | pendiente | 0 | Sin programar |
 | 5 | Candidata 1 ejecutada con put credit spreads | — | pendiente | 0 | Sin programar. La 1 quedó dudosa: no hay base para añadirle costes de opciones |
+| 6 | Bull call spread mensual en SPY | [038] | **descartada** | 1 | En 2008-2018, Sharpe 0,05 frente a 0,43 de SPY a la misma delta media. Los costes se llevan el 90 % del bruto. 2019-2025 sin abrir |
+| 7 | Put credit spread mensual en SPY | [040] | **descartada** | 1 | En 2008-2018, Sharpe 0,30 frente a 0,43 de SPY a la misma delta media, y peores caídas a igual volatilidad. Cumple 1 de 5 condiciones. 2019-2025 sin abrir |
 
-Variantes de esta tanda: 19. Total del proyecto: 124. Tablas: [ajuste, hasta 2015](reports/e037_ajuste.md), [validación 2016-2023](reports/e037_validacion_2016_2023.md) y [validación completa, 2016-2026](reports/e037_validacion_completa.md).
+Variantes de la tanda [037]: 19; de [038]: 1; de [040]: 1. Total del proyecto: 126. Tablas: [ajuste, hasta 2015](reports/e037_ajuste.md), [validación 2016-2023](reports/e037_validacion_2016_2023.md) y [validación completa, 2016-2026](reports/e037_validacion_completa.md).
 
 ## 1. IBS con tendencia [037a]
 - **Hipótesis:** en un mercado alcista, un cierre cerca del mínimo del día refleja venta forzada o con prisa (rebalanceo de ETF, coberturas). Quien compra aporta liquidez y cobra la reversión de los días siguientes. Pierde quien tiene que vender hoy.
@@ -29,6 +31,18 @@ Variantes de esta tanda: 19. Total del proyecto: 124. Tablas: [ajuste, hasta 201
 
 ## 1+2. Cartera conjunta [037c]
 80 % candidata 2 + 20 % candidata 1. Pesos fijados de antemano, sin optimizar.
+
+## 6. Bull call spread en SPY [038]
+- **Hipótesis:** la call vendida financia parte de la volatilidad implícita, que de media está cara.
+- **Reglas:** el primer día del mes, compra la call en el dinero y vende la de +3 %, a unos 35 días. Sale al 50 % del beneficio máximo o a 7 días. Riesgo del 2 % por operación.
+- **Control:** SPY con la misma delta media y el resto en letras.
+- **Informe:** [regla base, 2008-2018](reports/e038_backtest_desarrollo.md).
+
+## 7. Put credit spread en SPY [040]
+- **Hipótesis:** quien compra puts paga una prima por protegerse; quien las vende la cobra a cambio de perder en las caídas.
+- **Reglas:** a 35 días del vencimiento mensual, vende la put de delta −0,20 y compra la de −0,05. Sale a 7 días. Riesgo del 2 % por operación. [Ficha](ideas/options/040_put_credit_spread.md).
+- **Control:** SPY con la misma delta media y el resto en letras.
+- **Informe:** [desarrollo, 2008-2018](reports/e040_desarrollo.md).
 
 ## Pendientes (sin programar)
 - **3. Divergencia SMT SPY/QQQ en mínimos de 20 días.** Antecedente: la SMT intradía en NQ/ES se descartó en [033].

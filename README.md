@@ -67,6 +67,9 @@ python scripts/e002_engine.py                # [002] benchmarks por el motor (t+
 python scripts/e003_validation.py            # [003] IC, PSR/DSR, nula aleatoria sobre benchmarks
 python scripts/e004_baselines.py             # [004] vol targeting, TSMOM, SMA/ADX con walk-forward
 python scripts/e005_defensive_portfolio.py   # [005] cartera defensiva pre-registrada
+python scripts/e038_spy_chain_quality.py    # [038] cadenas de SPY 2008-2025: descarga (632 MB), hashes, marcas e informe
+python scripts/e038_pricing.py                # [038] IV y griegas recalculadas y error de cada método (después del anterior)
+python scripts/e038_backtest.py               # [038] bull call spread, regla base en 2008-2018
 python scripts/run_idea.py ideas/NNN.yaml    # fábrica (ver ideas/README.md)
 python scripts/run_idea.py --ranking
 

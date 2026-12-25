@@ -1,0 +1,33 @@
+# [038] Bull call spread en SPY. Regla base fijada por fran el 2026-12-24, antes de ver resultados.
+muestras:
+  desarrollo: [2008-01-02, 2018-12-31]
+  validacion: [2019-01-02, 2021-12-31]
+  prueba_final: [2022-01-03, 2025-12-12]
+muestras_abiertas: [desarrollo]       # el código se niega a cargar las demás
+
+estrategia:
+  nombre: bull_call_spread
+  patas:                              # lado: +1 compra, -1 vende. Strike por `moneyness` (K/S - 1) o por `delta`
+    - {tipo: call, lado: 1, moneyness: 0.00, dte: [25, 35, 45]}   # [mínimo, objetivo, máximo]
+    - {tipo: call, lado: -1, moneyness: 0.03, dte: [25, 35, 45]}
+  entrada: primer_dia_mes
+  salida:
+    fraccion_beneficio_max: 0.50
+    dte: 7
+  riesgo_por_operacion: 0.02          # pérdida máxima, comisiones incluidas, sobre el capital
+
+cuenta:
+  capital_inicial: 100000
+  multiplicador: 100
+
+ejecucion:
+  precio: bid_ask                     # o `medio`, solo para medir lo que cuesta la horquilla
+  max_espera_entrada: 5               # sesiones que se espera si falta una cotización al entrar
+
+costes:                               # IBKR Pro, por contrato y pata
+  comision: 0.65
+  comision_prima_baja: [[0.05, 0.25], [0.10, 0.50]]   # prima menor que x -> comisión
+  minimo_por_orden: 1.00              # por pata
+  tasas_por_contrato: 0.05            # OCC 0,025 + regulatorias, aproximado
+  tasa_sec_venta: 0.0000206
+  acciones_bps: 3.0                   # solo si hay asignación

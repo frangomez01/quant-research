@@ -1,0 +1,231 @@
+{
+ "muestra": [
+  "2008-01-02",
+  "2018-12-31"
+ ],
+ "base": {
+  "cagr": 0.005733555154515679,
+  "vol": 0.04400101032969476,
+  "sharpe": 0.045077696103731864,
+  "sortino": 0.06344649634153939,
+  "max_dd": -0.14329002776676691,
+  "peor_mes": -0.019758651503357427,
+  "peor_mes_fecha": "2015-03",
+  "operaciones": 93,
+  "delta_media": 0.27651861884162815,
+  "dias_en_posicion": 0.5225713253882268,
+  "capital_final": 106481.19819879075,
+  "aciertos": 0.6021505376344086,
+  "ganancia_media": 1016.472444275,
+  "perdida_media": -1503.6086048648647,
+  "pnl_total": 1288.9384993999995,
+  "retorno_riesgo_medio": 0.012237058462101854,
+  "retorno_riesgo_ee": 0.07573387896075416
+ },
+ "a_precio_medio": {
+  "cagr": 0.01496531601533757,
+  "vol": 0.043080819443227385,
+  "sharpe": 0.2571625631227481,
+  "sortino": 0.3696058217574877,
+  "max_dd": -0.12647427947803846,
+  "peor_mes": -0.019458363370747134,
+  "peor_mes_fecha": "2015-03",
+  "operaciones": 94,
+  "delta_media": 0.2842881407333875,
+  "dias_en_posicion": 0.5182376309136872,
+  "capital_final": 117722.8633753246,
+  "aciertos": 0.6063829787234043,
+  "ganancia_media": 1242.8693348070174,
+  "perdida_media": -1585.2463999054053,
+  "pnl_total": 12189.435287500011,
+  "retorno_riesgo_medio": 0.06917577096585036,
+  "retorno_riesgo_ee": 0.07834686050163511
+ },
+ "con_tasas_de_bolsa": {
+  "cagr": 0.003521542813905487,
+  "vol": 0.043559982425665764,
+  "sharpe": -0.005451702536473203,
+  "sortino": -0.007652809779778444,
+  "max_dd": -0.14926892284482596,
+  "peor_mes": -0.019776987726747852,
+  "peor_mes_fecha": "2016-01",
+  "operaciones": 93,
+  "delta_media": 0.275341464341098,
+  "dias_en_posicion": 0.5225713253882268,
+  "capital_final": 103936.82996197141,
+  "aciertos": 0.6021505376344086,
+  "ganancia_media": 969.2575296214285,
+  "perdida_media": -1498.7067412972976,
+  "pnl_total": -1173.7277692000002,
+  "retorno_riesgo_medio": 0.002017971757351373,
+  "retorno_riesgo_ee": 0.07488285443677686
+ },
+ "costes": {
+  "horquilla_usd": 9935.000000000005,
+  "comisiones_usd": 2141.0615006000003,
+  "horquilla_sobre_riesgo": 0.056301575732064714,
+  "comisiones_sobre_riesgo": 0.012150266326904,
+  "pnl_bruto_a_medio": 13365.000000000005
+ },
+ "spy": {
+  "cagr": 0.0729030398582069,
+  "vol": 0.20065770250374645,
+  "sharpe": 0.42748537222267424,
+  "sortino": 0.6029538220867279,
+  "max_dd": -0.51859544554106,
+  "peor_mes": -0.1651866223844578
+ },
+ "misma_delta": {
+  "delta_media": 0.27651861884162815,
+  "delta_media_fija": {
+   "cagr": 0.026430726615711553,
+   "vol": 0.05347277103251275,
+   "sharpe": 0.4265344546283312,
+   "sortino": 0.5953660401446437,
+   "max_dd": -0.16627224665176377,
+   "peor_mes": -0.04524280702029959,
+   "delta_sharpe": {
+    "diff": -0.38145675852459937,
+    "ci_low": -0.9461877145565667,
+    "ci_high": 0.15184991187030003,
+    "p_le_0": 0.9236,
+    "n_boot": 10000
+   },
+   "diferencia_anual": -0.020832060584771085,
+   "correlacion": 0.42267738175842395
+  },
+  "delta_diaria": {
+   "cagr": 0.01977793427154273,
+   "vol": 0.04463320761277709,
+   "sharpe": 0.35578443832530465,
+   "sortino": 0.46831046184272723,
+   "max_dd": -0.12843256082291943,
+   "peor_mes": -0.031005630811369644,
+   "delta_sharpe": {
+    "diff": -0.3107067422215728,
+    "ci_low": -0.46781879837009543,
+    "ci_high": -0.16165794202590916,
+    "p_le_0": 1.0,
+    "n_boot": 10000
+   },
+   "diferencia_anual": -0.013897954530339167,
+   "correlacion": 0.9348703623288711
+  }
+ },
+ "liquidez_cagr": 0.004713254489256524,
+ "fechas_de_entrada": {
+  "opera": 93,
+  "sin_vencimiento": 27,
+  "posicion_abierta": 11,
+  "patas_iguales": 1
+ },
+ "salidas": [
+  {
+   "motivo": "beneficio",
+   "size": 35,
+   "sum": 42852.050057399996,
+   "mean": 1224.3442873542856
+  },
+  {
+   "motivo": "fin_de_muestra",
+   "size": 1,
+   "sum": -1994.208034,
+   "mean": -1994.208034
+  },
+  {
+   "motivo": "plazo",
+   "size": 55,
+   "sum": -35680.6797104,
+   "mean": -648.7396310981818
+  },
+  {
+   "motivo": "vencimiento",
+   "size": 2,
+   "sum": -3888.2238135999996,
+   "mean": -1944.1119067999998
+  }
+ ],
+ "eventos": {
+  "sin_valoracion": 18,
+  "falta_cotizacion_salida": 13
+ },
+ "por_ano": [
+  {
+   "ano": 2008,
+   "operaciones": 6,
+   "pnl": -5249.088355,
+   "aciertos": 0.5,
+   "retorno": -0.03896074907409208
+  },
+  {
+   "ano": 2009,
+   "operaciones": 5,
+   "pnl": 1380.6397630000013,
+   "aciertos": 0.8,
+   "retorno": 0.015855843166991956
+  },
+  {
+   "ano": 2010,
+   "operaciones": 4,
+   "pnl": 2608.9603341999996,
+   "aciertos": 0.75,
+   "retorno": 0.0281011079596043
+  },
+  {
+   "ano": 2011,
+   "operaciones": 5,
+   "pnl": -3649.9830852,
+   "aciertos": 0.4,
+   "retorno": -0.035845027346940506
+  },
+  {
+   "ano": 2012,
+   "operaciones": 5,
+   "pnl": 2410.7480978,
+   "aciertos": 0.8,
+   "retorno": 0.025789291884267485
+  },
+  {
+   "ano": 2013,
+   "operaciones": 12,
+   "pnl": 8832.425002000002,
+   "aciertos": 0.8333333333333334,
+   "retorno": 0.08955280671754595
+  },
+  {
+   "ano": 2014,
+   "operaciones": 10,
+   "pnl": -2017.6460648000004,
+   "aciertos": 0.5,
+   "retorno": -0.01834161159690939
+  },
+  {
+   "ano": 2015,
+   "operaciones": 11,
+   "pnl": -9546.5085392,
+   "aciertos": 0.2727272727272727,
+   "retorno": -0.08905181187914168
+  },
+  {
+   "ano": 2016,
+   "operaciones": 12,
+   "pnl": -786.3903510000002,
+   "aciertos": 0.5,
+   "retorno": -0.005480482685042309
+  },
+  {
+   "ano": 2017,
+   "operaciones": 12,
+   "pnl": 5920.0375864,
+   "aciertos": 0.75,
+   "retorno": 0.07093929487718786
+  },
+  {
+   "ano": 2018,
+   "operaciones": 11,
+   "pnl": 1385.7441112000004,
+   "aciertos": 0.6363636363636364,
+   "retorno": 0.033661594345062884
+  }
+ ]
+}
