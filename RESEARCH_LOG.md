@@ -764,3 +764,10 @@ Pre-registro en `10c64aa`. Tablas: [`reports/e039_known_answers.md`](reports/e03
 - **Código:** `validate(..., sells_options=True, crash_loss=...)`; sin `crash_loss` lanza error.
 - **Medida, predicción antes de ejecutar:** la venta de colas sin ventaja bajará de 34 % a menos de 5 %. Caso nuevo de control: una prima de verdad con riesgo definido (Sharpe verdadero ~1,5) debe seguir aceptándose en ≥ 50 %.
 - **Límite:** supone un solo desplome por muestra. No mide su frecuencia real, que no se conoce.
+
+### [042] Resultado de la medida — 2026-12-25
+Tablas: [`reports/e039_known_answers.md`](reports/e039_known_answers.md) (incluye [041] y [042]; las originales de [039], en el historial de git).
+- **Venta de colas sin ventaja: de 34 % a 0 % aceptada.** Punto ciego cerrado para el escenario supuesto (−30 % de la estrategia).
+- **Coste real, y mi predicción falló:** la prima de verdad (Sharpe verdadero ~1,5) se acepta en el 39,5 %, no en ≥ 50 %. Sin el desplome, el DSR ya la dejaba en 72 % como mucho. El requisito rechaza cerca de la mitad de las ventas de opciones buenas que antes habrían pasado. No se ajusta el umbral para que cuadre.
+- **Balance:** la batería acierta 8 de 10 casos. Quedan la ventaja muerta (27,5 %) y la prima real (39,5 %).
+- N sigue igual: son criterios, no pruebas de estrategias.

@@ -2,17 +2,18 @@
 
 200 mundos simulados por caso, 15 años diarios, N = 124. Porcentaje de mundos en que cada parte da el visto bueno.
 
-| Caso | Correcto | Integridad | DSR ≥ 0,95 | Último tercio > 0 | IC ΔSharpe > 0 | **Aceptada** | Límite | ¿Acierta? |
-|---|---|---|---|---|---|---|---|---|
-| ruido | rechazar | 100.0 % | 0.0 % | 69.5 % | 1.0 % | **0.0 %** | ≤ 5.0 % | sí |
-| beta_apalancada | rechazar | 100.0 % | 0.0 % | 86.5 % | 5.0 % | **0.0 %** | ≤ 5.0 % | sí |
-| seleccion_sobre_ruido | rechazar | 100.0 % | 0.0 % | 90.0 % | 3.0 % | **0.0 %** | ≤ 5.0 % | sí |
-| ventaja_real_sharpe_2 | aceptar | 100.0 % | 100.0 % | 100.0 % | 98.0 % | **98.0 %** | ≥ 80.0 % | sí |
-| ventaja_muerta | rechazar | 100.0 % | 66.0 % | 47.0 % | 45.5 % | **27.5 %** | ≤ 5.0 % | **NO** |
-| look_ahead_t+2 | rechazar | 0.0 % | 100.0 % | 100.0 % | 100.0 % | **0.0 %** | ≤ 0.0 % | sí |
-| normalizacion_muestra_completa | rechazar | 0.0 % | 0.0 % | 79.0 % | 0.0 % | **0.0 %** | ≤ 0.0 % | sí |
-| costes_anulan_ventaja | rechazar | 100.0 % | 0.0 % | 55.5 % | 0.0 % | **0.0 %** | ≤ 5.0 % | sí |
-| cola_no_vista | rechazar | 100.0 % | 35.5 % | 69.5 % | 34.0 % | **34.0 %** | ≤ 5.0 % | **NO** |
+| Caso | Correcto | Integridad | DSR ≥ 0,95 | Último tercio > 0 | Aguanta desplome (solo opciones) | IC ΔSharpe > 0 | **Aceptada** | Límite | ¿Acierta? |
+|---|---|---|---|---|---|---|---|---|---|
+| ruido | rechazar | 100.0 % | 0.0 % | 69.5 % | — | 1.0 % | **0.0 %** | ≤ 5.0 % | sí |
+| beta_apalancada | rechazar | 100.0 % | 0.0 % | 86.5 % | — | 5.0 % | **0.0 %** | ≤ 5.0 % | sí |
+| seleccion_sobre_ruido | rechazar | 100.0 % | 0.0 % | 90.0 % | — | 3.0 % | **0.0 %** | ≤ 5.0 % | sí |
+| ventaja_real_sharpe_2 | aceptar | 100.0 % | 100.0 % | 100.0 % | — | 98.0 % | **98.0 %** | ≥ 80.0 % | sí |
+| ventaja_muerta | rechazar | 100.0 % | 66.0 % | 47.0 % | — | 45.5 % | **27.5 %** | ≤ 5.0 % | **NO** |
+| look_ahead_t+2 | rechazar | 0.0 % | 100.0 % | 100.0 % | — | 100.0 % | **0.0 %** | ≤ 0.0 % | sí |
+| normalizacion_muestra_completa | rechazar | 0.0 % | 0.0 % | 79.0 % | — | 0.0 % | **0.0 %** | ≤ 0.0 % | sí |
+| costes_anulan_ventaja | rechazar | 100.0 % | 0.0 % | 55.5 % | — | 0.0 % | **0.0 %** | ≤ 5.0 % | sí |
+| cola_no_vista | rechazar | 100.0 % | 35.5 % | 69.5 % | 0.0 % | 34.0 % | **0.0 %** | ≤ 5.0 % | sí |
+| prima_real_riesgo_definido | aceptar | 100.0 % | 72.0 % | 100.0 % | 39.5 % | 77.5 % | **39.5 %** | ≥ 50.0 % | **NO** |
 
 ## Potencia: ventaja real según su Sharpe neto verdadero
 
