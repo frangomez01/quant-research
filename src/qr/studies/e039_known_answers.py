@@ -91,7 +91,7 @@ def audit(strategy, prices, bench_prices=None, n_trials=N_GLOBAL, cost_bps=COST,
     v = validate(res, run_backtest(bp, buy_and_hold()(bp), cost_bps, RF), n_trials, n_boot=n_boot, seed=seed)
     stats = v["verdict"] == "PASA"
     return {"integridad": clean, "estadistica": stats, "acepta": clean and stats, "dsr_ok": v["dsr"] >= 0.95,
-            "ic_ok": v["vs_benchmark"]["ci_low"] > 0, "psr_ok": v["psr_vs_0"] >= 0.95,
+            "tercio_ok": v["last_third_sharpe"] > 0, "ic_ok": v["vs_benchmark"]["ci_low"] > 0, "psr_ok": v["psr_vs_0"] >= 0.95,
             "sharpe": v["bootstrap_sharpe"]["sharpe"]}
 
 
@@ -211,7 +211,7 @@ def simulate(names, n_worlds: int, n_boot: int = 500, workers: int = 4) -> pd.Da
 
 
 def run(reports_dir: Path = ROOT / "reports", n_worlds: int = 200, n_boot: int = 500, workers: int = 4) -> int:
-    cols = ["integridad", "estadistica", "acepta", "dsr_ok", "ic_ok", "psr_ok", "sharpe"]
+    cols = ["integridad", "estadistica", "acepta", "dsr_ok", "tercio_ok", "ic_ok", "psr_ok", "sharpe"]
     g = simulate(CASES, n_worlds, n_boot, workers).groupby("caso")[cols].mean().astype(float)
     rows = []
     for name, (_, accept, lim) in CASES.items():
@@ -233,14 +233,14 @@ def run(reports_dir: Path = ROOT / "reports", n_worlds: int = 200, n_boot: int =
     pct = lambda x: f"{100 * x:.1f} %"
     L = ["# [039] Batería de respuesta conocida", "",
          f"{n_worlds} mundos simulados por caso, {YEARS} años diarios, N = {N_GLOBAL}. Porcentaje de mundos en que cada parte da el visto bueno.", "",
-         "| Caso | Correcto | Integridad | DSR ≥ 0,95 | IC ΔSharpe > 0 | **Aceptada** | Límite | ¿Acierta? |", "|---|---|---|---|---|---|---|---|"]
+         "| Caso | Correcto | Integridad | DSR ≥ 0,95 | Último tercio > 0 | IC ΔSharpe > 0 | **Aceptada** | Límite | ¿Acierta? |", "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        L.append(f"| {r['caso']} | {r['correcto']} | {pct(r['integridad'])} | {pct(r['dsr_ok'])} | {pct(r['ic_ok'])} | **{pct(r['acepta'])}** | "
+        L.append(f"| {r['caso']} | {r['correcto']} | {pct(r['integridad'])} | {pct(r['dsr_ok'])} | {pct(r['tercio_ok'])} | {pct(r['ic_ok'])} | **{pct(r['acepta'])}** | "
                  f"{'≥' if r['correcto'] == 'aceptar' else '≤'} {pct(r['limite'])} | {'sí' if r['cumple'] else '**NO**'} |")
     L += ["", "## Potencia: ventaja real según su Sharpe neto verdadero", "",
-          "| Sharpe verdadero | PSR ≥ 0,95 (equivale a N = 1) | DSR ≥ 0,95 (N = 124) | IC ΔSharpe > 0 | Aceptada |", "|---|---|---|---|---|"]
+          "| Sharpe verdadero | PSR ≥ 0,95 (equivale a N = 1) | DSR ≥ 0,95 (N = 124) | Último tercio > 0 | IC ΔSharpe > 0 | Aceptada |", "|---|---|---|---|---|---|"]
     for n, r in power.iterrows():
-        L.append(f"| {n.split('_')[1]} | {pct(r['psr_ok'])} | {pct(r['dsr_ok'])} | {pct(r['ic_ok'])} | **{pct(r['acepta'])}** |")
+        L.append(f"| {n.split('_')[1]} | {pct(r['psr_ok'])} | {pct(r['dsr_ok'])} | {pct(r['tercio_ok'])} | {pct(r['ic_ok'])} | **{pct(r['acepta'])}** |")
     L += ["", "## Calibración bajo la nula", ""] + [f"- {k}: {v if isinstance(v, bool) else round(v, 4)}" for k, v in cal.items()]
     (reports_dir / "e039_known_answers.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))

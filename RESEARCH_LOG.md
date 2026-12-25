@@ -746,3 +746,9 @@ Pre-registro en `10c64aa`. Tablas: [`reports/e039_known_answers.md`](reports/e03
 - **Límites:** mundos simulados con parámetros elegidos por mí; los dos porcentajes de fallo dependen de ellos. Los estudios fuera de la fábrica siguen sin puerta automática: dependen de que cada uno llame a la comprobación.
 - **Predicciones:** acertadas las nueve; la potencia a Sharpe 1,5 salió como se esperaba.
 - **Pendiente de fran (cambia el criterio, no se ha tocado):** añadir al veredicto una comprobación de estabilidad, por ejemplo exigir Sharpe > 0 en el último tercio de la muestra, y un estrés obligatorio para estrategias que vendan opciones.
+
+### [041] Requisito nuevo del criterio: Sharpe positivo en el último tercio — DECISIÓN — 2026-12-25
+- **Decisión de fran:** es obligatorio para las próximas estrategias. Los veredictos anteriores no se recalculan. El desplome simulado para venta de opciones, propuesto a la vez, **no** es obligatorio: fran no lo ha confirmado.
+- **Definición:** Sharpe > 0 en el último tercio de las observaciones del periodo evaluado, con retornos netos de costes y en exceso de rf. Sin variación (todo en caja) no pasa. Se suma a DSR ≥ 0,95 y al IC de ΔSharpe > 0. Código: `qr.validation.report`.
+- **Medida, con los mismos mundos de [039]. Predicción antes de ejecutar:** la ventaja muerta bajará de 40,5 % a ~20 %, no a 5 %, porque una ventaja nula acaba en positivo la mitad de las veces. La venta de colas apenas cambiará. La ventaja real de Sharpe 1 o más perderá menos de 2 puntos.
+- N no cambia: es un criterio, no una prueba. El ID [040] lo usa el put credit spread.

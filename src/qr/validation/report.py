@@ -2,11 +2,19 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from qr.backtest.engine import BacktestResult
 
 from .bootstrap import bootstrap_max_dd, bootstrap_sharpe, bootstrap_sharpe_diff
 from .stats import annualize, dsr, min_track_record, psr
+
+
+def last_third_sharpe(excess: pd.Series, periods: int = 252) -> float:
+    """Sharpe anualizado del último tercio de las observaciones. NaN si no hay variación (p. ej. siempre en caja)."""
+    x = excess.dropna().iloc[-(len(excess.dropna()) // 3):]
+    sd = float(x.std(ddof=1))
+    return annualize(float(x.mean()) / sd, periods) if sd > 1e-12 else float("nan")
 
 
 def validate(res: BacktestResult, bench: BacktestResult | None = None, n_trials: int = 1,
@@ -19,6 +27,7 @@ def validate(res: BacktestResult, bench: BacktestResult | None = None, n_trials:
         "psr_vs_0": psr(ex),
         "dsr": dsr(ex, n_trials, var_trials),
         "min_track_record_years": min_track_record(ex) / P,
+        "last_third_sharpe": last_third_sharpe(ex, P),
         "bootstrap_sharpe": bootstrap_sharpe(ex, n_boot, periods=P, seed=seed),
         "bootstrap_max_dd": bootstrap_max_dd(res.returns, n_boot, seed=seed),
     }
@@ -31,18 +40,19 @@ def validate(res: BacktestResult, bench: BacktestResult | None = None, n_trials:
 
 
 def verdict(v: dict) -> str:
-    """Criterio del proyecto: DSR >= 0.95 y, si hay benchmark, IC de la diferencia > 0."""
-    ok_dsr = v["dsr"] >= 0.95
-    vb = v.get("vs_benchmark")
-    ok_b = vb is None or vb["ci_low"] > 0
-    if ok_dsr and ok_b:
-        return "PASA"
+    """Criterio del proyecto: DSR >= 0.95, Sharpe > 0 en el último tercio y, si hay benchmark, IC de la diferencia > 0.
+
+    El último tercio es obligatorio desde 2026-12-25 ([041]); los veredictos anteriores no se recalculan.
+    """
     reasons = []
-    if not ok_dsr:
+    if not v["dsr"] >= 0.95:
         reasons.append(f"DSR {v['dsr']:.2f} < 0.95 con N={v['n_trials']}")
-    if not ok_b:
+    if not v["last_third_sharpe"] > 0:
+        reasons.append(f"Sharpe {v['last_third_sharpe']:.2f} en el último tercio, no positivo")
+    vb = v.get("vs_benchmark")
+    if vb is not None and not vb["ci_low"] > 0:
         reasons.append(f"IC 95% de ΔSharpe vs benchmark incluye 0 [{vb['ci_low']:.2f}, {vb['ci_high']:.2f}]")
-    return "NO PASA: " + "; ".join(reasons)
+    return "NO PASA: " + "; ".join(reasons) if reasons else "PASA"
 
 
 def to_jsonable(obj):

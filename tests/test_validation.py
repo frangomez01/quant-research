@@ -117,3 +117,14 @@ def test_walk_forward_never_sees_future():
         assert all(d <= f.train_end for d in seen[3 * k: 3 * k + 2])
     assert wf.oos.returns.index[0] == folds[0].test_start
     assert len(wf.folds) == len(folds) and wf.n_trials == 2
+
+
+def test_verdict_requires_positive_last_third():
+    from qr.validation.report import last_third_sharpe, verdict
+    r = pd.Series(np.r_[np.tile([0.02, -0.01], 300), np.tile([0.01, -0.02], 150)])
+    assert last_third_sharpe(r) < 0 < last_third_sharpe(-r)
+    assert np.isnan(last_third_sharpe(pd.Series(0.0, index=range(90))))
+    ok = {"dsr": 0.99, "n_trials": 1, "last_third_sharpe": 0.1, "vs_benchmark": {"ci_low": 0.1, "ci_high": 1.0}}
+    assert verdict(ok) == "PASA"
+    for bad in (-0.1, 0.0, float("nan")):
+        assert "último tercio" in verdict({**ok, "last_third_sharpe": bad})
