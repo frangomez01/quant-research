@@ -1,6 +1,6 @@
 # [040] Put credit spread en SPY con cadenas reales: hipótesis y reglas
 
-**Estado: reglas aprobadas por fran el 2026-12-25, antes de calcular ningún resultado.** Pre-registro y resultado en el RESEARCH_LOG [040].
+**Estado: DESCARTADA el 2026-12-25 (cumple 1 de 5 condiciones en 2008-2018).** Reglas aprobadas por fran el 2026-12-25, antes de calcular ningún resultado. Pre-registro y resultado en el RESEARCH_LOG [040].
 
 ## Qué se quiere saber
 

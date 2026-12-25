@@ -1019,3 +1019,24 @@ Escrito y commiteado antes de ejecutar el motor con esta regla. fran aprobó las
   3. Put vendida dentro de dinero con valor temporal menor que el interés del strike hasta el vencimiento: se cierra en la sesión siguiente.
 - **Predicción:** más del 80 % de aciertos, Sharpe por debajo de (a), NO PASA.
 - **Ya visto:** solo condiciones de entrada de 2008-2018 (crédito, ancho y horquilla), sin mirar cómo acaba ninguna operación.
+
+### [040] Put credit spread en SPY — RESULTADO, desarrollo 2008-2018 — 2026-12-25 — **DESCARTADA**
+Pre-registro en `fa46e7f`. Informe: [`reports/e040_desarrollo.md`](reports/e040_desarrollo.md); operaciones en `reports/e040_operaciones_desarrollo.csv`. **N = 126.** 2019-2025 sin abrir y rejilla sin ejecutar.
+
+| Condición | Regla | Umbral | |
+|---|---|---|---|
+| Sharpe mayor que el de SPY con su delta media | 0,30 | 0,43 | no |
+| Retorno anual sobre SPY con su delta de cada día | −0,03 % [IC95 % −0,20; 0,13] | > 0 | no |
+| Media del 5 % de peores meses, a igual volatilidad | −0,82 % | −0,52 % | no |
+| Sharpe del último tercio (desde 2015-05-05) | 0,13 | > 0 | sí |
+| Sharpe con desplome del 20 % | 0,14 | 0,33 | no |
+
+- **Resultado:** 128 operaciones, 81 % de aciertos, ganancia media de 1.176 $ y pérdida media de 3.533 $. Gana 37.489 $ en 11 años sobre 1.000.000 $, y todo lo explica la exposición a SPY.
+- **Costes:** 18.600 $, un tercio del bruto. A precio medio el Sharpe es 0,43, igual que la referencia: ni sin costes aporta algo.
+- **Predicción:** acertada (más del 80 % de aciertos, Sharpe inferior y NO PASA).
+- **Verificación:** las 128 operaciones coinciden al céntimo con un cálculo aparte sobre el fichero original. Los 128 pares de strikes y créditos coinciden con otra selección independiente. Cambiar los precios futuros en 60 fechas no altera nada anterior.
+- **Algo que revisé por sospechoso:** las 4 salidas por riesgo de ejercicio caen en desplomes (oct-2008, ago-2011, feb-2018, oct-2018) y pierden 53.000 $. Saltan porque el cierre de SPY y las opciones no están bien sincronizados: con el spot implícito no salta ninguna. Diagnóstico posterior, sin sumar pruebas: sin esa regla el Sharpe es 0,32 y el veredicto es idéntico en las cinco condiciones.
+- **El riesgo definido no lo es del todo:** en octubre de 2008 la operación perdió el 111 % del riesgo calculado, porque cerrar dos puts muy dentro de dinero pagando horquilla cuesta más que el ancho. Sin la regla de ejercicio habría sido el 121 %. Ejercer la put comprada lo habría limitado; el motor no lo contempla.
+- **Entradas perdidas:** 3 de 131, cuando el vencimiento cae en jueves por festivo y la posición anterior se cierra un día después de la señal.
+- **¿Es fiable?** El cálculo sí. El intervalo frente a la delta diaria es estrecho: si hay prima neta, en este tamaño vale menos de 0,13 puntos al año. Descarta esta regla en 2008-2018, no toda venta de opciones.
+- **Decisión según el pre-registro:** descartada. Con [007], [026] y [038], es la tercera vía por la que las opciones sobre SPY no mejoran a tener menos SPY.
