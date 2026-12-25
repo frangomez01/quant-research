@@ -2,6 +2,9 @@
 
 Si una estrategia solo usa información pasada, los pesos calculados con datos hasta T
 deben ser idénticos a los calculados con la serie completa para todas las fechas <= T.
+
+Por defecto, 60 cortes: una fuga que solo actúa el último día del mes se detecta con probabilidad ~0,95
+(con 5 cortes, ~0,2; ver [039]).
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ class LookAheadError(AssertionError):
 
 
 def assert_no_lookahead(strategy: Callable[[pd.DataFrame], pd.DataFrame], prices: pd.DataFrame,
-                        n_cuts: int = 5, min_history: int = 300, seed: int = 0) -> None:
+                        n_cuts: int = 60, min_history: int = 300, seed: int = 0) -> None:
     full = strategy(prices)
     rng = np.random.default_rng(seed)
     lo, hi = min_history, len(prices) - 2

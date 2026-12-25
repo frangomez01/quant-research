@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from qr.backtest.checks import assert_no_lookahead
 from qr.backtest.costs import cost_vector
 from qr.backtest.engine import run_backtest
 from qr.data import UNIVERSE, load_prices, load_rf
@@ -40,6 +41,17 @@ def check_preregistered(path: Path, repo_root: Path) -> str:
     return _git(repo_root, "log", "-n1", "--format=%h", "--", rel).stdout.strip()
 
 
+def check_integrity(strategy: str, ctx: Context, configs: list[dict], prices: pd.DataFrame,
+                    n_cuts: int = 60) -> None:
+    """Puerta previa: si alguna configuración usa datos futuros, LookAheadError y no se calcula ningún resultado.
+
+    Se corta también el contexto (OHLC, rf): una estrategia que lea el futuro por ahí no se detecta cortando solo
+    los precios.
+    """
+    for p in configs:
+        assert_no_lookahead(lambda px, p=p: build(strategy, ctx.until(px.index[-1]), p)(px), prices, n_cuts=n_cuts)
+
+
 def _tickers(universe) -> list[str]:
     if universe == "etfs":
         return [t for t, c in UNIVERSE.items() if c != "crypto"]
@@ -64,6 +76,7 @@ def run_idea(path: str | Path, data_dir: Path = DATA_DIR, repo_root: Path = ROOT
     costs = cost_vector(tickers)
     n_global = max(ledger.n_global((idea.id, idea.n_configs)), idea.n_global or 0)
     configs = idea.configs()
+    check_integrity(idea.strategy, ctx, configs, prices)
 
     if idea.walk_forward:
         folds = list(walk_forward(prices.index, **idea.walk_forward))

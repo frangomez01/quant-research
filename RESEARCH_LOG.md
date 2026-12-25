@@ -704,3 +704,70 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [039] Batería de casos de respuesta conocida para el proceso de validación — PRE-REGISTRO — 2026-12-24
+Commiteado antes de ejecutar. Solo se ha depurado el código con 2 mundos por caso y otra semilla. **No prueba estrategias ni usa datos reales: N no cambia.** El ID [038] lo usa otra rama (PR 14).
+- **Pregunta:** los tests de [003] comprueban cada pieza por separado. ¿Acierta el proceso completo (integridad → motor con costes y t+1 → `validate` con N = 124 → veredicto) cuando se sabe la respuesta? La idea de la batería viene del motor de auditoría que describe HMA Quant.
+- **Diseño:** 200 mundos simulados por caso, 15 años diarios, volatilidad persistente y colas gruesas, mercado con Sharpe 0,45, 3 pb por lado, 500 réplicas de bootstrap. Código: `src/qr/studies/e039_known_answers.py`.
+- **Criterios:** los casos sin ventaja se aceptan en ≤ 5 % de los mundos (0 % si hay look-ahead); una ventaja estable con Sharpe neto 2 se acepta en ≥ 80 %; el PSR da 3,5-6,5 % de falsos positivos al 5 % y el IC de ΔSharpe da ≤ 5 % (nominal 2,5 %).
+- **Predicción por caso:**
+  - Ruido, beta apalancada ×1,5, mejor de 124 reglas al azar, costes que anulan la ventaja: rechazados, cumple.
+  - Look-ahead de t+2 y normalización con toda la muestra: los caza la integridad. Sin ella, las estadísticas aceptarían el primero.
+  - Ventaja de Sharpe 2: aceptada.
+  - **Ventaja muerta** (Sharpe 4 los 5 primeros años, 0 los 10 siguientes): espero que **falle**, porque el veredicto no mira la estabilidad en el tiempo.
+  - **Cola no vista** (Sharpe verdadero 0; −30 % cada 15 años de media): espero que **falle**, porque ninguna estadística ve un suceso que no está en la muestra.
+- **Diagnóstico, sin criterio:** potencia con Sharpe verdadero de 0,5 a 2. Espero que con N = 124 haga falta ~1,5 para aceptar la mayoría de las veces.
+- **Hueco ya visto al leer el código:** `run_idea` (la fábrica) no llama a `assert_no_lookahead`. Se corrige en esta misma rama.
+- **Si algo falla:** se informa. No se cambia el criterio del proyecto (DSR e IC) sin que lo decida fran.
+
+### [039] Batería de casos de respuesta conocida — RESULTADO — 2026-12-24
+Pre-registro en `10c64aa`. Tablas: [`reports/e039_known_answers.md`](reports/e039_known_answers.md). **N sigue en 124.**
+
+| Caso | Respuesta correcta | Aceptada en | Criterio |
+|---|---|---|---|
+| Ruido; beta ×1,5; mejor de 124 al azar; costes que anulan la ventaja | rechazar | 0 % en los cuatro | ✓ |
+| Look-ahead de t+2; normalización con toda la muestra | rechazar | 0 %; las caza la integridad | ✓ |
+| Ventaja estable, Sharpe 2 | aceptar | 98 % | ✓ |
+| **Ventaja muerta** (Sharpe 4 cinco años, 0 los diez siguientes) | rechazar | **40,5 %** | ✗ |
+| **Cola no vista** (Sharpe verdadero 0) | rechazar | **34 %** | ✗ |
+
+- **Acierta 7 de 9 casos.** Calibración correcta: 4,6 % de falsos positivos del PSR al 5 %; el IC de ΔSharpe declara ganadora el 1,75 % de las veces (nominal 2,5 %).
+- **La integridad es imprescindible:** el look-ahead de t+2 supera las estadísticas en el 100 % de los mundos.
+- **Fallo 1, ventaja muerta:** el veredicto resume 15 años en un número y no mira cuándo se ganó. Hasta ahora se ha mirado a mano (p. ej. en [037], 2024+ por separado).
+- **Fallo 2, cola no vista:** no se arregla con más estadística sobre la misma muestra. Afecta a cualquier venta de opciones: exige un escenario de estrés impuesto, no estimado.
+- **Potencia (diagnóstico), con N = 124 y 15 años:**
+
+| Sharpe neto verdadero | 0,5 | 0,75 | 1,0 | 1,25 | 1,5 | 2,0 |
+|---|---|---|---|---|---|---|
+| Aceptada | 0,5 % | 7,5 % | 26 % | 55 % | 78,5 % | 98 % |
+
+- **Lectura:** el filtro casi no deja pasar suerte, a costa de rechazar 3 de cada 4 ventajas con Sharpe verdadero 1. "NO PASA" significa "no demostrado", no "no funciona". Vale para señales largo/corto poco correlacionadas con el mercado; para una regla larga en SPY la comparación pareada tiene otra potencia.
+- **Arreglado:** (1) `run_idea` pasa ahora la puerta de integridad antes de calcular nada, cortando también OHLC y tipos; las 8 estrategias registradas la superan con datos sintéticos, incluidas las 4 ya ejecutadas ([009]-[012]). (2) `assert_no_lookahead` usaba 5 cortes: una fuga de fin de mes se le escapaba el 79 % de las veces; con 60, el 7 %.
+- **Límites:** mundos simulados con parámetros elegidos por mí; los dos porcentajes de fallo dependen de ellos. Los estudios fuera de la fábrica siguen sin puerta automática: dependen de que cada uno llame a la comprobación.
+- **Predicciones:** acertadas las nueve; la potencia a Sharpe 1,5 salió como se esperaba.
+- **Pendiente de fran (cambia el criterio, no se ha tocado):** añadir al veredicto una comprobación de estabilidad, por ejemplo exigir Sharpe > 0 en el último tercio de la muestra, y un estrés obligatorio para estrategias que vendan opciones.
+
+### [041] Requisito nuevo del criterio: Sharpe positivo en el último tercio — DECISIÓN — 2026-12-25
+- **Decisión de fran:** es obligatorio para las próximas estrategias. Los veredictos anteriores no se recalculan. El desplome simulado para venta de opciones, propuesto a la vez, **no** es obligatorio: fran no lo ha confirmado.
+- **Definición:** Sharpe > 0 en el último tercio de las observaciones del periodo evaluado, con retornos netos de costes y en exceso de rf. Sin variación (todo en caja) no pasa. Se suma a DSR ≥ 0,95 y al IC de ΔSharpe > 0. Código: `qr.validation.report`.
+- **Medida, con los mismos mundos de [039]. Predicción antes de ejecutar:** la ventaja muerta bajará de 40,5 % a ~20 %, no a 5 %, porque una ventaja nula acaba en positivo la mitad de las veces. La venta de colas apenas cambiará. La ventaja real de Sharpe 1 o más perderá menos de 2 puntos.
+- N no cambia: es un criterio, no una prueba. El ID [040] lo usa el put credit spread.
+
+### [041] Resultado de la medida — 2026-12-25
+- **Ventaja muerta: de 40,5 % a 27,5 % aceptada.** Ayuda, pero no lo resuelve (esperaba ~20 %; límite 5 %): sin ventaja, el último tercio sale positivo casi la mitad de las veces, y más si el Sharpe total ya es alto.
+- **Coste nulo en potencia:** la aceptación de ventajas reales no cambia en ningún Sharpe de 0,5 a 2. La venta de colas sigue en 34 %.
+
+### [042] Requisito nuevo del criterio: desplome simulado al vender opciones — DECISIÓN — 2026-12-25
+- **Decisión de fran:** obligatorio para las estrategias que vendan opciones. Los veredictos anteriores no se recalculan. El escenario y el umbral concretos los he fijado yo sin conocer el resultado del put credit spread. [040] ya estaba calculado con el desplome de su propio pre-registro y se juzga con ese; esta definición vale para lo siguiente.
+- **Escenario:** un día con el subyacente en −20 % de golpe (S&P 500, 19-oct-1987: −20,5 %), añadido a la muestra aunque ya tenga caídas. Riesgo definido: las estructuras abiertas pasan del valor de la víspera a su pérdida máxima, más el coste de cierre si se cierran antes de vencer (en [040], cerrar un spread muy dentro de dinero a bid/ask llegó al 111 % del riesgo en octubre de 2008). Sin riesgo definido: revalorar con −20 % y la IV en el mayor de 80 % o la vigente. Se coloca el día de mayor pérdida sobre el patrimonio; el benchmark pierde 20 % × su exposición.
+- **Umbral:** con la serie modificada deben seguir cumpliéndose DSR ≥ 0,95 e IC de ΔSharpe > 0.
+- **Código:** `validate(..., sells_options=True, crash_loss=...)`; sin `crash_loss` lanza error.
+- **Medida, predicción antes de ejecutar:** la venta de colas sin ventaja bajará de 34 % a menos de 5 %. Caso nuevo de control: una prima de verdad con riesgo definido (Sharpe verdadero ~1,5) debe seguir aceptándose en ≥ 50 %.
+- **Límite:** supone un solo desplome por muestra. No mide su frecuencia real, que no se conoce.
+
+### [042] Resultado de la medida — 2026-12-25
+Tablas: [`reports/e039_known_answers.md`](reports/e039_known_answers.md) (incluye [041] y [042]; las originales de [039], en el historial de git).
+- **Venta de colas sin ventaja: de 34 % a 0 % aceptada.** Punto ciego cerrado para el escenario supuesto (−30 % de la estrategia).
+- **Coste real, y mi predicción falló:** la prima de verdad (Sharpe verdadero ~1,5) se acepta en el 39,5 %, no en ≥ 50 %. Sin el desplome, el DSR ya la dejaba en 72 % como mucho. El requisito rechaza cerca de la mitad de las ventas de opciones buenas que antes habrían pasado. No se ajusta el umbral para que cuadre.
+- **Balance:** la batería acierta 8 de 10 casos. Quedan la ventaja muerta (27,5 %) y la prima real (39,5 %).
+- N sigue igual: son criterios, no pruebas de estrategias.

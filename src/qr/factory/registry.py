@@ -20,6 +20,12 @@ class Context:
     ohlc: dict[str, pd.DataFrame] | None = None
     extra: dict = field(default_factory=dict)
 
+    def until(self, date) -> "Context":
+        """Los mismos datos, cortados en `date`: lo que se habría visto ese día."""
+        cut = lambda x: x.loc[:date] if isinstance(x, (pd.Series, pd.DataFrame)) else x
+        return Context(ohlc=None if self.ohlc is None else {t: cut(d) for t, d in self.ohlc.items()},
+                       extra={k: cut(v) for k, v in self.extra.items()})
+
 
 STRATEGIES: dict[str, Callable] = {}
 
