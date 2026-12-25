@@ -1,0 +1,28 @@
+# Cadenas diarias de SPY ([038]). Los umbrales se fijaron mirando solo la calidad de los datos,
+# nunca resultados de una estrategia.
+datos:
+  carpeta: data/raw/options/spy_eod        # fuera de git, no se modifica
+  salida: data/processed/options/spy_eod
+  base_url: https://github.com/lambdaclass/options_portfolio_backtester/releases/download/data-v1
+  sha256:
+    SPY_options.parquet: a7152991b45b81f090f970e945bf88def8093b8ecb9b250e9891cb6d88041f0a
+    SPY_underlying.parquet: 847e60a441eb10969d87cd4a6da604257b782d9076168f68d5730b84096c79db
+  fred_url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO
+  desde: 2008-01-02
+  hasta: 2025-12-12
+
+filtros:
+  horquilla_max_rel: 0.25    # (ask - bid) / medio
+  horquilla_min_abs: 0.10    # $; por debajo nunca se marca (en opciones de céntimos el tick ya es > 25 %)
+  arbitraje_tol: 0.001       # fracción del spot: ruido del spot implícito por paridad
+
+paridad:
+  banda_strike: 0.03         # strikes a ±3 % del cierre
+  min_pares: 3
+  dte_min: 5
+  dte_max: 90
+
+dias:
+  desajuste_max_pb: 50       # |spot implícito / cierre - 1|
+  horquilla_atm_max: 0.05    # mediana de (ask - bid) / medio a ±3 % del spot y 20-60 días
+  repetidas_max: 0.50        # fracción de contratos con bid y ask idénticos a los de la sesión anterior

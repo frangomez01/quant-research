@@ -1,0 +1,118 @@
+{
+ "id": "028",
+ "nombre": "Momentum 12-1 top 20 filtrado por 13F",
+ "hipotesis": "ver RESEARCH_LOG [028]",
+ "desde": "2014-06-02",
+ "hasta": "2023-12-29",
+ "anos": 9.58,
+ "n_trials": 58,
+ "tabla": {
+  "completo": {
+   "estrategia": {
+    "sharpe": 0.6695349418954842,
+    "cagr": 0.19833834555384056,
+    "vol": 0.3322824921814744,
+    "max_dd": -0.4484152756642509,
+    "max_dd_dias": 736,
+    "calmar": 0.4423095204774995,
+    "peor_mes": -0.3281246213737039,
+    "cvar5_mensual": 0.16179686945264962,
+    "skew_mensual": 5.209910315388488
+   },
+   "benchmark": {
+    "sharpe": 0.5773014846277912,
+    "cagr": 0.11627822779055474,
+    "vol": 0.20406217493644552,
+    "max_dd": -0.4074745187676764,
+    "max_dd_dias": 532,
+    "calmar": 0.28536318821165685,
+    "peor_mes": -0.21238666140192164,
+    "cvar5_mensual": 0.11278785860477043,
+    "skew_mensual": -0.16810008232835058
+   }
+  }
+ },
+ "exposicion_neta": 1.0,
+ "rotacion_anual": 10.3469944570652,
+ "coste_anual": 0.00310409833711956,
+ "dsr": 0.395079322740526,
+ "psr_vs_0": 0.9825705417090771,
+ "min_track_record_anos": 5.820566197020609,
+ "bootstrap_sharpe": {
+  "sharpe": 0.6695349418954842,
+  "ci_low": 0.13749622515518162,
+  "ci_high": 1.1846968428944986,
+  "p_le_0": 0.0055,
+  "n_boot": 2000,
+  "mean_block": 20.0
+ },
+ "delta_sharpe": {
+  "diff": 0.09223345726769305,
+  "ci_low": -0.37919076096451293,
+  "ci_high": 0.4894319273232828,
+  "p_le_0": 0.365,
+  "n_boot": 2000
+ },
+ "bootstrap_max_dd": {
+  "max_dd_median": -0.4724254701868307,
+  "max_dd_worst": -0.7138453320145134,
+  "max_dd_best": -0.2971155837904667
+ },
+ "delta_max_dd": {
+  "diff_median": -0.07755576011923826,
+  "ci_low": -0.27731570002357503,
+  "ci_high": 0.0714031318298654,
+  "p_le_0": 0.86
+ },
+ "veredicto": "NO PASA: DSR 0.40 < 0.95 con N=58; IC 95% de ΔSharpe vs benchmark incluye 0 [-0.38, 0.49]",
+ "notas": [
+  "Benchmark: equiponderado del universo 13F punto en el tiempo."
+ ],
+ "estres": {
+  "mult": 3.0,
+  "sharpe": 0.6507600173764222,
+  "coste_anual": 0.00931229501135868
+ },
+ "anual": {
+  "2014": {
+   "estrategia": 0.09304856087421665,
+   "benchmark": 0.07914337863797116
+  },
+  "2015": {
+   "estrategia": 0.045493161301256135,
+   "benchmark": -0.03307780325600973
+  },
+  "2016": {
+   "estrategia": 0.009785024114955743,
+   "benchmark": 0.1784568396367432
+  },
+  "2017": {
+   "estrategia": 0.23373341314315987,
+   "benchmark": 0.24796398314045875
+  },
+  "2018": {
+   "estrategia": 0.052177680313296504,
+   "benchmark": -0.08075472424357388
+  },
+  "2019": {
+   "estrategia": 0.2825496872737592,
+   "benchmark": 0.2867648057679817
+  },
+  "2020": {
+   "estrategia": 0.6685000432871264,
+   "benchmark": 0.284412407594858
+  },
+  "2021": {
+   "estrategia": 0.5456402331896102,
+   "benchmark": 0.22887611877625003
+  },
+  "2022": {
+   "estrategia": 0.056617489921518604,
+   "benchmark": -0.17837677517059403
+  },
+  "2023": {
+   "estrategia": 0.08019672780139464,
+   "benchmark": 0.21797369510617082
+  }
+ }
+}
