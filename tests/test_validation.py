@@ -2,9 +2,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from qr.backtest.engine import BacktestResult
 from qr.validation import (bootstrap_sharpe, bootstrap_sharpe_diff, dsr, empirical_p_value,
                            expected_max_sharpe, is_oos_split, psr, random_timing_sharpes,
-                           sharpe_se, walk_forward, walk_forward_backtest)
+                           sharpe_se, validate, walk_forward, walk_forward_backtest)
 from qr.validation.bootstrap import stationary_indices
 
 T = 252 * 10
@@ -128,3 +129,25 @@ def test_verdict_requires_positive_last_third():
     assert verdict(ok) == "PASA"
     for bad in (-0.1, 0.0, float("nan")):
         assert "último tercio" in verdict({**ok, "last_third_sharpe": bad})
+
+
+def test_option_sellers_must_survive_a_crash():
+    rng = np.random.default_rng(0)
+    idx = pd.bdate_range("2008-01-01", periods=2520)
+    def result(x):
+        r = pd.Series(x, index=idx)
+        z = r * 0
+        return BacktestResult(r, r, z, z, z.to_frame("x"), z)
+    strat, bench = result(rng.normal(0.0003, 0.0015, 2520)), result(rng.normal(0.0002, 0.01, 2520))
+    flat = pd.Series(0.0, index=idx)
+    assert validate(strat, bench, n_trials=20, n_boot=200)["verdict"] == "PASA"
+    with pytest.raises(ValueError, match="obligatorio"):
+        validate(strat, bench, sells_options=True)
+    with pytest.raises(ValueError, match="cubrir"):
+        validate(strat, bench, n_boot=50, sells_options=True, crash_loss=flat.iloc[1:])
+    small, big = flat.copy(), flat.copy()
+    small.iloc[700], big.iloc[700] = 0.02, 0.60
+    ok = validate(strat, bench, n_trials=20, n_boot=200, sells_options=True, crash_loss=small)
+    ko = validate(strat, bench, n_trials=20, n_boot=200, sells_options=True, crash_loss=big)
+    assert ok["verdict"] == "PASA" and ok["crash_test"]["day"] == str(idx[700].date())
+    assert "desplome" in ko["verdict"]

@@ -80,7 +80,8 @@ def exogenous(sig: pd.DataFrame):
 
 # --- proceso completo -------------------------------------------------------------------------
 
-def audit(strategy, prices, bench_prices=None, n_trials=N_GLOBAL, cost_bps=COST, n_boot=500, seed=0) -> dict:
+def audit(strategy, prices, bench_prices=None, n_trials=N_GLOBAL, cost_bps=COST, n_boot=500, seed=0,
+          crash=None) -> dict:
     try:
         assert_no_lookahead(strategy, prices, n_cuts=5)  # el valor por defecto al ejecutar el estudio
         clean = True
@@ -88,10 +89,12 @@ def audit(strategy, prices, bench_prices=None, n_trials=N_GLOBAL, cost_bps=COST,
         clean = False
     res = run_backtest(prices, strategy(prices), cost_bps, RF)
     bp = prices if bench_prices is None else bench_prices
-    v = validate(res, run_backtest(bp, buy_and_hold()(bp), cost_bps, RF), n_trials, n_boot=n_boot, seed=seed)
+    options = {} if crash is None else {"sells_options": True, "crash_loss": pd.Series(crash, index=res.returns.index)}
+    v = validate(res, run_backtest(bp, buy_and_hold()(bp), cost_bps, RF), n_trials, n_boot=n_boot, seed=seed, **options)
     stats = v["verdict"] == "PASA"
     return {"integridad": clean, "estadistica": stats, "acepta": clean and stats, "dsr_ok": v["dsr"] >= 0.95,
-            "tercio_ok": v["last_third_sharpe"] > 0, "ic_ok": v["vs_benchmark"]["ci_low"] > 0, "psr_ok": v["psr_vs_0"] >= 0.95,
+            "tercio_ok": v["last_third_sharpe"] > 0,
+            "desplome_ok": "desplome" not in v["verdict"], "ic_ok": v["vs_benchmark"]["ci_low"] > 0, "psr_ok": v["psr_vs_0"] >= 0.95,
             "sharpe": v["bootstrap_sharpe"]["sharpe"]}
 
 
@@ -161,13 +164,22 @@ def case_costs(rng, **k):
     return audit(exogenous(s), px, cost_bps=2.0 / _cost_sharpe(2, 1.0), **k)
 
 
-def case_hidden_tail(rng, **k):
-    """Venta de colas: cobra una prima que compensa justo un −30 % cada 15 años de media. Sharpe verdadero 0."""
+def _option_seller(rng, loss: float, premium: float, vol: float, **k):
+    """Cobra `premium` al año con volatilidad `vol` y pierde `loss` de golpe cada 15 años de media."""
     T = 252 * YEARS
     mkt, _ = edge_world(rng, 0.0)
-    lam = 1 / (15 * 252)
-    ex = rng.normal(0.30 * lam, 0.012 / np.sqrt(252), T) - 0.30 * (rng.random(T) < lam)
-    return audit(buy_and_hold(), to_prices(ex, "PUT"), bench_prices=mkt, **k)
+    ex = rng.normal(premium / 252, vol / np.sqrt(252), T) - loss * (rng.random(T) < 1 / (15 * 252))
+    return audit(buy_and_hold(), to_prices(ex, "PUT"), bench_prices=mkt, crash=loss, **k)
+
+
+def case_hidden_tail(rng, **k):
+    """La prima compensa justo un −30 % cada 15 años de media. Sharpe verdadero 0."""
+    return _option_seller(rng, 0.30, 0.30 / 15, 0.012, **k)
+
+
+def case_real_premium(rng, **k):
+    """Riesgo definido y prima de verdad: 4 % al año, volatilidad 2 %, desplome −5 %. Sharpe verdadero ~1,5."""
+    return _option_seller(rng, 0.05, 0.04, 0.02, **k)
 
 
 CASES = {  # nombre: (función, respuesta correcta es aceptar, tasa límite)
@@ -180,6 +192,7 @@ CASES = {  # nombre: (función, respuesta correcta es aceptar, tasa límite)
     "normalizacion_muestra_completa": (case_full_sample_norm, False, 0.0),
     "costes_anulan_ventaja": (case_costs, False, 0.05),
     "cola_no_vista": (case_hidden_tail, False, 0.05),
+    "prima_real_riesgo_definido": (case_real_premium, True, 0.50),
 }
 
 
@@ -211,7 +224,7 @@ def simulate(names, n_worlds: int, n_boot: int = 500, workers: int = 4) -> pd.Da
 
 
 def run(reports_dir: Path = ROOT / "reports", n_worlds: int = 200, n_boot: int = 500, workers: int = 4) -> int:
-    cols = ["integridad", "estadistica", "acepta", "dsr_ok", "tercio_ok", "ic_ok", "psr_ok", "sharpe"]
+    cols = ["integridad", "estadistica", "acepta", "dsr_ok", "tercio_ok", "desplome_ok", "ic_ok", "psr_ok", "sharpe"]
     g = simulate(CASES, n_worlds, n_boot, workers).groupby("caso")[cols].mean().astype(float)
     rows = []
     for name, (_, accept, lim) in CASES.items():
@@ -233,9 +246,9 @@ def run(reports_dir: Path = ROOT / "reports", n_worlds: int = 200, n_boot: int =
     pct = lambda x: f"{100 * x:.1f} %"
     L = ["# [039] Batería de respuesta conocida", "",
          f"{n_worlds} mundos simulados por caso, {YEARS} años diarios, N = {N_GLOBAL}. Porcentaje de mundos en que cada parte da el visto bueno.", "",
-         "| Caso | Correcto | Integridad | DSR ≥ 0,95 | Último tercio > 0 | IC ΔSharpe > 0 | **Aceptada** | Límite | ¿Acierta? |", "|---|---|---|---|---|---|---|---|---|"]
+         "| Caso | Correcto | Integridad | DSR ≥ 0,95 | Último tercio > 0 | Aguanta desplome (solo opciones) | IC ΔSharpe > 0 | **Aceptada** | Límite | ¿Acierta? |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        L.append(f"| {r['caso']} | {r['correcto']} | {pct(r['integridad'])} | {pct(r['dsr_ok'])} | {pct(r['tercio_ok'])} | {pct(r['ic_ok'])} | **{pct(r['acepta'])}** | "
+        L.append(f"| {r['caso']} | {r['correcto']} | {pct(r['integridad'])} | {pct(r['dsr_ok'])} | {pct(r['tercio_ok'])} | {pct(r['desplome_ok']) if 'cola' in r['caso'] or 'prima' in r['caso'] else '—'} | {pct(r['ic_ok'])} | **{pct(r['acepta'])}** | "
                  f"{'≥' if r['correcto'] == 'aceptar' else '≤'} {pct(r['limite'])} | {'sí' if r['cumple'] else '**NO**'} |")
     L += ["", "## Potencia: ventaja real según su Sharpe neto verdadero", "",
           "| Sharpe verdadero | PSR ≥ 0,95 (equivale a N = 1) | DSR ≥ 0,95 (N = 124) | Último tercio > 0 | IC ΔSharpe > 0 | Aceptada |", "|---|---|---|---|---|---|"]

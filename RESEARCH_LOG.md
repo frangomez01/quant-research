@@ -752,3 +752,15 @@ Pre-registro en `10c64aa`. Tablas: [`reports/e039_known_answers.md`](reports/e03
 - **Definición:** Sharpe > 0 en el último tercio de las observaciones del periodo evaluado, con retornos netos de costes y en exceso de rf. Sin variación (todo en caja) no pasa. Se suma a DSR ≥ 0,95 y al IC de ΔSharpe > 0. Código: `qr.validation.report`.
 - **Medida, con los mismos mundos de [039]. Predicción antes de ejecutar:** la ventaja muerta bajará de 40,5 % a ~20 %, no a 5 %, porque una ventaja nula acaba en positivo la mitad de las veces. La venta de colas apenas cambiará. La ventaja real de Sharpe 1 o más perderá menos de 2 puntos.
 - N no cambia: es un criterio, no una prueba. El ID [040] lo usa el put credit spread.
+
+### [041] Resultado de la medida — 2026-12-25
+- **Ventaja muerta: de 40,5 % a 27,5 % aceptada.** Ayuda, pero no lo resuelve (esperaba ~20 %; límite 5 %): sin ventaja, el último tercio sale positivo casi la mitad de las veces, y más si el Sharpe total ya es alto.
+- **Coste nulo en potencia:** la aceptación de ventajas reales no cambia en ningún Sharpe de 0,5 a 2. La venta de colas sigue en 34 %.
+
+### [042] Requisito nuevo del criterio: desplome simulado al vender opciones — DECISIÓN — 2026-12-25
+- **Decisión de fran:** obligatorio para las estrategias que vendan opciones. Los veredictos anteriores no se recalculan. El escenario y el umbral concretos los he fijado yo sin conocer el resultado del put credit spread. [040] ya estaba calculado con el desplome de su propio pre-registro y se juzga con ese; esta definición vale para lo siguiente.
+- **Escenario:** un día con el subyacente en −20 % de golpe (S&P 500, 19-oct-1987: −20,5 %), añadido a la muestra aunque ya tenga caídas. Riesgo definido: las estructuras abiertas pasan del valor de la víspera a su pérdida máxima, más el coste de cierre si se cierran antes de vencer (en [040], cerrar un spread muy dentro de dinero a bid/ask llegó al 111 % del riesgo en octubre de 2008). Sin riesgo definido: revalorar con −20 % y la IV en el mayor de 80 % o la vigente. Se coloca el día de mayor pérdida sobre el patrimonio; el benchmark pierde 20 % × su exposición.
+- **Umbral:** con la serie modificada deben seguir cumpliéndose DSR ≥ 0,95 e IC de ΔSharpe > 0.
+- **Código:** `validate(..., sells_options=True, crash_loss=...)`; sin `crash_loss` lanza error.
+- **Medida, predicción antes de ejecutar:** la venta de colas sin ventaja bajará de 34 % a menos de 5 %. Caso nuevo de control: una prima de verdad con riesgo definido (Sharpe verdadero ~1,5) debe seguir aceptándose en ≥ 50 %.
+- **Límite:** supone un solo desplome por muestra. No mide su frecuencia real, que no se conoce.
