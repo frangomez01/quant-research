@@ -1000,3 +1000,22 @@ fran aprueba cerrar con esta única comparación en 2008-2018, en lugar de la fa
 - **Alcance:** se descarta esta regla (mensual, en el dinero / +3 %, ~35 días, 50 % o 7 días), no todos los spreads. No se han probado variantes, así que no se sabe si otra configuración iría mejor.
 - **Datos sin usar para estructuras de opciones:** 2019-2021 y 2022-2025 siguen bloqueados en `config/bull_call_spread.yaml`.
 - **Queda reutilizable:** cadenas marcadas (`qr.options.spy_eod`), IV y griegas (`qr.options.spy_iv`) y motor por patas (`qr.backtest.options_engine`). Los datos son de cierre diario: no sirven para estrategias intradía.
+
+### [040] Put credit spread en SPY con cadenas reales — PRE-REGISTRO — 2026-12-25
+Escrito y commiteado antes de ejecutar el motor con esta regla. fran aprobó las reglas el 2026-12-25. Ficha con hipótesis, motivos y evidencia en contra: [`ideas/options/040_put_credit_spread.md`](ideas/options/040_put_credit_spread.md). Parámetros en `config/put_credit_spread.yaml`. **1 prueba → N = 126** ([039] no añade pruebas). Solo se ejecuta 2008-2018; lo demás está bloqueado en el código.
+- **Hipótesis:** quien compra puts de SPY paga una prima por protegerse y quien las vende la cobra a cambio de perder en las caídas. Solo es ventaja lo que quede después de restar la exposición a SPY.
+- **Regla:** a 35 días del vencimiento mensual, vende la put de delta −0,20 y compra la de −0,05. Riesgo ≤ 2 % de 1.000.000 $. Cierra a 7 días. Sin toma de beneficios, stop ni filtro. Ejecución en t+1 a bid/ask y costes de [038].
+- **Referencias:** (a) SPY con la delta media de la regla más liquidez; (b) SPY con su delta de la víspera más liquidez.
+- **Pasa el desarrollo solo si, con costes, cumple las cinco:**
+  1. Sharpe mayor que el de (a).
+  2. Retorno medio por encima de (b).
+  3. Media del 5 % de peores meses no peor que la de (a) a igual volatilidad.
+  4. Sharpe > 0 en el último tercio de las sesiones, con retornos diarios netos en exceso de la liquidez. Obligatorio por decisión de fran del 2026-12-25.
+  5. Desplome simulado, también obligatorio desde ese día al vender opciones. SPY cae un 20 % en una sesión, una vez en la muestra, en la sesión mediana de las que tienen posición abierta. Ese día la regla pierde su riesgo máximo y (a) pierde su delta media × 20 %. El Sharpe de la regla tiene que seguir por encima del de (a). La definición y el umbral son míos, fijados aquí.
+- **Si falla una:** descartada. No se abre 2019-2021 ni se ejecuta la rejilla.
+- **Interpretaciones fijadas aquí:**
+  1. El vencimiento mensual es la última sesión hasta el tercer viernes. Se omiten los que piden entrar antes de la muestra o vencen después: quedan 131.
+  2. Put comprada sin bid al salir: vendida a 0 $, sin comisión. Al valorar, vale 0 $ y su delta es 0.
+  3. Put vendida dentro de dinero con valor temporal menor que el interés del strike hasta el vencimiento: se cierra en la sesión siguiente.
+- **Predicción:** más del 80 % de aciertos, Sharpe por debajo de (a), NO PASA.
+- **Ya visto:** solo condiciones de entrada de 2008-2018 (crédito, ancho y horquilla), sin mirar cómo acaba ninguna operación.

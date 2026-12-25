@@ -1,7 +1,6 @@
 # [040] Put credit spread en SPY con cadenas reales: hipótesis y reglas
 
-**Estado: propuesta del 2026-12-24, pendiente del visto bueno de fran. No se ha calculado ningún resultado de la estrategia.**
-ID provisional. Al aprobarse se copia al RESEARCH_LOG como pre-registro, antes de ejecutar nada.
+**Estado: reglas aprobadas por fran el 2026-12-25, antes de calcular ningún resultado.** Pre-registro y resultado en el RESEARCH_LOG [040].
 
 ## Qué se quiere saber
 
@@ -77,14 +76,16 @@ Medido solo con cotizaciones de entrada de 2008-2018 (131 meses de 132; enero de
 
 **Referencias:** (a) SPY con la delta media de la estrategia más liquidez; (b) SPY con su delta de cada día más liquidez, que aísla la prima; (c) SPY con dividendos; (d) solo liquidez.
 
-**1. Pasa el desarrollo** si, con costes, cumple las tres:
+**1. Pasa el desarrollo** si, con costes, cumple las cinco:
 - Sharpe mayor que el de (a).
 - Retorno medio por encima de (b).
 - Media del 5 % de peores meses no peor que la de (a) a igual volatilidad. Vender seguros mejora el Sharpe a costa de la cola, y el Sharpe no lo ve.
+- Sharpe mayor que 0 en el último tercio de las sesiones (obligatorio desde el 2026-12-25).
+- Con una caída simulada de SPY del 20 % en una sesión, su Sharpe sigue por encima del de (a) con la misma caída (obligatorio al vender opciones desde el 2026-12-25).
 
 Si falla una, se descarta y no se abre 2019-2021.
 
-**2. Pasa la validación** si cumple las tres también en 2019-2021 y, en 2008-2021 completo, el IC95 % del exceso sobre (b) queda por encima de 0 (bootstrap por bloques) y el DSR es ≥ 0,95 con todas las pruebas del proyecto.
+**2. Pasa la validación** si cumple las cinco también en 2019-2021 y, en 2008-2021 completo, el IC95 % del exceso sobre (b) queda por encima de 0 (bootstrap por bloques) y el DSR es ≥ 0,95 con todas las pruebas del proyecto.
 
 **3. Va a paper** solo si además aguanta la prueba final.
 

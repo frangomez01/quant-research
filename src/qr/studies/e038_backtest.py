@@ -66,12 +66,8 @@ def buy_and_hold(mkt: Market, rf: pd.Series) -> dict:
     return {k: s[k] for k in ("cagr", "vol", "sharpe", "sortino", "max_dd")} | {"peor_mes": float(m.min())}
 
 
-def versus_same_delta(res: OptionsResult, mkt: Market, cost_bps: float = 3.0, n_boot: int = 10_000) -> dict:
-    """La regla frente a SPY con su misma delta media y el resto en liquidez, reajustado cada mes.
-
-    La delta media se conoce solo al final: no es una estrategia, es la referencia que quita la exposición
-    al mercado. `delta_diaria` usa la delta de la víspera de cada día y separa además cuándo estuvo expuesta.
-    """
+def same_delta_returns(res: OptionsResult, mkt: Market, cost_bps: float = 3.0) -> dict[str, pd.Series]:
+    """Retornos de SPY con la delta media de la regla (reajustado cada mes) y con su delta de la víspera."""
     px = mkt.und[["adj_close"]].rename(columns={"adj_close": "SPY"})
     first = px.index.to_series().dt.month.diff().ne(0)
     w = float(res.delta.mean())
@@ -81,8 +77,17 @@ def versus_same_delta(res: OptionsResult, mkt: Market, cost_bps: float = 3.0, n_
     ref = fixed.returns + (1 - fixed.weights["SPY"].shift(1).fillna(w)) * res.rf.iloc[1:]
     daily = res.delta.ffill().shift(1).iloc[1:]
     dyn = daily * px["SPY"].pct_change().iloc[1:] + (1 - daily) * res.rf.iloc[1:]
-    out = {"delta_media": w}
-    for name, r in (("delta_media_fija", ref), ("delta_diaria", dyn)):
+    return {"delta_media_fija": ref, "delta_diaria": dyn}
+
+
+def versus_same_delta(res: OptionsResult, mkt: Market, cost_bps: float = 3.0, n_boot: int = 10_000) -> dict:
+    """La regla frente a SPY con su misma delta media y el resto en liquidez, reajustado cada mes.
+
+    La delta media se conoce solo al final: no es una estrategia, es la referencia que quita la exposición
+    al mercado. `delta_diaria` usa la delta de la víspera de cada día y separa además cuándo estuvo expuesta.
+    """
+    out = {"delta_media": float(res.delta.mean())}
+    for name, r in same_delta_returns(res, mkt, cost_bps).items():
         s = summary(r, 252, rf=res.rf)
         m = (1 + r).groupby(r.index.to_period("M")).prod() - 1
         ex_a, ex_b = res.returns - res.rf.iloc[1:], r - res.rf.iloc[1:]

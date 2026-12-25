@@ -9,11 +9,18 @@ from qr.backtest.options_engine import (
     LockedSample,
     Market,
     Rules,
+    monthly_schedule,
     open_sample,
     payoff_extremes,
     run_options,
 )
 from qr.options.pricing import bs_greeks, bs_price
+from qr.studies.e040_put_credit_spread import (
+    cvar_monthly,
+    last_third_sharpe,
+    verdict,
+    with_shock,
+)
 
 DTE = (25, 35, 45)
 SPREAD = (Leg("call", 1, DTE, moneyness=0.0), Leg("call", -1, DTE, moneyness=0.03))
@@ -210,3 +217,100 @@ def test_same_delta_reference_has_spy_sharpe():
     spy = sharpe(m.und["close"].pct_change().iloc[1:], rf=res.rf)
     assert out["delta_media_fija"]["sharpe"] == pytest.approx(spy, abs=0.05)
     assert out["delta_media"] == pytest.approx(res.delta.mean())
+
+
+# --- put credit spread ([040])
+
+PUTS = (Leg("put", -1, DTE, moneyness=-0.03), Leg("put", 1, DTE, moneyness=-0.06))
+
+
+def put_market(path=lambda i: 100.0, edit=None, r=0.0, half=0.05):
+    m = market(path, half=half, r=r)
+    c = m._c.copy()
+    s = c["d"].map(m.und["close"]).to_numpy()
+    n, k = c["dte"].to_numpy(), c["strike"].to_numpy()
+    p = np.array([float(bs_price(a, b, x / 365, 0.0, 0.2, kind="put")) for a, b, x in zip(s, k, n, strict=True)])
+    c = c.assign(type="put", bid=np.maximum(p - half, 0.0), ask=p + half, motivos=np.where(p > half, 0, 2),
+                 delta=c["delta"] - 1)
+    return Market(edit(c) if edit else c, m.und)
+
+
+def put_rules(**kw):
+    return rules(**{"legs": PUTS, "profit_frac": None, "entry": "vencimiento_mensual", "sell_worthless_at_zero": True, **kw})
+
+
+def test_monthly_schedule_uses_third_friday_and_skips_incomplete():
+    s = monthly_schedule(pd.bdate_range("2020-01-02", "2020-03-31"), 35)
+    # el de enero empezaba antes de la muestra; 21-feb y 20-mar menos 35 días
+    assert s == {pd.Timestamp("2020-01-17"): pd.Timestamp("2020-02-21"), pd.Timestamp("2020-02-14"): pd.Timestamp("2020-03-20")}
+    no_good_friday = pd.bdate_range("2019-01-02", "2019-06-28").drop("2019-04-19")
+    assert pd.Timestamp("2019-04-18") in monthly_schedule(no_good_friday, 35).values()
+
+
+def test_put_spread_monthly_entry_credit_and_exit():
+    t = run_options(put_market(), put_rules()).trades
+    assert list(t["vencimiento"]) == [pd.Timestamp("2020-02-21"), pd.Timestamp("2020-03-20")]
+    a = t.iloc[0]
+    assert a["entrada"] == pd.Timestamp("2020-01-20") and a["salida"] == pd.Timestamp("2020-02-14")
+    assert a["strikes"] == [97.0, 94.0] and a["debito"] < 0
+    assert a["perdida_max"] == pytest.approx(3 + a["debito"])
+    assert a["pnl"] > 0  # spot quieto: se queda parte del crédito
+
+
+def test_put_spread_crash_loses_no_more_than_risk():
+    t = run_options(put_market(lambda i: 100.0 if i < 18 else 86.0, half=0.0), put_rules()).trades.iloc[0]
+    assert t["pnl"] < 0 and -t["pnl"] <= t["riesgo"] * 1.001
+
+
+def test_worthless_long_put_is_sold_at_zero_without_waiting():
+    out = pd.Timestamp("2020-02-14")
+
+    def edit(c):
+        m = (c["d"] == out) & (c["strike"] == 94.0)
+        c.loc[m, ["bid", "motivos", "delta"]] = [0.0, 2, np.nan]
+        return c
+    a = run_options(put_market(edit=edit), put_rules())
+    assert a.trades.iloc[0]["salida"] == out
+    q = put_market().quote(out, (EXP[1], "put", 97.0))
+    assert a.trades.iloc[0]["valor_salida"] == pytest.approx(-q["ask"])
+    b = run_options(put_market(edit=edit), put_rules(sell_worthless_at_zero=False)).trades.iloc[0]
+    assert b["salida"] > out
+
+
+def test_deep_itm_short_put_is_closed_when_exercise_pays():
+    jump = 18
+    t = run_options(put_market(lambda i: 100.0 if i < jump else 86.0, r=0.05, half=0.0), put_rules()).trades.iloc[0]
+    assert t["motivo"] == "ejercicio_put" and t["salida"] == DAYS[jump + 1]
+
+
+def test_put_spread_no_lookahead():
+    a = run_options(put_market(lambda i: 100 + 0.1 * i), put_rules())
+    for cut in range(12, 60, 6):
+        b = run_options(put_market(lambda i, c=cut: 100 + 0.1 * i if i <= c else 80.0), put_rules())
+        pd.testing.assert_series_equal(a.equity.iloc[:cut + 1], b.equity.iloc[:cut + 1])
+
+
+def test_last_third_ignores_earlier_gains():
+    ix = pd.bdate_range("2010-01-01", periods=900)
+    x = np.where(np.arange(900) < 600, 0.01, -0.001) + np.tile([1e-4, -1e-4], 450)
+    assert last_third_sharpe(pd.Series(x, ix), pd.Series(0.0, ix)) < 0
+
+
+def test_cvar_is_mean_of_worst_months():
+    ix = pd.date_range("2010-01-31", periods=40, freq="ME")
+    r = pd.Series(np.r_[-0.10, -0.06, np.full(38, 0.01)], ix)
+    assert cvar_monthly(r) == pytest.approx(-0.08)
+
+
+def test_verdict_shock_only_changes_one_day_and_hits_max_loss():
+    rng = np.random.default_rng(1)
+    path = 100 * np.exp(np.cumsum(rng.normal(0, 0.008, len(DAYS))))
+    m = put_market(lambda i: path[i])
+    m.und["adj_close"] = m.und["close"]
+    res = run_options(m, put_rules())
+    v = verdict(res, m, 0.20)
+    assert v["desplome"]["perdida_regla"] == pytest.approx(0.02, abs=0.004)
+    assert v["condiciones"]["sharpe_con_desplome"][0] < v["condiciones"]["sharpe"][0]
+    assert v["pasa"] == all(v["cumple"].values()) and len(v["cumple"]) == 5
+    d = pd.Timestamp(v["desplome"]["dia"])
+    assert (with_shock(res.returns, d, -0.02) != res.returns).sum() == 1

@@ -11,6 +11,10 @@ Tiempo (igual que en `engine`): la señal usa el cierre de t y se ejecuta con la
 - Dividendos: si dos sesiones antes de la fecha ex hay una call vendida dentro de dinero con valor temporal
   (medio - intrínseco) menor que el dividendo, se cierra en la víspera. Si la condición solo aparece en la
   víspera ya no hay tiempo: se supone la asignación y se paga el dividendo.
+- Put vendida dentro de dinero cuyo valor temporal (medio - intrínseco) no llega al interés del strike hasta
+  el vencimiento: a quien la compró le conviene ejercer. Se cierra en la sesión siguiente.
+- Con `sell_worthless_at_zero`, una pata comprada sin bid se da por vendida a 0 $ y sin comisión. Sin esa
+  opción se espera a que haya bid.
 """
 from __future__ import annotations
 
@@ -55,6 +59,8 @@ class Costs:
 
     def order(self, premium: float, n: int, sell: bool, mult: int = 100) -> float:
         """Coste de una pata: comisión con mínimo por orden, más tasas."""
+        if sell and premium == 0:  # nadie la compra: se deja vencer
+            return 0.0
         rate = next((c for x, c in sorted(self.comision_prima_baja) if premium < x), self.comision)
         return (max(self.minimo_por_orden, rate * n) + self.tasas_por_contrato * n
                 + (self.tasa_sec_venta * premium * n * mult if sell else 0.0))
@@ -70,6 +76,8 @@ class Rules:
     mult: int = 100
     price: str = "bid_ask"
     max_wait: int = 5
+    entry: str = "primer_dia_mes"          # o "vencimiento_mensual": a `dte` objetivo del tercer viernes
+    sell_worthless_at_zero: bool = False
     costs: Costs = field(default_factory=Costs)
 
     @classmethod
@@ -81,7 +89,8 @@ class Rules:
         kw = {"legs": legs, "profit_frac": e["salida"]["fraccion_beneficio_max"], "exit_dte": e["salida"]["dte"],
               "risk": e["riesgo_por_operacion"], "capital": float(c["cuenta"]["capital_inicial"]),
               "mult": c["cuenta"]["multiplicador"], "price": c["ejecucion"]["precio"],
-              "max_wait": c["ejecucion"]["max_espera_entrada"], "costs": Costs(**k)}
+              "max_wait": c["ejecucion"]["max_espera_entrada"], "entry": e["entrada"],
+              "sell_worthless_at_zero": c["ejecucion"].get("sin_bid_a_cero", False), "costs": Costs(**k)}
         return cls(**{**kw, **over})
 
 
@@ -175,6 +184,27 @@ class OptionsResult:
         return self.equity.pct_change().iloc[1:]
 
 
+def monthly_schedule(days: pd.DatetimeIndex, target: int) -> dict:
+    """{sesión de señal: último día operable} para cada vencimiento mensual (tercer viernes) de la muestra.
+
+    La señal es la sesión más cercana a `target` días; si empatan, la más próxima al vencimiento. Es calendario:
+    se conoce de antemano. Se omiten los vencimientos cuya señal cae antes de la muestra o que vencen después.
+    """
+    out = {}
+    for m in pd.period_range(days[0], days[-1], freq="M"):
+        first = m.to_timestamp()
+        friday = first + pd.Timedelta(days=(4 - first.weekday()) % 7 + 14)
+        last = days[days <= friday]
+        if friday > days[-1] or last.empty or (friday - last[-1]).days > 4:
+            continue
+        ideal = last[-1] - pd.Timedelta(days=target)
+        if ideal < days[0]:
+            continue
+        gap = np.abs((days - ideal).days)
+        out[days[np.flatnonzero(gap == gap.min())[-1]]] = last[-1]
+    return out
+
+
 def select_legs(chain: pd.DataFrame, spot: float, legs) -> list[tuple] | str:
     """Contratos (vencimiento, tipo, strike) para cada pata con la cadena de t, o el motivo de que no los haya."""
     ok = chain[chain["motivos"] == 0]
@@ -199,7 +229,7 @@ def select_legs(chain: pd.DataFrame, spot: float, legs) -> list[tuple] | str:
     return [(*k, lt) for k, lt in zip(keys, last, strict=True)]
 
 
-def _fill(mkt: Market, d, keys, legs, opening: bool, price: str):
+def _fill(mkt: Market, d, keys, legs, opening: bool, price: str, zero: bool = False):
     """Precio de cada pata si todas se pueden ejecutar hoy; si no, None. Devuelve (precios, medios)."""
     px, mid = [], []
     for k, g in zip(keys, legs, strict=True):
@@ -208,9 +238,10 @@ def _fill(mkt: Market, d, keys, legs, opening: bool, price: str):
             return None
         buy = (g.side > 0) == opening
         bid, ask = float(q["bid"]), float(q["ask"])
-        if not ask > 0 or (not buy and not bid > 0):
+        if not ask > 0 or (not buy and not bid > 0 and not (zero and not opening)):
             return None
-        m = (max(bid, 0.0) + ask) / 2
+        bid = max(bid, 0.0)
+        m = (bid + ask) / 2
         px.append(m if price == "medio" else (ask if buy else bid))
         mid.append(m)
     return px, mid
@@ -226,6 +257,9 @@ def run_options(mkt: Market, rules: Rules) -> OptionsResult:
     exdiv = mkt.und.loc[mkt.und["div"] > 0, "div"]
     cash, pos, entry, exit_why, assigned = R.capital, None, None, None, False
     eq, dl, rf, trades, months, events = [], [], [], [], [], []
+    if R.entry not in ("primer_dia_mes", "vencimiento_mensual"):
+        raise ValueError(f"entrada desconocida: {R.entry}")
+    schedule = monthly_schedule(days, legs[0].dte[1]) if R.entry == "vencimiento_mensual" else None
 
     def commissions(px, n, opening):
         return sum(C.order(p, n * g.ratio, (g.side > 0) != opening, R.mult) for g, p in zip(legs, px, strict=True))
@@ -250,7 +284,7 @@ def run_options(mkt: Market, rules: Rules) -> OptionsResult:
 
         # 1. asignación sufrida en la víspera de la fecha ex: se vendieron acciones a K y se debe el dividendo
         if pos is not None and assigned:
-            f = _fill(mkt, d, pos.keys, legs, False, R.price)
+            f = _fill(mkt, d, pos.keys, legs, False, R.price, R.sell_worthless_at_zero)
             if f is None:
                 events.append((d, "falta_cotizacion_salida", str(pos.keys)))
             else:
@@ -266,7 +300,7 @@ def run_options(mkt: Market, rules: Rules) -> OptionsResult:
 
         # 2. salida ordenada ayer (o antes, si faltaban cotizaciones)
         if pos is not None and exit_why:
-            f = _fill(mkt, d, pos.keys, legs, False, R.price)
+            f = _fill(mkt, d, pos.keys, legs, False, R.price, R.sell_worthless_at_zero)
             if f is not None:
                 close_trade(d, _net(legs, f[0]), commissions(f[0], pos.n, False), exit_why, _net(legs, f[1]))
                 exit_why = None
@@ -315,14 +349,20 @@ def run_options(mkt: Market, rules: Rules) -> OptionsResult:
         # 4. valoración a precios de liquidación
         delta = 0.0
         if pos is not None:
-            f = _fill(mkt, d, pos.keys, legs, False, R.price)
+            f = _fill(mkt, d, pos.keys, legs, False, R.price, R.sell_worthless_at_zero)
             if f is None:
                 events.append((d, "sin_valoracion", str(pos.keys)))
             else:
                 pos.mark = _net(legs, f[0])
-            dd = [mkt.quote(d, k) for k in pos.keys]
-            if all(q is not None and np.isfinite(q["delta"]) for q in dd):
-                delta = sum(g.side * g.ratio * q["delta"] for g, q in zip(legs, dd, strict=True)) * R.mult * pos.n * spot
+            dd = []
+            for k, g in zip(pos.keys, legs, strict=True):
+                q = mkt.quote(d, k)
+                x = np.nan if q is None else q["delta"]
+                if R.sell_worthless_at_zero and g.side > 0 and q is not None and not q["bid"] > 0:
+                    x = 0.0  # sin bid no hay IV, y vale casi nada
+                dd.append(x)
+            if np.isfinite(dd).all():
+                delta = sum(g.side * g.ratio * x for g, x in zip(legs, dd, strict=True)) * R.mult * pos.n * spot
             else:
                 delta = np.nan
         eq.append(cash + (pos.mark * R.mult * pos.n if pos else 0.0))
@@ -346,15 +386,24 @@ def run_options(mkt: Market, rules: Rules) -> OptionsResult:
                             assigned, pos.rec["dividendo"] = True, D
                             events.append((d, "asignacion", str(k)))
             if not exit_why and not assigned:
+                carry = np.expm1(float(mkt.und["r"].iloc[i]) * (pos.last_trade - d).days / 365)
+                for k, g in zip(pos.keys, legs, strict=True):
+                    q = mkt.quote(d, k)
+                    if g.side < 0 and g.type == "put" and spot < k[2] and q is not None \
+                            and not int(q["motivos"]) & BAD and (q["bid"] + q["ask"]) / 2 - (k[2] - spot) < k[2] * carry:
+                        exit_why = "ejercicio_put"
+            if not exit_why and not assigned:
                 if (pos.last_trade - nx).days <= R.exit_dte:
                     exit_why = "plazo"
                 elif R.profit_frac is not None and f is not None and np.isfinite(pos.max_profit) \
                         and pos.mark - pos.debit >= R.profit_frac * pos.max_profit - 1e-9:
                     exit_why = "beneficio"
 
-        # 6. señal de entrada: primera sesión del mes
-        if i == 0 or d.month != days[i - 1].month:
+        # 6. señal de entrada: primera sesión del mes, o a plazo fijo del vencimiento mensual
+        if (d in schedule) if schedule is not None else (i == 0 or d.month != days[i - 1].month):
             chain = mkt.chain(d)
+            if chain is not None and schedule is not None:
+                chain = chain[chain["last_trade"] == schedule[d]]
             if pos is not None or entry is not None:
                 months.append((d, "posicion_abierta"))
             elif chain is None:
