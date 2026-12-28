@@ -717,3 +717,20 @@ Escrito y commiteado antes de descargar precios de las acciones y de ejecutar na
 - **Criterio (PASA solo si se cumple todo):** DSR ≥ 0,95 con N = 128; IC95 % del ΔSharpe frente a SPY > 0; Sharpe del último tercio > 0 ([041]). Con unas 29 apuestas, se informa también qué pasa al quitar el mejor y el peor año.
 - **Contaminación declarada:** conozco de memoria a muchas ganadoras y lo que hicieron después (Qualcomm 1999, Nvidia 2001, 2016 y 2023, Netflix 2013, Tesla 2020, Palantir 2024). No hay parámetros que ajustar, pero esto no es una prueba a ciegas.
 - **Predicción:** rentabilidad compuesta parecida o menor que SPY, volatilidad de más del doble, caída máxima peor que −80 %. NO PASA.
+
+### [043] Comprar cada año la ganadora del S&P 500 — RESULTADO — 2026-12-28 — **DESCARTADA**
+Informe: [`reports/e043_ganadora_anual.md`](reports/e043_ganadora_anual.md). Compras de 1998 a 2026, datos hasta el 2026-12-24.
+
+| | 1.000 $ → | CAGR | Sharpe (anual) | MaxDD | DSR (N = 128) | ΔSharpe frente a SPY |
+|---|---|---|---|---|---|---|
+| 043a Ganadora | 31.357 $ | 12,6 % | 0,43 | −98,7 % | 0,35 | −0,06 [−0,54; 0,24] |
+| 043b Las 10 mejores | 36.648 $ | 13,2 % | 0,56 | −73 % | 0,62 | +0,07 [−0,24; 0,35] |
+| SPY | 12.454 $ | 9,1 % | 0,49 | −55 % | — | — |
+
+- **Ninguna pasa.** Cumplen solo el Sharpe del último tercio (1,37 y 0,98).
+- **Concentración:** a cierre de 2023, 043a valía 2.563 $ frente a 7.675 $ de SPY. Sin su mejor año acaba en 2.403 $. Percentil 82 frente a una acción al azar al año.
+- **2024+ (visto ya para esta regla):** ×12 en tres años. Es lo que da la vuelta al resultado, y son tres observaciones.
+- **Predicción:** acertada en volatilidad, caída y veredicto; fallada en la rentabilidad compuesta, que supera a la de SPY por 2024-2026.
+- **043b** sale mejor que la regla de fran con un tercio de la volatilidad, pero está sesgada al alza por las deslistadas que faltan y tampoco es significativa. Un backtest externo con deslistadas (5 mejores, 2001-2025, sin costes) da 13,3 % frente a 8,8 %: apunta en la misma dirección, no la prueba.
+- **Desvíos del pre-registro:** en los 8 años sin precio en Yahoo se usa el cierre de año en vez de la primera sesión. 043b y el control se calculan sin mínimo por orden. Las ventanas de 10 años, los impuestos y la variante Sandisk son post hoc e informativos.
+- **Decisión:** nada va a paper. **N = 128.**
