@@ -704,3 +704,24 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [016] Nota de ejecución: IBKR rechaza SPY a un minorista de la UE — 2026-12-28
+- **Qué pasó:** el 28-dic la señal era 1 (740,23 frente a una SMA200 de 732,85) y se envió una orden paper MOC de 2.890 SPY. Quedó `Inactive`: el producto no tiene documento de datos fundamentales (KID) para clientes minoristas de la UE. Afecta en general a los ETF de EE. UU. No hubo ejecución.
+- **Consecuencia:** el protocolo de [016] no se puede ejecutar con SPY. La tarea `quant-research-paper-SMA200` queda desactivada. La compra que no salió el 24-dic por estar Gateway cerrado probablemente también se habría rechazado.
+- **Decisión de fran (2026-12-28):** seguir con un ETF europeo (UCITS) del S&P 500. Va en [038].
+
+### [038] SMA200 2× con ETF europeos (UCITS) — PRE-REGISTRO — 2026-12-28
+Escrito y commiteado antes de calcular ningún resultado con estos ETF. **2 pruebas → N = 126.**
+- **Pregunta:** no es si el SMA200 tiene edge (eso ya se respondió en [014] y [015]: pequeño y no significativo en la era operable). Es si la misma regla, ejecutada con un producto que IBKR sí permite, se comporta como la que se aprobó.
+- **Hipótesis:** el producto no aporta rentabilidad propia. La diferencia debe explicarse por comisión de gestión, financiación, costes de operar y hora de ejecución.
+- **Regla, sin cambios:** señal 1 si el cierre ajustado de SPY supera su SMA200. Se ejecuta en Londres en la primera sesión posterior, con el cierre de Londres (16:30 allí, 17:30 en Madrid) como precio. Son unas 4,5 horas antes que el MOC de Nueva York del mismo día y no hay look-ahead: solo se usan cierres de SPY de días anteriores. Fuera del mercado, T-bills.
+- **Pruebas:**
+  - **038a:** XS2D (Xtrackers S&P 500 2x Leveraged Daily Swap, LU0411078552, USD), peso 1. El 2× diario va dentro del fondo; TER 0,60 %. Sin margen.
+  - **038b:** CSPX (iShares Core S&P 500, IE00B5BMR087, USD), peso 2 con rebalanceo diario y financiación RF + 1,5 %.
+- **Costes por lado:** comisión de IBKR en Londres, 5 pb, más medio spread supuesto de 10 pb en XS2D y 2 pb en CSPX: 15 y 7 pb. Estrés: ×2. El spread de XS2D es un supuesto pendiente de medir con el mercado abierto.
+- **Periodo:** desde la primera sesión común de los dos ETF (septiembre de 2010) hasta 2023-12-29. No se abre 2024+: aunque para esta regla ya no está limpio ([015]), no hace falta para decidir.
+- **Referencia:** 014d a 2× con SPY, ejecución al cierre de Nueva York, 3 pb y financiación RF + 1,5 %, en el mismo periodo. Se informa siempre también contra SPY B&H (Sharpe, MaxDD, ΔSharpe con IC95 %, DSR con N = 126) y contra comprar y mantener XS2D.
+- **Criterios de fidelidad (los tres):** (1) CAGR no más de 1,5 puntos por debajo de la referencia; (2) MaxDD no más de 5 puntos peor; (3) con costes ×2, CAGR no más de 2,5 puntos por debajo.
+- **Elección:** si pasa 038a, se usa XS2D, porque evita el margen. Si solo pasa 038b, CSPX. Si no pasa ninguna, el SMA200 no vuelve a paper con ETF europeos.
+- **Control de datos:** XS2D negocia poco en Londres y el cierre de Yahoo puede ser un precio viejo. Se contrasta con el mismo fondo en Xetra (DBPG, pasado a USD) y con 2× el índice de retorno total menos RF.
+- **Predicción:** pasan las dos. 038a queda a menos de 1 punto de la referencia, porque el fondo se financia más barato que RF + 1,5 % y eso compensa el TER.
