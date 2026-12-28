@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 124 tras [037] (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 128 tras [043] (126 tras [040], en los PR 14 y 16; 124 tras [037]) (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -704,3 +704,33 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [043] Comprar cada año la ganadora del S&P 500 del año anterior — PRE-REGISTRO — 2026-12-28
+Escrito y commiteado antes de descargar precios de las acciones y de ejecutar nada. Idea de fran. Los ID [038]-[042] y N = 126 están en los PR 14-17, sin fusionar. **2 pruebas → N = 128.**
+- **Hipótesis económica.** A favor: momentum a 12 meses (reacción lenta a la información), que en la literatura se mide en carteras de decenas o cientos de valores. En contra: la ganadora de un índice de 500 es sobre todo la de mayor volatilidad idiosincrática y mayor atención; quien la compra paga el efecto lotería, y una sola acción lleva riesgo específico que el mercado no remunera.
+- **Regla 043a (la de fran):** al cierre del último día del año se elige, entre los miembros del índice en ese momento, la de mayor rentabilidad en precio (con splits) del año natural. Se compra al cierre de la primera sesión del año siguiente con todo el capital y se mantiene hasta el cierre de la primera sesión del año posterior. Si se repite, no se opera.
+- **Regla 043b:** igual con las 10 mejores a partes iguales. Separa "momentum" de "una sola acción".
+- **Periodo:** compras de enero de 1998 a enero de 2026, hasta el 2026-12-24. 2024+ se informa aparte.
+- **Miembros:** paquete `index-constitution` 2.1.0 (MIT). Su propia ficha avisa de que es completo desde 2016; en 1997 tiene 394 de 500 y desde 2008 al menos 483. Lo que falta son empresas que salieron del índice, así que **043b y el control están sesgados al alza en los primeros años**. Para 043a la ganadora se contrasta con la lista oficial de S&P Dow Jones (50 mayores rentabilidades anuales, 1980-2022) y con prensa. Si la fuente publicada y el cálculo difieren, manda la publicada. Las ganadoras sin precio en Yahoo se completan con cierres publicados, y se dice cuáles.
+- **Costes:** 10 pb por lado y mínimo de 1 $ por orden. SPY: 2 pb una vez. Dividendos reinvertidos en ambos. Impuestos aparte.
+- **Referencia:** SPY con dividendos. **Control:** 10.000 carteras que compran cada año un miembro al azar con las mismas reglas.
+- **Criterio (PASA solo si se cumple todo):** DSR ≥ 0,95 con N = 128; IC95 % del ΔSharpe frente a SPY > 0; Sharpe del último tercio > 0 ([041]). Con unas 29 apuestas, se informa también qué pasa al quitar el mejor y el peor año.
+- **Contaminación declarada:** conozco de memoria a muchas ganadoras y lo que hicieron después (Qualcomm 1999, Nvidia 2001, 2016 y 2023, Netflix 2013, Tesla 2020, Palantir 2024). No hay parámetros que ajustar, pero esto no es una prueba a ciegas.
+- **Predicción:** rentabilidad compuesta parecida o menor que SPY, volatilidad de más del doble, caída máxima peor que −80 %. NO PASA.
+
+### [043] Comprar cada año la ganadora del S&P 500 — RESULTADO — 2026-12-28 — **DESCARTADA**
+Informe: [`reports/e043_ganadora_anual.md`](reports/e043_ganadora_anual.md). Compras de 1998 a 2026, datos hasta el 2026-12-24.
+
+| | 1.000 $ → | CAGR | Sharpe (anual) | MaxDD | DSR (N = 128) | ΔSharpe frente a SPY |
+|---|---|---|---|---|---|---|
+| 043a Ganadora | 31.357 $ | 12,6 % | 0,43 | −98,7 % | 0,35 | −0,06 [−0,54; 0,24] |
+| 043b Las 10 mejores | 36.648 $ | 13,2 % | 0,56 | −73 % | 0,62 | +0,07 [−0,24; 0,35] |
+| SPY | 12.454 $ | 9,1 % | 0,49 | −55 % | — | — |
+
+- **Ninguna pasa.** Cumplen solo el Sharpe del último tercio (1,37 y 0,98).
+- **Concentración:** a cierre de 2023, 043a valía 2.563 $ frente a 7.675 $ de SPY. Sin su mejor año acaba en 2.403 $. Percentil 82 frente a una acción al azar al año.
+- **2024+ (visto ya para esta regla):** ×12 en tres años. Es lo que da la vuelta al resultado, y son tres observaciones.
+- **Predicción:** acertada en volatilidad, caída y veredicto; fallada en la rentabilidad compuesta, que supera a la de SPY por 2024-2026.
+- **043b** sale mejor que la regla de fran con un tercio de la volatilidad, pero está sesgada al alza por las deslistadas que faltan y tampoco es significativa. Un backtest externo con deslistadas (5 mejores, 2001-2025, sin costes) da 13,3 % frente a 8,8 %: apunta en la misma dirección, no la prueba.
+- **Desvíos del pre-registro:** en los 8 años sin precio en Yahoo se usa el cierre de año en vez de la primera sesión. 043b y el control se calculan sin mínimo por orden. Las ventanas de 10 años, los impuestos y la variante Sandisk son post hoc e informativos.
+- **Decisión:** nada va a paper. **N = 128.**
