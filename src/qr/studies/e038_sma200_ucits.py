@@ -5,6 +5,7 @@ y se opera al cierre de Londres; así los calendarios distintos no introducen lo
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import urllib.request
 from pathlib import Path
@@ -13,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from qr.backtest.engine import BacktestResult, run_backtest
-from qr.data.store import DATA_DIR, ROOT, frame_hash
+from qr.data.store import DATA_DIR, ROOT
 from qr.validation.bootstrap import bootstrap_sharpe_diff
 from qr.validation.report import to_jsonable
 from qr.validation.stats import dsr
@@ -151,7 +152,7 @@ def run(path: Path = FILE, reports_dir: Path = ROOT / "reports") -> int:
         "xs2d_max_abs": float(xs_bh.abs().max()),
     }
     out["meta"] = {"desde": str(start.date()), "hasta": str(ref.returns.index[-1].date()), "n": N_TRIALS,
-                   "costes_pb": COST_BPS, "hash": frame_hash(df)}
+                   "costes_pb": COST_BPS, "hash": hashlib.sha256(pd.util.hash_pandas_object(df).to_numpy().tobytes()).hexdigest()[:12]}
     reports_dir.mkdir(parents=True, exist_ok=True)
     (reports_dir / "e038_sma200_ucits.json").write_text(
         json.dumps(to_jsonable(out), indent=2, ensure_ascii=False, default=str), encoding="utf-8")

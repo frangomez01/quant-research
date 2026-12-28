@@ -725,3 +725,30 @@ Escrito y commiteado antes de calcular ningún resultado con estos ETF. **2 prue
 - **Elección:** si pasa 038a, se usa XS2D, porque evita el margen. Si solo pasa 038b, CSPX. Si no pasa ninguna, el SMA200 no vuelve a paper con ETF europeos.
 - **Control de datos:** XS2D negocia poco en Londres y el cierre de Yahoo puede ser un precio viejo. Se contrasta con el mismo fondo en Xetra (DBPG, pasado a USD) y con 2× el índice de retorno total menos RF.
 - **Predicción:** pasan las dos. 038a queda a menos de 1 punto de la referencia, porque el fondo se financia más barato que RF + 1,5 % y eso compensa el TER.
+
+### [038] SMA200 2× con ETF europeos — RESULTADO — 2026-12-28
+Pre-registro en `639abf5`. Yahoo, hash `b0a5c7ad5e4b`, 2010-09-15 → 2023-12-29. Salida: `reports/e038_sma200_ucits.json`.
+
+| | CAGR | Dif. con la referencia | Con costes ×2 | Sharpe | MaxDD | DSR (N = 126) |
+|---|---|---|---|---|---|---|
+| Referencia: SPY 2× | 15,4 % | — | 14,9 % | 0,69 | −42,3 % | 0,46 |
+| **038a XS2D** | 14,6 % | −0,7 | 13,7 % (−1,7) | 0,66 | −40,2 % | 0,42 |
+| 038b CSPX 2× | 15,5 % | +0,1 | 14,4 % (−1,0) | 0,69 | −40,2 % | 0,46 |
+| SPY B&H | 13,6 % | — | — | **0,77** | **−33,7 %** | — |
+| XS2D B&H | 22,0 % | — | — | 0,76 | −59,3 % | — |
+
+- **Fidelidad: pasan las dos.** Según el pre-registro se elige **XS2D**, que evita el margen. Predicción acertada: 038a queda a 0,74 puntos.
+- **Esto no es un aval de la estrategia.** En 2010-2023 el SMA200 a 2× gana 1 punto más que SPY con más caída y **menos Sharpe**: 0,66 frente a 0,77; ΔSharpe mensual −0,22 [−0,52; 0,07]. No bate a buy & hold por unidad de riesgo. El paper sirve para aprender ejecución, no para acercarse a capital real.
+- **El parecido es de media, no de mes a mes.** Correlación mensual con la referencia 0,96, pero en marzo de 2020 la diferencia fue de −13 puntos (−8,5 % frente a +4,6 %) por operar unas horas antes en plena caída, y en todo 2020 de −18. Unas pocas horas en días extremos pesan más que las comisiones.
+- **Límite de coste, calculado después:** 038a deja de cumplir el criterio de 1,5 puntos con unos 27 pb por lado, es decir, un medio spread de unos 22 pb con la comisión de 5. **Si el medio spread real de XS2D pasa de 22 pb, se usa CSPX.**
+- **Verificación:** una reimplementación independiente de 038a da el mismo CAGR (14,65 % frente a 14,64 %) y MaxDD.
+- **Datos:** DBPG tiene en Yahoo saltos falsos de ±25-50 % hasta junio de 2011 (mezcla cotizaciones en EUR y en USD), así que el control del pre-registro no sirve entero. Desde julio de 2011 coincide: 12,5 % frente a 12,4 % de XS2D. El 6 % de los días CSPX no cambia de precio. Comprar y mantener XS2D rinde 22,0 % frente a 23,4 % del 2× teórico.
+
+### [016] Paper SMA200 con XS2D — PROTOCOLO REVISADO — 2026-12-28
+- **Producto:** XS2D en Londres (USD, conId 79000389), peso 1. Sin margen y sin rebalanceo: solo se opera cuando cambia la señal.
+- **Señal:** cierre ajustado de SPY de la última sesión anterior frente a su SMA200. Falla si faltan más de un cierre.
+- **Orden:** IBKR no admite MOC para estos ETF. Límite del día, un 0,5 % peor que el último precio, entre las 16:15 y las 16:28 de Londres (17:15-17:28 en Madrid). Difiere del backtest, que usa el cierre. En medias sesiones de Londres no opera y espera a la siguiente.
+- **Tamaño:** 100.000 USD, no todo el saldo. XS2D negocia entre cientos y pocos miles de participaciones al día en Londres; una orden de 1 M$ no mediría nada realista.
+- **Registro:** el rechazo se guarda con su motivo y la tarea termina con error. Las ejecuciones se registran el mismo día (IBKR no las devuelve después) y solo cuando ha llegado la comisión.
+- **Antes de activarlo:** medir el medio spread de XS2D con Londres abierta y comprobar que IBKR acepta la orden.
+- `scripts/paper_fx_to_usd.py` se borra: ya cumplió su función el 20-dic.
