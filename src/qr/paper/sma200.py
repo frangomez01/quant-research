@@ -74,6 +74,11 @@ def signal_from_closes(closes: pd.Series, asof: pd.Timestamp, n: int = SMA_N) ->
     return int(last > sma), last, sma, str(c.index[-1].date())
 
 
+def check_quote(bid: float, ask: float) -> None:
+    if not 0 < bid <= ask < math.inf:  # también falla con NaN; IBKR da -1 con la bolsa cerrada
+        raise TradingGuardError(f"bid/ask de {ETF['symbol']} no válido: {bid}/{ask}")
+
+
 def tick_at(price: float, increments: list[tuple[float, float]]) -> float:
     """Tick válido a `price` según la regla de mercado de IBKR: [(desde_precio, incremento), ...]."""
     return next(inc for low, inc in sorted(increments, reverse=True) if price >= low)
@@ -89,8 +94,7 @@ def decide(date: str, closes: pd.Series, bid: float, ask: float, position: int, 
            capital: float = CAPITAL_USD) -> Decision:
     """Solo opera al cambiar la señal: con 1 y sin posición compra; con 0 y posición vende todo."""
     sig, last, sma, sig_date = signal_from_closes(closes, pd.Timestamp(date))
-    if not 0 < bid <= ask < math.inf:  # también falla con NaN
-        raise TradingGuardError(f"bid/ask de {ETF['symbol']} no válido: {bid}/{ask}")
+    check_quote(bid, ask)
     if sig == 0:
         target = 0
     elif position > 0:
@@ -218,6 +222,7 @@ class PaperTrader:
             if t.bid > 0 and t.ask > 0:
                 break
         self.ib.cancelMktData(self.etf)
+        check_quote(t.bid, t.ask)
         return float(t.bid), float(t.ask)
 
     def place(self, d: Decision):

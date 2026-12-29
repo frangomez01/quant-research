@@ -182,3 +182,17 @@ def test_append_csv_aligns_by_column_name(tmp_path):
     df = pd.read_csv(p)
     assert df["order_qty"].tolist() == [302, 30] and df["ask"].iloc[1] == 328.0 and pd.isna(df["price"].iloc[1])
     assert sma200.journal_row("2026-12-30", p)["order_qty"] == 30
+
+
+def test_quote_rejects_closed_market_before_asking_for_tick():
+    t = sma200.PaperTrader.__new__(sma200.PaperTrader)
+    ib = NS(reqMarketDataType=lambda k: None, sleep=lambda s: None, cancelMktData=lambda c: None)
+    t.etf = None
+    for bid, ask, ok in [(-1.0, -1.0, False), (327.0, 328.0, True)]:
+        ib.reqMktData = lambda *a, b=bid, k=ask, **kw: NS(bid=b, ask=k)
+        t.ib = ib
+        if ok:
+            assert t.quote() == (327.0, 328.0)
+        else:
+            with pytest.raises(TradingGuardError, match="bid/ask"):
+                t.quote()
