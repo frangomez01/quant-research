@@ -22,9 +22,10 @@ from qr.data.calendar import sessions
 from qr.data.store import DATA_DIR
 
 SIGNAL_SYMBOL = "SPY"
-ETF = {"conId": 79000389, "symbol": "XS2D", "exchange": "LSEETF", "currency": "USD"}
-CAPITAL_USD = 100_000.0  # tamaño parecido al que se podría operar: XS2D negocia pocas participaciones al día
-LIMIT_SLIP = 0.005       # límite un 0,5% peor que el último precio: casi seguro que cruza, pero con tope
+# SMART y no LSEETF: IB Gateway cancela las órdenes dirigidas a una bolsa concreta (error 10311)
+ETF = {"conId": 79000389, "symbol": "XS2D", "exchange": "SMART", "currency": "USD"}
+CAPITAL_USD = 10_000.0   # ~30 participaciones, un 10% de lo que XS2D negocia en Londres en un día flojo
+LIMIT_SLIP = 0.005       # límite un 0,5% por encima del ask (o por debajo del bid): cruza, pero con tope
 SMA_N = 200
 CLIENT_ID = 21
 ORDER_REF = "qr-sma200"
@@ -51,7 +52,8 @@ class Decision:
     spy_close: float
     sma200: float
     signal: int
-    price: float
+    bid: float
+    ask: float
     pos_before: int
     target_qty: int
     order_qty: int
@@ -83,21 +85,21 @@ def limit_price(price: float, buy: bool, tick: float) -> float:
     return round((math.ceil(raw - 1e-9) if buy else math.floor(raw + 1e-9)) * tick, 6)
 
 
-def decide(date: str, closes: pd.Series, price: float, position: int, tick: float = 0.01,
+def decide(date: str, closes: pd.Series, bid: float, ask: float, position: int, tick: float = 0.01,
            capital: float = CAPITAL_USD) -> Decision:
     """Solo opera al cambiar la señal: con 1 y sin posición compra; con 0 y posición vende todo."""
     sig, last, sma, sig_date = signal_from_closes(closes, pd.Timestamp(date))
-    if not (math.isfinite(price) and price > 0):
-        raise TradingGuardError(f"precio de {ETF['symbol']} no válido: {price}")
+    if not 0 < bid <= ask < math.inf:  # también falla con NaN
+        raise TradingGuardError(f"bid/ask de {ETF['symbol']} no válido: {bid}/{ask}")
     if sig == 0:
         target = 0
     elif position > 0:
         target = position
     else:
-        target = math.floor(capital / limit_price(price, True, tick))
+        target = math.floor(capital / limit_price(ask, True, tick))
     qty = target - position
-    limit = limit_price(price, qty > 0, tick) if qty else 0.0
-    return Decision(date, sig_date, last, sma, sig, price, position, target, qty, limit)
+    limit = limit_price(ask if qty > 0 else bid, qty > 0, tick) if qty else 0.0
+    return Decision(date, sig_date, last, sma, sig, bid, ask, position, target, qty, limit)
 
 
 def check_order(d: Decision, usd_cash: float, capital: float = CAPITAL_USD) -> None:
@@ -139,7 +141,10 @@ def journal_row(date: str, journal: Path = JOURNAL) -> dict | None:
 
 def append_csv(row: dict, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame([row]).to_csv(path, mode="a", header=not path.exists(), index=False)
+    df = pd.DataFrame([row])
+    if path.exists():  # por nombre de columna: el diario sobrevive a cambios de formato
+        df = pd.concat([pd.read_csv(path, dtype=str), df.astype(str)], ignore_index=True)
+    df.to_csv(path, index=False)
 
 
 def usd_cash(values: list[tuple[str, str, str]]) -> float:
@@ -204,14 +209,16 @@ class PaperTrader:
     def position(self) -> int:
         return int(sum(p.position for p in self.ib.positions(self.account) if p.contract.conId == ETF["conId"]))
 
-    def price(self) -> float:
+    def quote(self) -> tuple[float, float]:
+        """Bid y ask (retrasados 15 min sin suscripción). El último precio no sirve: puede ser de hace horas."""
         self.ib.reqMarketDataType(4)
-        t = self.ib.reqMktData(self.etf, "", snapshot=True)
-        self.ib.sleep(5)
-        for x in (t.last, t.marketPrice(), t.close):
-            if x is not None and not math.isnan(x) and x > 0:
-                return float(x)
-        raise TradingGuardError(f"sin precio de {ETF['symbol']}")
+        t = self.ib.reqMktData(self.etf, "", snapshot=False)
+        for _ in range(20):
+            self.ib.sleep(1)
+            if t.bid > 0 and t.ask > 0:
+                break
+        self.ib.cancelMktData(self.etf)
+        return float(t.bid), float(t.ask)
 
     def place(self, d: Decision):
         """Envía la orden y espera a que se ejecute, la rechacen o pase FILL_WAIT_S."""
@@ -263,8 +270,8 @@ def run_once(now: pd.Timestamp | None = None, dry_run: bool = False) -> dict | N
     try:
         if not dry_run and not t.is_open(now):
             return {"date": date, "status": "londres_cerrada"}
-        price = t.price()
-        d = decide(date, t.closes(), price, t.position(), t.tick(price))
+        bid, ask = t.quote()
+        d = decide(date, t.closes(), bid, ask, t.position(), t.tick(ask))
         row = asdict(d) | {"status": "dry_run" if dry_run else "sin_orden", "filled": 0, "avg_price": 0.0,
                            "message": ""}
         if dry_run:

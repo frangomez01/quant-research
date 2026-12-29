@@ -42,13 +42,14 @@ def test_signal_ignores_today_and_rejects_stale_data():
 
 
 def test_trades_only_when_signal_changes():
-    d = decide("2026-12-29", closes(True), 328.0, 0)
-    assert d.signal == 1 and d.order_qty == 303 and d.limit == pytest.approx(329.64)
+    up, down = closes(True), closes(False)
+    d = decide("2026-12-29", up, 327.0, 328.0, 0)
+    assert d.signal == 1 and d.order_qty == 30 and d.limit == pytest.approx(329.64)   # desde el ask
     assert d.order_qty * d.limit <= sma200.CAPITAL_USD
-    assert decide("2026-12-29", closes(True), 500.0, 303).order_qty == 0      # ya dentro: no se reajusta
-    assert decide("2026-12-29", closes(False), 328.0, 0).order_qty == 0
-    d = decide("2026-12-29", closes(False), 328.0, 303)
-    assert d.order_qty == -303 and d.limit == pytest.approx(326.36)
+    assert decide("2026-12-29", up, 499.0, 500.0, 30).order_qty == 0      # ya dentro: no se reajusta
+    assert decide("2026-12-29", down, 327.0, 328.0, 0).order_qty == 0
+    d = decide("2026-12-29", down, 327.0, 328.0, 30)
+    assert d.order_qty == -30 and d.limit == pytest.approx(325.36)        # desde el bid
 
 
 def test_limit_respects_tick_and_crosses():
@@ -59,17 +60,22 @@ def test_limit_respects_tick_and_crosses():
 
 
 def test_guards():
-    d = decide("2026-12-29", closes(True), 328.0, 0)
+    d = decide("2026-12-29", closes(True), 327.0, 328.0, 0)
     check_order(d, usd_cash=1e6)
     with pytest.raises(TradingGuardError, match="margen"):
-        check_order(d, usd_cash=50_000)
+        check_order(d, usd_cash=5_000)
     with pytest.raises(TradingGuardError, match="capital"):
-        check_order(d, usd_cash=1e6, capital=50_000)
+        check_order(d, usd_cash=1e6, capital=5_000)
     d.order_qty = -10
     with pytest.raises(TradingGuardError, match="corta"):
         check_order(d, usd_cash=1e6)
-    with pytest.raises(TradingGuardError):
-        decide("2026-12-29", closes(True), float("nan"), 0)
+    for bid, ask in [(float("nan"), 328.0), (327.0, float("nan")), (-1.0, -1.0), (329.0, 328.0)]:
+        with pytest.raises(TradingGuardError, match="bid/ask"):
+            decide("2026-12-29", closes(True), bid, ask, 0)
+
+
+def test_order_is_not_direct_routed():
+    assert sma200.ETF["exchange"] == "SMART"   # a LSEETF, Gateway la cancela con el error 10311
 
 
 @pytest.mark.parametrize("utc, ok", [
@@ -112,7 +118,7 @@ class FakeTrader:
 
     def is_open(self, now): return True
     def closes(self): return closes(True)
-    def price(self): return 328.0
+    def quote(self): return 327.0, 328.0
     def tick(self, price): return 0.05
     def position(self): return 0
     def disconnect(self): pass
@@ -167,3 +173,12 @@ def test_outside_window_does_not_connect(fake, monkeypatch):
 ])
 def test_session_close(day, close):
     assert session_close(pd.Timestamp(day)) == close
+
+
+def test_append_csv_aligns_by_column_name(tmp_path):
+    p = tmp_path / "x.csv"
+    sma200.append_csv({"date": "2026-12-29", "price": 328.4, "order_qty": 302}, p)
+    sma200.append_csv({"date": "2026-12-30", "bid": 327.0, "ask": 328.0, "order_qty": 30}, p)
+    df = pd.read_csv(p)
+    assert df["order_qty"].tolist() == [302, 30] and df["ask"].iloc[1] == 328.0 and pd.isna(df["price"].iloc[1])
+    assert sma200.journal_row("2026-12-30", p)["order_qty"] == 30

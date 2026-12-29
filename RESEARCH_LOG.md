@@ -752,3 +752,9 @@ Pre-registro en `639abf5`. Yahoo, hash `b0a5c7ad5e4b`, 2010-09-15 → 2023-12-29
 - **Registro:** el rechazo se guarda con su motivo y la tarea termina con error. Las ejecuciones se registran el mismo día (IBKR no las devuelve después) y solo cuando ha llegado la comisión.
 - **Antes de activarlo:** medir el medio spread de XS2D con Londres abierta y comprobar que IBKR acepta la orden.
 - `scripts/paper_fx_to_usd.py` se borra: ya cumplió su función el 20-dic.
+
+### [016] Paper con XS2D: primer intento y correcciones — 2026-12-29
+- **Spread medido** con Londres abierta (5 muestras, datos retrasados): medio spread mediano de XS2D 5,8 pb, máximo 6,9; CSPX 0,5. Por debajo del tope de 22 pb y de los 10 supuestos en [038]. Es una muestra de dos minutos.
+- **La orden no llegó al mercado.** Compra de 302 XS2D a 330,05 dirigida a LSEETF: IB Gateway la canceló (error 10311, control preventivo de órdenes dirigidas a una bolsa). No es un rechazo por ser minorista: sigue sin saberse si IBKR acepta XS2D en esta cuenta.
+- **Liquidez:** 288 participaciones negociadas en Londres en todo el día, menos que la orden. El último precio tenía casi una hora.
+- **Cambios:** la orden va por SMART, sin desactivar el control de Gateway; el límite sale del ask al comprar y del bid al vender; el capital asignado baja de 100.000 a 10.000 USD (unas 30 participaciones, cerca del 10 % del volumen de ese día). La señal no cambia.
