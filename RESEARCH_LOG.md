@@ -2,7 +2,7 @@
 
 Una entrada por experimento o decisión. Se escribe ANTES de ver resultados la parte de hipótesis y criterio de éxito (pre-registro); después, resultado y conclusión. No se borran entradas fallidas: cuentan como pruebas para el DSR.
 
-**Contador global de pruebas (N):** 124 tras [037] (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
+**Contador global de pruebas (N):** 129 tras [044] (128 tras [043], con los PR 14, 16 y 18 sin fusionar; 124 tras [037]) (105 con las entradas [024]-[036] de los PR 5-11, aún sin fusionar, y 19 de [037]). En esta rama: 47 hasta [023] (13 hasta [005], 5 de opciones en [007], 5 de ETFs en [009]-[012], 2 selectores en [013], 8 de la rama agresiva en [014], 2 en [015], 3 en [017], 1 en [018], 4 en [019] del hilo de replicación (PR 4), 1 en [020], 1 en [021], 1 en [022], 1 en [023])
 **Holdout sellado:** desde 2024-01-01. No usado.
 **Numeración de fases:** las entradas [001]-[005] usan el roadmap v1 (`docs/ROADMAP_v1.md`); desde [006], el roadmap v2 (`ROADMAP.md`). Los IDs de entrada son estables y coinciden con el código: `[NNN]` ↔ `src/qr/studies/eNNN_*.py` ↔ `scripts/eNNN_*.py` ↔ `reports/eNNN_*`. Las fichas de la fábrica (`ideas/NNN_*.yaml`) comparten la misma numeración.
 
@@ -704,3 +704,40 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [044] Ruptura del rango de 4 horas en BTC con velas de 15 minutos — PRE-REGISTRO — 2026-12-29
+Escrito y commiteado antes de calcular ningún resultado. De los datos solo he mirado fechas, huecos y coherencia de las velas. Idea de fran. Los ID [038]-[043] están en los PR 14-18, sin fusionar. **1 prueba → N = 129** (128 tras [043]).
+- **Hipótesis económica.** A favor: en BTC las órdenes stop y las liquidaciones de posiciones apalancadas se acumulan justo fuera de los rangos recientes; al romperse, esas órdenes forzadas empujan el precio unas horas más. Paga quien tiene que recomprar con prisa. En contra: el nivel es visible para todos, los market makers lo anticipan y a 4 horas el movimiento medio es del orden del coste.
+- **Datos:** BTCUSDT al contado, velas de 15 min del archivo público de Binance, 2017-08-17 → 2023-12-31 (checksums verificados; no se versionan). 2024+ **no se ha descargado**: sigue sellado.
+- **Regla (única, solo largos o caja, sin apalancamiento):**
+  - Rango: máximo y mínimo de la última vela de 4 h cerrada (00, 04, 08… UTC), con sus 16 velas completas.
+  - Señal: primera vela de 15 min, dentro de la vela de 4 h siguiente, que cierra por encima del máximo.
+  - Entrada: apertura de la siguiente vela de 15 min. Salida: 4 horas después, en la apertura. Sin stop ni objetivo. Una posición a la vez; las señales con posición abierta se pierden.
+  - Los 4 h de mantenimiento son la misma escala que el rango: no se elige con datos.
+- **Costes de ida y vuelta:** favorable 0,20 % (el del cálculo previo), el del repo 0,50 % (25 pb por lado) y Kraken Pro a mercado en el tramo más bajo 1,60 %.
+- **Paso 1, filtro:** ganancia **bruta** media por operación > 0,20 %. Si no lo supera, **DESCARTADA** y no se calcula nada más ni se retoca la regla. IC95 % con bootstrap de bloques de 20 operaciones.
+- **Paso 2, solo si pasa el 1:** con 0,50 % de coste, DSR ≥ 0,95 con N = 129, IC95 % del ΔSharpe frente a B&H de BTC > 0 y Sharpe del último tercio > 0 ([041]). Solo entonces se abriría 2024+.
+- **Informativo, no puede rescatar la regla ni elegirse después:** el lado corto (primer cierre bajo el mínimo), mantener 1, 12 y 24 h, y la deriva (retorno medio de estar comprado 4 h en cualquier momento), para saber cuánto de lo ganado es solo que BTC sube.
+- **Contaminación declarada:** 2018-2023 de BTC se vio con datos diarios en [027] y [034], que dieron signo positivo a la tendencia. A 15 min no se había mirado.
+- **Predicción:** bruto medio entre 0 y +0,10 % por operación, por debajo de 0,20 %. DESCARTADA.
+
+### [044] Ruptura del rango de 4 horas en BTC — RESULTADO — 2026-12-29 — **DESCARTADA en el paso 1**
+Pre-registro en `8b7bed1`. Números en `reports/e044_btc_4h_breakout.json`, operaciones en `reports/e044_operaciones.csv`. 4.105 operaciones (644 al año), 2017-08-17 → 2023-12-31.
+
+| | Operaciones | Bruto medio por operación [IC95 %] | Acierto |
+|---|---|---|---|
+| **Regla: largo, 4 h** | 4.105 | **−0,03 %** [−0,09; +0,02] | 43,7 % |
+| 2017-2020 | 2.180 | −0,01 % [−0,10; +0,07] | 44,6 % |
+| 2021-2023 | 1.925 | −0,05 % [−0,11; +0,01] | 42,6 % |
+| Estar comprado 4 h en cualquier momento | — | +0,03 % | — |
+| *Informativo:* corto, 4 h | 3.781 | −0,10 % [−0,14; −0,05] | 40,8 % |
+| *Informativo:* largo, 1 h / 12 h / 24 h | 4.872 / 2.681 / 1.693 | 0,00 % / −0,07 % / +0,05 % | 43-49 % |
+
+- **No es un problema de costes: antes de costes ya no gana.** Hacía falta +0,20 % y el extremo alto del IC es +0,02 %. Con 644 operaciones al año, el coste favorable suma un 129 % del capital operado al año y el del repo un 322 %.
+- **Potencia de sobra.** A diferencia de los Sharpe anuales, aquí hay miles de operaciones: el error estándar es ~0,03 %, así que una ventaja de 0,20 % se habría visto. Es un "no hay", no un "no demostrado", para esta regla y este periodo.
+- **Aguantar más no lo arregla:** a 24 h el bruto es +0,05 %, menos que estar comprado 24 h en cualquier momento (+0,17 %).
+- **Hacer lo contrario tampoco** (post hoc): comprar las rupturas a la baja habría dado +0,10 % bruto, la mitad del coste favorable.
+- **Comprobaciones:** una reimplementación independiente vela a vela da las mismas 4.105 entradas y la misma media. Los cierres diarios frente a Coin Metrics: correlación de retornos 0,99, diferencia mediana 0,16 %. Hay 32 huecos por paradas de Binance y 81 velas fuera de la rejilla de 15 min.
+- **Límites:** solo BTC, un exchange y una definición de ruptura. No descarta toda la operativa intradía en cripto.
+- **Predicción:** acertado el veredicto; el bruto salió algo peor que el rango previsto (0 a +0,10 %).
+- **Decisión:** no va a paper, el paso 2 no se ejecuta y 2024+ sigue sin descargar. No se prueban variantes (stop, filtro de volumen, otras horas). **N = 129.**

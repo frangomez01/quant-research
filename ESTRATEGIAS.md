@@ -14,6 +14,7 @@ Estados: **pendiente** (sin programar) · **en ajuste** · **a la espera de apro
 | 3 | Divergencia SMT SPY/QQQ en mínimos de 20 días | — | pendiente | 0 | Sin programar |
 | 4 | Compras de 2 o más directivos en 30 días (Form 4) | — | pendiente | 0 | Sin programar |
 | 5 | Candidata 1 ejecutada con put credit spreads | — | pendiente | 0 | Sin programar. La 1 quedó dudosa: no hay base para añadirle costes de opciones |
+| — | Ruptura del rango de 4 h en BTC, entrada en 15 min | [044] | **descartada** | 1 | Antes de costes ya no gana: −0,03 % por operación en 4.105 operaciones (2017-2023) |
 
 Variantes de esta tanda: 19. Total del proyecto: 124. Tablas: [ajuste, hasta 2015](reports/e037_ajuste.md), [validación 2016-2023](reports/e037_validacion_2016_2023.md) y [validación completa, 2016-2026](reports/e037_validacion_completa.md).
 
