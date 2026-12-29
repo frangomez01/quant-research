@@ -704,3 +704,19 @@ Tablas: [`reports/e037_validacion_completa.md`](reports/e037_validacion_completa
 - **Predicción:** acertada en que ninguna pasa a paper.
 - **Holdout:** 2024+ de SPY y QQQ queda **visto** para IBS y para volatilidad objetivo. No sirve ya como prueba limpia de variantes de estas dos familias.
 - **Decisión:** nada va a paper. No se prueban más variantes de ninguna de las dos. La pendiente 5 (IBS con put credit spreads) pierde su base: añadiría costes de opciones a una señal que no se ha demostrado. **N = 124.**
+
+### [044] Ruptura del rango de 4 horas en BTC con velas de 15 minutos — PRE-REGISTRO — 2026-12-29
+Escrito y commiteado antes de calcular ningún resultado. De los datos solo he mirado fechas, huecos y coherencia de las velas. Idea de fran. Los ID [038]-[043] están en los PR 14-18, sin fusionar. **1 prueba → N = 129** (128 tras [043]).
+- **Hipótesis económica.** A favor: en BTC las órdenes stop y las liquidaciones de posiciones apalancadas se acumulan justo fuera de los rangos recientes; al romperse, esas órdenes forzadas empujan el precio unas horas más. Paga quien tiene que recomprar con prisa. En contra: el nivel es visible para todos, los market makers lo anticipan y a 4 horas el movimiento medio es del orden del coste.
+- **Datos:** BTCUSDT al contado, velas de 15 min del archivo público de Binance, 2017-08-17 → 2023-12-31 (checksums verificados; no se versionan). 2024+ **no se ha descargado**: sigue sellado.
+- **Regla (única, solo largos o caja, sin apalancamiento):**
+  - Rango: máximo y mínimo de la última vela de 4 h cerrada (00, 04, 08… UTC), con sus 16 velas completas.
+  - Señal: primera vela de 15 min, dentro de la vela de 4 h siguiente, que cierra por encima del máximo.
+  - Entrada: apertura de la siguiente vela de 15 min. Salida: 4 horas después, en la apertura. Sin stop ni objetivo. Una posición a la vez; las señales con posición abierta se pierden.
+  - Los 4 h de mantenimiento son la misma escala que el rango: no se elige con datos.
+- **Costes de ida y vuelta:** favorable 0,20 % (el del cálculo previo), el del repo 0,50 % (25 pb por lado) y Kraken Pro a mercado en el tramo más bajo 1,60 %.
+- **Paso 1, filtro:** ganancia **bruta** media por operación > 0,20 %. Si no lo supera, **DESCARTADA** y no se calcula nada más ni se retoca la regla. IC95 % con bootstrap de bloques de 20 operaciones.
+- **Paso 2, solo si pasa el 1:** con 0,50 % de coste, DSR ≥ 0,95 con N = 129, IC95 % del ΔSharpe frente a B&H de BTC > 0 y Sharpe del último tercio > 0 ([041]). Solo entonces se abriría 2024+.
+- **Informativo, no puede rescatar la regla ni elegirse después:** el lado corto (primer cierre bajo el mínimo), mantener 1, 12 y 24 h, y la deriva (retorno medio de estar comprado 4 h en cualquier momento), para saber cuánto de lo ganado es solo que BTC sube.
+- **Contaminación declarada:** 2018-2023 de BTC se vio con datos diarios en [027] y [034], que dieron signo positivo a la tendencia. A 15 min no se había mirado.
+- **Predicción:** bruto medio entre 0 y +0,10 % por operación, por debajo de 0,20 %. DESCARTADA.
