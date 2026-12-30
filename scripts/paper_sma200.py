@@ -1,13 +1,13 @@
-"""Paper SMA200 2× en SPY ([016]). Lo lanza el Programador de tareas; solo actúa entre 30 y 15 minutos antes del cierre.
+"""Paper SMA200 2× con XS2D ([016], [038]). Lo lanza el Programador de tareas; solo opera de 16:15 a 16:28 de Londres.
 
+Si ya hubo orden hoy, las pasadas siguientes solo registran las ejecuciones y su comisión.
 Uso manual:  python scripts/paper_sma200.py --dry-run   (calcula y muestra la decisión, no envía nada)
-Registro: data/paper/sma200.log; diario: data/paper/sma200_journal.csv; ejecuciones: sma200_fills.csv
+Registro: data/paper/sma200.log; diario: sma200_xs2d_journal.csv; ejecuciones: sma200_xs2d_fills.csv
 """
 from __future__ import annotations
 
 import logging
 import sys
-from dataclasses import asdict
 
 from qr.data.store import DATA_DIR
 from qr.paper.sma200 import run_once
@@ -24,9 +24,7 @@ if __name__ == "__main__":
     try:
         d = run_once(dry_run=dry)
         if d is not None:
-            log.info("%s", asdict(d))
-            if dry:
-                print(asdict(d))
+            log.info("%s", d)
     except Exception as e:  # noqa: BLE001  tarea desatendida
         log.error("fallo: %r", e)
         sys.exit(1)
